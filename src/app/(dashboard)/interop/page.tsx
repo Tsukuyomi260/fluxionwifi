@@ -1,5 +1,7 @@
 "use client";
 
+import { AdvancedIdentifiers } from "@/components/interop/advanced-identifiers";
+
 import { useState } from "react";
 import { useRouters } from "@/hooks/use-routers";
 import { useTickets } from "@/hooks/use-tickets";
@@ -386,32 +388,7 @@ export default function InteropPage() {
                   Configuration avancée des identifiants
                   <span className="text-xs text-[#9CA3AF] ml-auto">Préfixe, suffixe, longueur, méthode, charset...</span>
                 </button>
-                {showAdvancedGen && (
-                  <div className="rounded-xl bg-[#F9FAFB] border border-[#E5E7EB] p-4 space-y-3">
-                    <div className="grid grid-cols-2 gap-3">
-                      <div>
-                        <label className="block text-xs font-medium text-[#6B7280] mb-1">Préfixe</label>
-                        <input type="text" placeholder="ex: FLX-" className="w-full h-9 px-3 rounded-lg border border-[#E5E7EB] text-sm focus:outline-none focus:border-violet-500" />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-medium text-[#6B7280] mb-1">Suffixe</label>
-                        <input type="text" placeholder="ex: -wifi" className="w-full h-9 px-3 rounded-lg border border-[#E5E7EB] text-sm focus:outline-none focus:border-violet-500" />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-medium text-[#6B7280] mb-1">Longueur</label>
-                        <input type="number" defaultValue={8} className="w-full h-9 px-3 rounded-lg border border-[#E5E7EB] text-sm focus:outline-none focus:border-violet-500" />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-medium text-[#6B7280] mb-1">Charset</label>
-                        <select className="w-full h-9 px-3 rounded-lg border border-[#E5E7EB] text-sm appearance-none focus:outline-none focus:border-violet-500">
-                          <option>Alphanumérique</option>
-                          <option>Numérique</option>
-                          <option>Alphabétique</option>
-                        </select>
-                      </div>
-                    </div>
-                  </div>
-                )}
+                {showAdvancedGen && <AdvancedIdentifiers userEqPass={userEqPass} />}
                 <button className="w-full h-12 rounded-xl bg-violet-600 text-white text-sm font-semibold hover:bg-violet-700 transition-colors flex items-center justify-center gap-2">
                   🚀 Générer les tickets
                 </button>

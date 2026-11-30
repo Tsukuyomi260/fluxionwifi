@@ -5,6 +5,9 @@
  */
 export const PRO_MONTHLY_CDF = 65000;
 export const PRO_ANNUAL_MONTHS = 10; // 2 mois offerts
+// Tarifs proposés, à valider avec le client.
+export const ESSENTIAL_MONTHLY_CDF = 25000;
+export const BUSINESS_MONTHLY_CDF = 150000;
 
 const RATES: Record<string, number> = {
   CDF: 1,

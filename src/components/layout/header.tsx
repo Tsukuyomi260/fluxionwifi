@@ -40,6 +40,7 @@ const searchablePages = [
   { name: "Facturation", href: "/finance/billing", category: "Financier" },
   { name: "Interopérabilité", href: "/interop", category: "Financier" },
   { name: "Studio", href: "/studio", category: "Outils" },
+  { name: "Équipements FAI", href: "/equipments", category: "Technique" },
   { name: "Support", href: "/support", category: "Outils" },
   { name: "Tutoriels", href: "/tutorials", category: "Outils" },
   { name: "Affiliation", href: "/affiliation", category: "Outils" },

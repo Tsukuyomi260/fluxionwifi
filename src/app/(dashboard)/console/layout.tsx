@@ -38,7 +38,7 @@ const SECTIONS: { label: string | null; items: Item[] }[] = [
       { label: "Profils tarifaires", href: "/console/profiles", icon: Tag },
       { label: "Générer des tickets", href: "/console/generate", icon: PlusCircle },
       { label: "Stock / Utilisateurs", href: "/console/stock", icon: Users },
-      { label: "Tickets en ligne", href: "/console/sessions", icon: Radio, badge: true },
+      { label: "Tickets en ligne", href: "/console/online", icon: Radio, badge: true },
       { label: "Sessions & conso", href: "/console/sessions", icon: Activity },
     ],
   },
@@ -47,12 +47,22 @@ const SECTIONS: { label: string | null; items: Item[] }[] = [
     label: "RÉSEAU",
     items: [
       { label: "Routeurs", href: "/console/routers", icon: Router },
-      { label: "Routeurs indépendants", href: "/console/routers", icon: Star },
+      { label: "Routeurs indépendants", href: "/console/independent", icon: Star },
       { label: "Tunnel MikHmon VPN", href: "/vpn", icon: Shield },
       { label: "Coordinateur de mode", href: "/console/mode", icon: Repeat },
     ],
   },
   { label: "IMPRESSION", items: [{ label: "Impression rapide", href: "/console/print", icon: Printer }] },
+  {
+    label: "PORTAIL CAPTIF",
+    items: [
+      { label: "Ticket SMS", href: "/console/sms", icon: Tag },
+      { label: "Fidélité", href: "/console/loyalty", icon: Star },
+      { label: "Identification", href: "/console/identification", icon: Users },
+      { label: "Publicité", href: "/console/ads", icon: Radio },
+      { label: "Téléchargements", href: "/console/downloads", icon: Package },
+    ],
+  },
   { label: "PARAMÈTRES", items: [{ label: "Configuration tickets", href: "/console/settings", icon: Settings }] },
 ];
 

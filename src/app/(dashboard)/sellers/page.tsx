@@ -130,13 +130,6 @@ export default function SellersPage() {
             <span className="text-slate-400 text-base">({currency})</span>
           </h1>
         </div>
-        <button
-          onClick={() => setShowAddModal(true)}
-          className="inline-flex items-center gap-2 rounded-lg bg-[#2B7FFF] px-4 py-2 text-sm font-medium text-white hover:bg-[#1A6BE6] transition-colors"
-        >
-          <UserPlus className="h-4 w-4" />
-          Ajouter vendeur
-        </button>
       </div>
 
       {/* Stats cards */}
@@ -550,115 +543,6 @@ export default function SellersPage() {
         <Users className="h-6 w-6" />
       </button>
 
-      {/* Add seller modal */}
-      {showAddModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div
-            className="absolute inset-0 bg-black/50 backdrop-blur-sm"
-            onClick={() => setShowAddModal(false)}
-          />
-          <div className="relative w-full max-w-md bg-[#1F2937] border border-[#374151] rounded-2xl shadow-2xl overflow-hidden">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-[#374151]">
-              <h3 className="text-lg font-semibold text-white">
-                Ajouter un vendeur
-              </h3>
-              <button
-                onClick={() => setShowAddModal(false)}
-                className="p-1.5 rounded-lg hover:bg-[#374151] text-slate-400"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-            <div className="px-6 py-5 space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-slate-300 mb-1.5">
-                  Nom complet
-                </label>
-                <input
-                  type="text"
-                  value={addForm.name}
-                  onChange={(e) =>
-                    setAddForm({ ...addForm, name: e.target.value })
-                  }
-                  placeholder="Ex: Patrick Mboma"
-                  className="w-full h-10 px-4 rounded-xl bg-[#111827] border border-[#374151] text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-[#2B7FFF]"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-slate-300 mb-1.5">
-                  T&eacute;l&eacute;phone
-                </label>
-                <div className="flex gap-2">
-                  <span className="inline-flex items-center h-10 px-3 rounded-xl border border-[#374151] bg-[#374151] text-sm text-slate-300">
-                    {phonePrefix}
-                  </span>
-                  <input
-                    type="tel"
-                    value={addForm.phone}
-                    onChange={(e) =>
-                      setAddForm({ ...addForm, phone: e.target.value })
-                    }
-                    placeholder="812 345 678"
-                    className="flex-1 h-10 px-4 rounded-xl bg-[#111827] border border-[#374151] text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-[#2B7FFF]"
-                  />
-                </div>
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-slate-300 mb-1.5">
-                  Localisation
-                </label>
-                <input
-                  type="text"
-                  value={addForm.location}
-                  onChange={(e) =>
-                    setAddForm({ ...addForm, location: e.target.value })
-                  }
-                  placeholder="Ex: Gombe, Kinshasa"
-                  className="w-full h-10 px-4 rounded-xl bg-[#111827] border border-[#374151] text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-[#2B7FFF]"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-slate-300 mb-1.5">
-                  Taux de commission
-                </label>
-                <div className="flex items-center gap-2">
-                  {[10, 15, 20].map((c) => (
-                    <button
-                      key={c}
-                      onClick={() =>
-                        setAddForm({ ...addForm, commission: c })
-                      }
-                      className={`h-9 px-4 rounded-lg text-sm font-medium transition-all ${
-                        addForm.commission === c
-                          ? "bg-[#2B7FFF] text-white"
-                          : "border border-[#374151] text-slate-300 hover:border-[#2B7FFF]/50"
-                      }`}
-                    >
-                      {c}%
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-            <div className="px-6 py-4 border-t border-[#374151] flex justify-end gap-3">
-              <button
-                onClick={() => setShowAddModal(false)}
-                className="h-10 px-5 rounded-xl border border-[#374151] text-sm font-medium text-slate-300 hover:bg-[#374151] transition-colors"
-              >
-                Annuler
-              </button>
-              <button
-                onClick={handleAddSeller}
-                disabled={!addForm.name || !addForm.phone || submitting}
-                className="inline-flex items-center gap-2 h-10 px-5 rounded-xl bg-[#2B7FFF] text-sm font-medium text-white hover:bg-[#1A6BE6] transition-colors disabled:opacity-50"
-              >
-                {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
-                Cr&eacute;er le vendeur
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* Assign stock modal */}
       {showAssignModal && assignTarget && (

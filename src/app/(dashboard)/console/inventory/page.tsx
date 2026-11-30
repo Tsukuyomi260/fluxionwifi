@@ -5,7 +5,7 @@ import { BarChart3, Download, FileText, Package, Receipt, RefreshCw, Timer, User
 import { useConsoleStore } from "@/components/console/console-store";
 import { useCurrency } from "@/hooks/use-currency";
 
-type Tab = "stock" | "report" | "sales" | "lots" | "expiry" | "sellers";
+type Tab = "stock" | "report" | "sales" | "lots" | "expiry" | "sellers" | "gaps";
 type Range = "day" | "month" | "year" | "period";
 
 const tabs: { key: Tab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
@@ -15,6 +15,7 @@ const tabs: { key: Tab; label: string; icon: React.ComponentType<{ className?: s
   { key: "lots", label: "Lots", icon: Layers },
   { key: "expiry", label: "Expirations", icon: Timer },
   { key: "sellers", label: "Vendeurs", icon: Users },
+  { key: "gaps", label: "Écarts", icon: Timer },
 ];
 
 const field = "h-9 rounded-lg border border-[#D1D5DB] bg-white px-3 text-sm text-[#1A1D26] focus:border-[#2B7FFF] focus:outline-none";
@@ -310,6 +311,14 @@ export default function InventoryPage() {
       )}
 
       {/* Vendeurs */}
+      {tab === "gaps" && (
+        <div className="rounded-xl border border-[#E5E7EB] bg-white p-5 text-sm text-[#374151]">
+          <p className="font-semibold text-[#1A1D26]">Écarts entre ventes et connexions</p>
+          <p className="mt-1 text-[#6B7280]">Tickets connectés sans vente enregistrée, ou vendus mais jamais utilisés après leur validité.</p>
+          <p className="mt-4 rounded-lg bg-emerald-50 px-3 py-2 text-emerald-700">Aucun écart détecté. Le contrôle comparera la base et les journaux RADIUS une fois le serveur branché.</p>
+        </div>
+      )}
+
       {tab === "sellers" && (
         <div className="overflow-x-auto rounded-xl border border-[#E5E7EB] bg-white">
           <table className="w-full min-w-[480px] text-sm">

@@ -1,5 +1,7 @@
 "use client";
 
+import { logout } from "@/app/(auth)/actions";
+
 import { LinkedAccountsModal, ActivityLogModal } from "@/components/account/account-modals";
 import { useUser } from "@/hooks/use-user";
 import { useState } from "react";
@@ -45,6 +47,7 @@ import {
   Key,
   Flame,
   CheckCircle2,
+  SatelliteDish,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -143,6 +146,15 @@ export default function DashboardPage() {
       badgeColor: availableTickets > 0 ? "bg-emerald-500" : "bg-rose-500",
       subtitle: tl ? undefined : `Stock Total : ${availableTickets}`,
       subtitleColor: availableTickets > 0 ? "text-emerald-600 font-semibold" : "text-rose-600",
+    },
+    {
+      name: "Équipements FAI",
+      href: "/equipments",
+      icon: SatelliteDish,
+      iconBg: "bg-sky-50",
+      iconColor: "text-sky-600",
+      subtitle: "Starlink, Konnect, VSAT…",
+      subtitleColor: "text-sky-600",
     },
     {
       name: "Mon Compte",
@@ -256,7 +268,7 @@ export default function DashboardPage() {
         }}
       />
       {/* 1. Bande Navigation Tabs : satinée, lisible et harmonisée */}
-      <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none mb-4 bg-white/[0.08] backdrop-blur-md border border-white/10 rounded-2xl p-1.5 shadow-sm">
+      <div className="hidden lg:flex lg:sticky lg:-top-6 z-30 items-center gap-1.5 overflow-x-auto scrollbar-none -mx-6 -mt-6 mb-4 bg-[#12213F]/95 backdrop-blur-md border-b border-white/10 px-4 py-2.5 shadow-sm">
         {navTabs.map((tab) => (
           tab.modal ? (
             <button key={tab.name} type="button" onClick={() => setNavModal(tab.modal)} className="flex items-center gap-2 whitespace-nowrap px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-200 hover:text-white hover:bg-white/10 transition-all">
@@ -274,6 +286,13 @@ export default function DashboardPage() {
             </Link>
             )
         ))}
+        {/* Compte et déconnexion (remplacent la barre blanche sur ordinateur) */}
+        <div className="ml-auto flex shrink-0 items-center gap-2">
+          <Link href="/account" className="rounded-xl px-3 py-2.5 text-xs font-semibold text-slate-200 hover:bg-white/10">Mon compte</Link>
+          <form action={logout}>
+            <button type="submit" className="rounded-xl bg-red-500 px-3 py-2.5 text-xs font-semibold text-white hover:bg-red-600">Déconnexion</button>
+          </form>
+        </div>
       </div>
 
       {/* 2. Bande Déroulante / Animée : AFFILIATION */}

@@ -1,5 +1,8 @@
 "use client";
 
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { LayoutDashboard } from "lucide-react";
 import { Header } from "@/components/layout/header";
 import { MobileNav } from "@/components/layout/mobile-nav";
 import { ScrollProgressBar } from "@/components/layout/scroll-progress-bar";
@@ -10,15 +13,38 @@ export default function DashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
+  // La barre "FLUXIONWIFI", la barre du bas et les boutons flottants restent sur le tableau de bord.
+  const pathname = usePathname();
+  const home = pathname === "/dashboard";
+  // La page de vente a sa propre barre du bas.
+  const ownNav = pathname === "/tickets";
+
   return (
     <div className="flex h-screen flex-col overflow-hidden bg-[#F5F7FA]">
       <ScrollProgressBar />
-      <Header onMenuToggle={() => {}} />
-      <main className="flex-1 overflow-y-auto px-4 lg:px-6 pt-20 pb-20 lg:pb-8 scroll-smooth">
+      {home && (
+        <div className="lg:hidden">
+          <Header onMenuToggle={() => {}} />
+        </div>
+      )}
+      <main className={`flex-1 overflow-y-auto px-4 lg:px-6 scroll-smooth ${home ? "pt-20 pb-20 lg:pt-6 lg:pb-8" : "pt-4 pb-4 lg:pt-6 lg:pb-8"}`}>
         {children}
       </main>
-      <MobileNav />
-      <QuickActionsFab />
+      {home ? (
+        <>
+          <MobileNav />
+          <QuickActionsFab />
+        </>
+      ) : ownNav ? null : (
+        <Link
+          href="/dashboard"
+          aria-label="Retour au tableau de bord"
+          className="fixed bottom-4 left-3 z-40 inline-flex items-center gap-2 rounded-full bg-[#0B1E4D] px-3.5 py-2.5 text-xs font-semibold text-white shadow-lg ring-1 ring-white/20 hover:bg-[#17307A]"
+        >
+          <LayoutDashboard className="h-4 w-4" />
+          <span className="hidden sm:inline">Tableau de bord</span>
+        </Link>
+      )}
     </div>
   );
 }

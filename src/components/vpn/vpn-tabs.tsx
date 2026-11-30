@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { AntennasModal, RouterSheet } from "@/components/vpn/router-sheet";
 import {
   AlertTriangle,
   Check,
@@ -281,6 +282,8 @@ export function RoutersVpnTab({
   onRefresh: () => void;
 }) {
   const [menu, setMenu] = useState<string | null>(null);
+  const [sheet, setSheet] = useState<VpnRouterRow | null>(null);
+  const [antennas, setAntennas] = useState(false);
   const toast = useToast();
 
   const tb = "inline-flex h-9 items-center gap-2 rounded-[3px] border bg-white px-3 text-[14px] transition-colors hover:bg-slate-50";
@@ -298,6 +301,8 @@ export function RoutersVpnTab({
   return (
     <div>
       {toast.node}
+      {sheet && <RouterSheet router={sheet} onClose={() => setSheet(null)} onShowAll={() => { setSheet(null); setAntennas(true); }} />}
+      {antennas && <AntennasModal routers={rows} onClose={() => setAntennas(false)} />}
       <PageTitle>Routeurs VPN</PageTitle>
       <Card>
         <div className="flex flex-wrap items-center gap-2 px-4 py-4">
@@ -314,7 +319,7 @@ export function RoutersVpnTab({
           <button className={`${tb} border-emerald-500 text-emerald-600`} onClick={() => toast.show("MikHmon s'ouvre depuis le tableau de bord principal.")}>
             <Gauge className="h-4 w-4" /> Ouvrir MikHmon
           </button>
-          <button className={`${tb}`} style={{ borderColor: "#3B82F6", color: "#2563EB" }} onClick={() => toast.show("Aucune antenne à afficher pour l'instant.")}>
+          <button className={`${tb}`} style={{ borderColor: "#3B82F6", color: "#2563EB" }} onClick={() => setAntennas(true)}>
             <List className="h-4 w-4" /> Toutes les antennes
           </button>
           <button onClick={onAdd} className="inline-flex h-9 items-center gap-2 rounded-[3px] px-3 text-[14px] font-medium text-white" style={{ background: TEAL }}>
@@ -343,7 +348,7 @@ export function RoutersVpnTab({
                   <td className="px-3 py-4"><StateCell r={r} /></td>
                   <td className="px-3 py-4">
                     <p className="text-[15px] font-semibold text-slate-800">
-                      {r.name}{" "}
+                      <button onClick={() => setSheet(r)} className="font-semibold hover:underline" title="Ouvrir la fiche du routeur">{r.name}</button>{" "}
                       <span className="rounded px-1.5 py-0.5 text-[11px] font-bold text-white" style={{ background: TEAL }}>{r.protocol}</span>
                     </p>
                     <div className="mt-1 flex flex-wrap gap-1">

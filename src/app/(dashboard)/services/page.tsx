@@ -3,10 +3,16 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useUser } from "@/hooks/use-user";
+import { MyRequestsButton, addRequest } from "@/components/account/my-requests";
 import { useCurrency } from "@/hooks/use-currency";
 import { convertFromCDF, formatAmount } from "@/lib/pricing";
 import {
   Monitor,
+  Antenna,
+  Cable,
+  BatteryCharging,
+  Router,
+  Satellite,
   Wrench,
   HardHat,
   ShoppingCart,
@@ -106,30 +112,30 @@ const serviceDetails: Record<Exclude<ServiceCategory, "equipement">, ServiceItem
 };
 
 interface Product { name: string; cond: "Neuf" | "Occasion"; stock: string; price: number }
-const catalog: { group: string; items: Product[] }[] = [
-  { group: "ANTENNES", items: [
+const catalog: { group: string; icon: typeof Monitor; items: Product[] }[] = [
+  { group: "ANTENNES", icon: Antenna, items: [
     { name: "Répéteur WiFi", cond: "Neuf", stock: "Sur commande", price: 65000 },
     { name: "TP-Link WA855RE", cond: "Neuf", stock: "Sur commande", price: 90000 },
     { name: "NanoStation M5", cond: "Neuf", stock: "Sur commande", price: 297000 },
     { name: "Lite Beam 5AC Gen 2", cond: "Neuf", stock: "Sur commande", price: 283000 },
     { name: "Unifi AP Pro AC", cond: "Neuf", stock: "Sur commande", price: 486000 },
   ] },
-  { group: "CÂBLAGE & ACCESSOIRES", items: [
+  { group: "CÂBLAGE & ACCESSOIRES", icon: Cable, items: [
     { name: "Switch Gigabit 4 ports", cond: "Neuf", stock: "Sur commande", price: 72000 },
     { name: "Pince à sertir", cond: "Neuf", stock: "Sur commande", price: 81000 },
     { name: "Adaptateur PoE 24 V", cond: "Neuf", stock: "Sur commande", price: 81000 },
     { name: "Switch PoE 8 ports Gigabit", cond: "Neuf", stock: "Sur commande", price: 261000 },
   ] },
-  { group: "ÉNERGIE (ONDULEUR, SOLAIRE)", items: [
+  { group: "ÉNERGIE (ONDULEUR, SOLAIRE)", icon: BatteryCharging, items: [
     { name: "Mini onduleur 8 000 mAh", cond: "Neuf", stock: "Sur commande", price: 126000 },
   ] },
-  { group: "ROUTEURS", items: [
+  { group: "ROUTEURS", icon: Router, items: [
     { name: "Routeur Huawei", cond: "Occasion", stock: "Plus que 1", price: 90000 },
     { name: "MikroTik RB951", cond: "Neuf", stock: "Sur commande", price: 193500 },
     { name: "MikroTik hAP ax2", cond: "Neuf", stock: "Sur commande", price: 328500 },
     { name: "MikroTik hAP ax3", cond: "Neuf", stock: "Sur commande", price: 463500 },
   ] },
-  { group: "STARLINK", items: [
+  { group: "STARLINK", icon: Satellite, items: [
     { name: "Starlink Standard + MikroTik commercial", cond: "Neuf", stock: "Plus que 1", price: 2275000 },
   ] },
 ];
@@ -145,6 +151,8 @@ export default function ServicesPage() {
   const [placeNote, setPlaceNote] = useState("");
   const [delivery, setDelivery] = useState<"retrait" | "livraison">("retrait");
   const [cart, setCart] = useState<string[]>([]);
+  const [headline, setHeadline] = useState("");
+  const [priority, setPriority] = useState<"gratuit" | "prioritaire">("prioritaire");
   const [name, setName] = useState("");
   const [email, setEmail] = useState(user?.email || "");
   const [phone, setPhone] = useState("");
@@ -168,7 +176,12 @@ export default function ServicesPage() {
 
   async function handleSubmit() {
     setSubmitting(true);
-    await new Promise((r) => setTimeout(r, 1500));
+    addRequest({
+      title: headline.trim() || selectedService || "Demande",
+      category: categories.find((c) => c.key === selectedCategory)?.name ?? "",
+      email,
+      priority: priority === "gratuit" ? "Gratuit" : "Prioritaire",
+    });
     setSubmitting(false);
     setSubmitted(true);
   }
@@ -222,13 +235,7 @@ export default function ServicesPage() {
             FLUXIONWIFI
           </span>
         </div>
-        <Link
-          href="/support"
-          className="inline-flex items-center gap-2 rounded-lg bg-[#1E293B] border border-[#334155] px-4 py-2 text-sm font-medium text-white hover:bg-[#334155] transition-colors"
-        >
-          <Ticket className="h-4 w-4" />
-          Mes tickets
-        </Link>
+        <MyRequestsButton />
       </div>
 
       {/* Progress bar */}
@@ -446,6 +453,7 @@ export default function ServicesPage() {
                           const inCart = cart.includes(it.name);
                           return (
                             <div key={it.name} className="flex items-center gap-3 rounded-xl border border-[#334155] bg-[#1E293B] px-4 py-3">
+                              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-slate-700 to-slate-900"><g.icon className="h-6 w-6 text-amber-300" /></span>
                               <span className={`rounded px-2 py-0.5 text-[10px] font-bold ${it.cond === "Neuf" ? "bg-emerald-500/20 text-emerald-400" : "bg-sky-500/20 text-sky-300"}`}>{it.cond}</span>
                               <span className="flex-1">
                                 <span className="block text-sm font-semibold text-white">{it.name}</span>
@@ -509,6 +517,26 @@ export default function ServicesPage() {
                   </div>
                 </div>
                 <div>
+                  <label className="block text-xs font-medium text-slate-400 mb-1.5">Votre problème en une phrase</label>
+                  <input value={headline} onChange={(e) => setHeadline(e.target.value)} placeholder={selectedService ?? ""} className="w-full rounded-xl border border-[#334155] bg-[#0F172A] px-4 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500" />
+                </div>
+                <div className="rounded-xl border border-[#334155] p-3">
+                  <p className="mb-1 text-xs font-bold text-white">Ces vidéos règlent peut-être déjà votre problème</p>
+                  <Link href="/tutorials" className="block text-xs text-amber-400 hover:underline">▶ Utiliser MikHmon sur téléphone avec le système automatisé</Link>
+                  <Link href="/tutorials" className="block text-xs text-amber-400 hover:underline">▶ Configurer et télécharger un portail depuis le système</Link>
+                </div>
+                <div>
+                  <p className="mb-1.5 text-xs font-medium text-slate-400">Avec quelle priorité ?</p>
+                  <div className="grid grid-cols-2 gap-2">
+                    {([["gratuit", "Gratuit", "Réponse sous 24 h"], ["prioritaire", "Prioritaire", "Réponse sous 1 h"]] as const).map(([k, label, delay]) => (
+                      <button key={k} type="button" onClick={() => setPriority(k)} className={`rounded-xl border p-3 text-left ${priority === k ? "border-amber-500 bg-amber-500/10" : "border-[#334155]"}`}>
+                        <span className="block text-sm font-bold text-white">{label}</span>
+                        <span className="text-xs text-slate-400">{delay}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div>
                   <label className="block text-xs font-medium text-slate-400 mb-1.5">
                     Description (optionnel)
                   </label>
@@ -547,7 +575,7 @@ export default function ServicesPage() {
               {submitting ? (
                 <Loader2 className="h-5 w-5 animate-spin" />
               ) : step === 4 ? (
-                "Envoyer la demande"
+                priority === "prioritaire" ? "Continuer vers le paiement" : "Envoyer la demande"
               ) : (
                 <>
                   Continuer <ArrowRight className="h-5 w-5" />

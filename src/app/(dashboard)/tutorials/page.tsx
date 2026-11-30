@@ -33,6 +33,16 @@ function readSet(key: string): string[] {
   }
 }
 
+function Thumb({ theme, duration, wide }: { theme: string; duration: string; wide?: boolean }) {
+  return (
+    <span className={`relative flex shrink-0 items-center justify-center overflow-hidden rounded-lg bg-gradient-to-br from-[#17307A] via-[#101B45] to-black ${wide ? "aspect-video w-full" : "h-16 w-28"}`}>
+      <Play className="h-6 w-6 fill-amber-300 text-amber-300" />
+      {wide && <span className="absolute left-2 top-2 text-[10px] font-bold uppercase text-white/70">{theme}</span>}
+      <span className="absolute bottom-1 right-1 rounded bg-black/70 px-1.5 text-[10px] font-bold">{duration}</span>
+    </span>
+  );
+}
+
 export default function TutorialsPage() {
   const { currency } = useCurrency();
   const [tab, setTab] = useState<Tab>("fluxion");
@@ -44,6 +54,7 @@ export default function TutorialsPage() {
   const [unlocked, setUnlocked] = useState<string[]>([]);
   const [active, setActive] = useState<{ title: string; duration: string; description: string; id: string } | null>(null);
   const [note, setNote] = useState<string | null>(null);
+  const [level, setLevel] = useState<"Essentiel" | "Approfondi" | "Expert">("Approfondi");
 
   useEffect(() => {
     const id = setTimeout(() => {
@@ -211,6 +222,21 @@ export default function TutorialsPage() {
               </div>
             </section>
 
+            {seen.length > 0 && FREE_TUTORIALS.some((t) => t.id === seen[seen.length - 1]) && (
+              <section className="space-y-2">
+                <h3 className="text-base font-bold">Continuer <span className="text-xs font-normal text-gray-400">là où vous vous étiez arrêté</span></h3>
+                {(() => {
+                  const t = FREE_TUTORIALS.find((x) => x.id === seen[seen.length - 1])!;
+                  return (
+                    <button onClick={() => open(t)} className={`${card} flex w-full max-w-sm items-center gap-3 p-3 text-left`}>
+                      <Thumb theme={t.theme} duration={t.duration} />
+                      <span className="text-xs font-bold">{t.title}</span>
+                    </button>
+                  );
+                })()}
+              </section>
+            )}
+
             {/* Pour bien démarrer */}
             <section className="space-y-3">
               <div>
@@ -241,6 +267,7 @@ export default function TutorialsPage() {
                 {list.map((t) => (
                   <button key={t.id} onClick={() => open(t)} className={`${card} group flex flex-col justify-between space-y-3 p-4 text-left transition-all hover:border-[#2B7FFF]/40`}>
                     <div className="space-y-2">
+                      <Thumb theme={t.theme} duration={t.duration} wide />
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-[10px] font-bold uppercase tracking-wide text-blue-300">{t.theme}</span>
                         <span className="flex items-center gap-1.5">
@@ -323,10 +350,15 @@ export default function TutorialsPage() {
               <h3 className="flex items-center gap-2 truncate text-xs font-bold"><Play className="h-4 w-4 text-[#2B7FFF]" /> {active.title}</h3>
               <button onClick={() => setActive(null)} aria-label="Fermer" className="rounded-lg p-1 text-gray-400 hover:bg-[#1F2937] hover:text-white"><X className="h-4 w-4" /></button>
             </div>
+            <div className="flex flex-wrap items-center gap-1.5 border-b border-[#1F2937] px-4 py-2">
+              {(["Essentiel", "Approfondi", "Expert"] as const).map((l) => (
+                <button key={l} onClick={() => setLevel(l)} className={`rounded-lg px-3 py-1.5 text-xs font-bold ${level === l ? "bg-amber-400 text-black" : "bg-[#1F2937] text-gray-300"}`}>{l}</button>
+              ))}
+            </div>
             <div className="flex aspect-video flex-col items-center justify-center space-y-3 bg-black p-6 text-center">
               <span className="flex h-16 w-16 items-center justify-center rounded-full border border-[#2B7FFF]/40 bg-[#2B7FFF]/20 text-[#2B7FFF]"><Film className="h-8 w-8" /></span>
               <p className="text-sm font-bold">{active.title}</p>
-              <p className="text-xs text-gray-400">Durée : {active.duration} · Voix explicative en français · la vidéo sera disponible avec le serveur</p>
+              <p className="text-xs text-gray-400">Niveau {level} · Durée : {active.duration} · Voix explicative en français · la vidéo sera disponible avec le serveur</p>
             </div>
             <div className="flex items-center justify-between gap-4 bg-[#0F172A] p-4 text-xs text-gray-300">
               <p>{active.description}</p>

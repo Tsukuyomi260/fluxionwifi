@@ -5,7 +5,7 @@ import Link from "next/link";
 import { motion } from "motion/react";
 import { CheckCircle, Star } from "lucide-react";
 import { useCurrency } from "@/hooks/use-currency";
-import { PRO_ANNUAL_MONTHS, PRO_MONTHLY_CDF, convertFromCDF, formatAmount } from "@/lib/pricing";
+import { BUSINESS_MONTHLY_CDF, ESSENTIAL_MONTHLY_CDF, PRO_ANNUAL_MONTHS, PRO_MONTHLY_CDF, convertFromCDF, formatAmount } from "@/lib/pricing";
 
 const ease = [0.16, 1, 0.3, 1] as const;
 
@@ -14,6 +14,8 @@ export function PricingSection() {
   const [annual, setAnnual] = useState(false);
   const monthly = convertFromCDF(PRO_MONTHLY_CDF, currency);
   const proPrice = annual ? monthly * PRO_ANNUAL_MONTHS : monthly;
+  const priceOf = (cdf: number) => formatAmount(convertFromCDF(cdf, currency) * (annual ? PRO_ANNUAL_MONTHS : 1));
+  const unit = annual ? `${currency}/an` : `${currency}/mois`;
 
   const plans = [
     {
@@ -26,6 +28,15 @@ export function PricingSection() {
       highlighted: false,
     },
     {
+      name: "Essentiel",
+      price: priceOf(ESSENTIAL_MONTHLY_CDF),
+      period: unit,
+      description: "Pour une petite zone WiFi",
+      features: ["2 routeurs", "1 000 tickets/mois", "2 portails captifs", "Vente Mobile Money", "2 revendeurs"],
+      cta: "Choisir Essentiel",
+      highlighted: false,
+    },
+    {
       name: "Pro",
       price: formatAmount(proPrice),
       period: annual ? `${currency}/an` : `${currency}/mois`,
@@ -33,6 +44,15 @@ export function PricingSection() {
       features: ["5 routeurs", "Tickets illimités", "Portails personnalisés", "VPN inclus", "Gestion vendeurs", "Support prioritaire"],
       cta: "Essai gratuit 14 jours",
       highlighted: true,
+    },
+    {
+      name: "Business",
+      price: priceOf(BUSINESS_MONTHLY_CDF),
+      period: unit,
+      description: "Pour plusieurs sites",
+      features: ["20 routeurs", "Tickets illimités", "Interopérabilité", "VPN et équipements FAI", "Revendeurs illimités", "Support prioritaire"],
+      cta: "Choisir Business",
+      highlighted: false,
     },
     {
       name: "Enterprise",
@@ -75,7 +95,7 @@ export function PricingSection() {
         </div>
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-3 lg:items-stretch">
+      <div className="flex flex-wrap items-stretch justify-center gap-5">
         {plans.map((plan, i) => (
           <motion.div
             key={plan.name}
@@ -84,7 +104,7 @@ export function PricingSection() {
             viewport={{ once: true, margin: "-60px" }}
             transition={{ duration: 0.6, delay: i * 0.12, ease }}
             whileHover={{ y: -6 }}
-            className="relative"
+            className="relative w-full sm:w-[calc(50%-0.625rem)] lg:w-[calc(33.333%-0.834rem)]"
           >
             {plan.highlighted && (
               <div className="absolute -inset-1 rounded-[18px] bg-gradient-to-br from-[#2B7FFF] via-[#7CB0FF] to-[#0B1E4D] opacity-60 blur-md" />

@@ -1,5 +1,7 @@
 "use client";
 
+import { ExistingPortal } from "@/components/portal/existing-portal";
+
 import { PortalExtraTab, type ExtraTab } from "@/components/portal/portal-extra-tabs";
 import { useState } from "react";
 import Link from "next/link";
@@ -170,12 +172,13 @@ export default function PortalPage() {
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           {savedSuccess && (
             <span className="text-xs font-semibold text-emerald-400 flex items-center gap-1 bg-emerald-500/10 px-3 py-1.5 rounded-lg border border-emerald-500/20">
               <Check className="h-3.5 w-3.5" /> Enregistré avec succès !
             </span>
           )}
+          <ExistingPortal />
           <button
             onClick={handleSave}
             className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#2B7FFF] hover:bg-blue-600 text-white text-xs font-bold transition-all shadow-md shadow-[#2B7FFF]/25"

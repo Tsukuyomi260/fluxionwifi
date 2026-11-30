@@ -1,5 +1,7 @@
 "use client";
 
+import { BillingTotals, RightsGauges } from "@/components/account/billing-widgets";
+
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -109,7 +111,7 @@ const billingHistory: BillingEvent[] = [
   { id: "bh-003", type: "debit", label: "Renouvellement Espace VPN", description: "3 tunnels WireGuard + 1 SSTP", amount: 500, date: "15 Oct 2026", time: "00:01", status: "completed", receiptUrl: "#" },
   { id: "bh-004", type: "recharge", label: "Recharge Mobile Money", description: "Via Moov Money", amount: 10000, date: "10 Oct 2026", time: "09:15", status: "completed" },
   { id: "bh-005", type: "debit", label: "Achat Portail Premium", description: "Modèle Business", amount: 1000, date: "5 Oct 2026", time: "16:40", status: "completed", receiptUrl: "#" },
-  { id: "bh-006", type: "recharge", label: "Recharge FedaPay", description: "Carte Visa", amount: 30000, date: "1 Oct 2026", time: "11:00", status: "completed" },
+  { id: "bh-006", type: "recharge", label: "Recharge FlexPay", description: "Carte Visa", amount: 30000, date: "1 Oct 2026", time: "11:00", status: "completed" },
   { id: "bh-007", type: "debit", label: "Renouvellement Formule Pro", description: "Abonnement mensuel", amount: 15000, date: "15 Sep 2026", time: "00:01", status: "completed", receiptUrl: "#" },
 ];
 
@@ -451,6 +453,7 @@ export default function BillingPage() {
       {/* === TAB: Droits actifs === */}
       {activeTab === "active" && (
         <div className="space-y-4">
+          <RightsGauges onAdd={() => setActiveTab("subscribe")} />
           <div className="flex items-center justify-between">
             <h2 className="text-base font-semibold text-[#1A1D26]">Services actifs</h2>
             <span className="text-xs text-[#9CA3AF]">{activeServices.length} service(s)</span>
@@ -499,6 +502,7 @@ export default function BillingPage() {
       {/* === TAB: Historique === */}
       {activeTab === "history" && (
         <div className="space-y-4">
+          <BillingTotals format={format} />
           <div className="flex items-center justify-between">
             <h2 className="text-base font-semibold text-[#1A1D26]">Historique de facturation</h2>
             <button className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-[#E8ECF1] text-xs font-medium text-[#6B7280] hover:bg-[#F5F7FA] transition-colors">
@@ -592,7 +596,7 @@ export default function BillingPage() {
                     </div>
                     <div>
                       <p className="text-sm font-medium text-[#1A1D26]">Mobile Money</p>
-                      <p className="text-[11px] text-[#6B7280]">MTN, Moov, Orange</p>
+                      <p className="text-[11px] text-[#6B7280]">M-Pesa, Orange Money, Airtel Money</p>
                     </div>
                   </label>
                   <label className="flex items-center gap-3 rounded-xl border-2 border-[#E8ECF1] p-3.5 cursor-pointer hover:border-[#2B7FFF]/50">
@@ -601,7 +605,7 @@ export default function BillingPage() {
                       <CreditCard className="h-4 w-4 text-blue-600" />
                     </div>
                     <div>
-                      <p className="text-sm font-medium text-[#1A1D26]">FedaPay / CinetPay</p>
+                      <p className="text-sm font-medium text-[#1A1D26]">FlexPay / Moneroo</p>
                       <p className="text-[11px] text-[#6B7280]">Carte Visa/Mastercard</p>
                     </div>
                   </label>

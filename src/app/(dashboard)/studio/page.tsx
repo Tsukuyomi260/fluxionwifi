@@ -3,541 +3,268 @@
 import { useState } from "react";
 import Link from "next/link";
 import {
-  Palette,
-  Image,
-  Type,
-  SlidersHorizontal,
-  Crown,
-  Download,
-  Printer,
-  Square,
-  Save,
-  ChevronLeft,
-  ChevronRight,
-  Sparkles,
-  Eye,
-  FolderOpen,
-  ShoppingCart,
-  LayoutDashboard,
-  Receipt,
-  BookOpen,
-  Wand2,
-  Play,
-  Paintbrush,
-  Video,
-  Package,
-  ClipboardList,
+  ChevronLeft, ChevronRight, ClipboardList, Copy, Crown, Download, FolderOpen, LayoutDashboard, LayoutGrid, Package, Paintbrush,
+  Play, Printer, Receipt, Save, Sparkles, Trash2, Video,
 } from "lucide-react";
+import { Poster } from "@/components/studio/poster";
+import { useStored } from "@/components/console/ui";
+import { FILTERS, LIGHTS, STYLES, palettes } from "@/lib/studio-data";
 
-type SidebarItem = "atelier" | "galerie" | "creations" | "annonce" | "pack" | "commandes";
-type ContentTab = "style" | "contenu" | "format";
+type Section = "atelier" | "galerie" | "creations" | "annonce" | "pack" | "commandes";
+type Tab = "style" | "contenu" | "format";
+interface Creation { id: string; palette: number; style: number; title: string; subtitle: string; details: string; brand: string }
+interface Order { id: string; label: string; price: number; at: string; status: "En attente de paiement" | "Annulée" }
 
-interface PaletteItem {
-  name: string;
-  colors: [string, string, string];
-  pro?: boolean;
-}
-
-const palettes: PaletteItem[] = [
-  { name: "Mes couleurs", colors: ["#F59E0B", "#F97316", "#EF4444"] },
-  { name: "Nuit & or", colors: ["#1E1B4B", "#F59E0B", "#EF4444"] },
-  { name: "FLUXIONWIFI", colors: ["#2B7FFF", "#6366F1", "#2B7FFF"] },
-  { name: "Wax", colors: ["#F97316", "#EF4444", "#F59E0B"] },
-  { name: "Savane", colors: ["#D97706", "#92400E", "#F59E0B"], pro: true },
-  { name: "Lagune", colors: ["#2563EB", "#06B6D4", "#0EA5E9"] },
-  { name: "Corail", colors: ["#EC4899", "#F43F5E", "#FB7185"] },
-  { name: "Soleil (Impression)", colors: ["#FACC15", "#F59E0B", "#EF4444"] },
-  { name: "Bleu & jaune (Impression)", colors: ["#2563EB", "#3B82F6", "#FACC15"], pro: true },
-  { name: "Néon", colors: ["#A855F7", "#EC4899", "#06B6D4"] },
-  { name: "Menthe", colors: ["#10B981", "#34D399", "#6EE7B7"] },
-  { name: "Forêt", colors: ["#065F46", "#10B981", "#34D399"], pro: true },
-  { name: "Royal", colors: ["#7C3AED", "#EC4899", "#F472B6"] },
-  { name: "Encre & orange", colors: ["#6B7280", "#D97706", "#F59E0B"], pro: true },
-  { name: "Tomate", colors: ["#EF4444", "#F97316", "#DC2626"] },
-  { name: "Citron (clair)", colors: ["#FACC15", "#FDE68A", "#EF4444"] },
-  { name: "Cobalt", colors: ["#1D4ED8", "#2563EB", "#EF4444"] },
-  { name: "Framboise", colors: ["#DB2777", "#EC4899", "#F472B6"] },
-  { name: "Émeraude", colors: ["#059669", "#10B981", "#FACC15"], pro: true },
-  { name: "Mandarine", colors: ["#EA580C", "#F97316", "#FB923C"] },
-  { name: "Kraft (clair)", colors: ["#D97706", "#F59E0B", "#FDE68A"], pro: true },
-  { name: "Sable (clair)", colors: ["#92400E", "#D4A574", "#FDE68A"], pro: true },
-  { name: "Pastel (clair)", colors: ["#F9A8D4", "#C4B5FD", "#A5F3FC"], pro: true },
-  { name: "Papier (clair)", colors: ["#1E293B", "#475569", "#EF4444"] },
+const SECTIONS: { key: Section; label: string; icon: typeof Video }[] = [
+  { key: "atelier", label: "Atelier", icon: Paintbrush },
+  { key: "galerie", label: "Galerie des styles", icon: LayoutGrid },
+  { key: "creations", label: "Mes créations", icon: FolderOpen },
+  { key: "annonce", label: "Annonce vidéo", icon: Video },
+  { key: "pack", label: "Pack Studio Pro", icon: Package },
+  { key: "commandes", label: "Mes commandes", icon: ClipboardList },
 ];
 
-type Family = "Prix géant" | "Enseigne peinte" | "Lumière profonde" | "Devant le titre";
-
-const STYLES: { name: string; family: Family; tags: string[] }[] = [
-  ...["Prix géant", "Diagonale", "Prix vertical", "Trio de prix", "Escalier", "Pastille", "Soldes", "Rayures", "Damier", "Ruban", "Flèche"].map((name) => ({ name, family: "Prix géant" as Family, tags: [] as string[] })),
-  ...["Enseigne peinte", "Étiquette", "Tampon", "Bulle BD", "Affichette", "Sticker"].map((name) => ({ name, family: "Enseigne peinte" as Family, tags: [] as string[] })),
-  ...["Lumière profonde", "Signal", "Chrono", "Mur de prix"].map((name) => ({ name, family: "Lumière profonde" as Family, tags: [] as string[] })),
-  ...["Devant le titre", "Couverture", "Duotone", "Aurore", "Nuée de signal", "Ticket d'or", "Enseigne néon", "Trame photo", "Soie numérique", "Kente", "Ville isométrique", "Typo 3D", "Rétro 80", "Interférences", "Art déco", "Papier découpé", "Topographie", "Botanique", "Ardoise", "Pop BD", "Glitch", "Une de magazine", "Réseau maillé", "Bauhaus", "Suisse"].map((name) => ({ name, family: "Devant le titre" as Family, tags: [] as string[] })),
+const AD_TYPES = [
+  ["Annonce dynamique", "Ouverture cinéma, logo sur un drop musical, scènes animées, appel WhatsApp."],
+  ["Avant / Après", "La même journée sans puis avec votre Wi-Fi, en écran partagé."],
+  ["Quiz", "« Vrai ou faux ? », compte à rebours, appel à commenter."],
+  ["Spécial pays", "Carte, villes et opérateurs de votre pays, devise locale."],
 ];
+const DURATIONS: [string, number][] = [["30 s", 500], ["60 s", 900], ["120 s", 1200], ["240 s", 1500]];
+const FORMATS = ["Vertical 9:16 (statut, Reels, TikTok)", "Portrait 4:5 (fil Facebook / Instagram)", "Paysage 16:9 (YouTube, écran)", "Carré 1:1"];
 
-const TAGS: Record<string, string[]> = {
-  Wow: ["Aurore", "Nuée de signal", "Ticket d'or", "Enseigne néon"],
-  Moderne: ["Duotone", "Suisse", "Bauhaus", "Couverture"],
-  Afrique: ["Kente"],
-  Luxe: ["Art déco", "Ticket d'or"],
-  Nuit: ["Enseigne néon", "Aurore", "Lumière profonde"],
-  Naturel: ["Botanique", "Topographie", "Papier découpé"],
-  Doux: ["Soie numérique", "Aurore"],
-  "3D": ["Typo 3D", "Ville isométrique"],
-  Tech: ["Réseau maillé", "Glitch", "Interférences", "Signal"],
-  "Art génératif": ["Topographie", "Réseau maillé", "Nuée de signal"],
-  "Op-art": ["Rayures", "Damier", "Interférences"],
-  Rétro: ["Rétro 80", "Pop BD", "Art déco"],
-  Fun: ["Sticker", "Bulle BD", "Pop BD", "Tampon"],
-  Éditorial: ["Une de magazine", "Couverture", "Suisse"],
-  Minimal: ["Suisse", "Étiquette", "Affichette"],
-};
-for (const [tag, names] of Object.entries(TAGS)) for (const n of names) STYLES.find((x) => x.name === n)?.tags.push(tag);
-
-const FILTERS = ["Tous", "Prix géant", "Enseigne peinte", "Lumière profonde", "Devant le titre", ...Object.keys(TAGS)];
-const LIGHTS = ["Aucune", "Douce", "Intense"] as const;
+const chip = (on: boolean) => `rounded-full px-3 py-1.5 text-xs font-semibold ${on ? "bg-gradient-to-r from-pink-500 to-orange-400 text-white" : "border border-white/10 bg-[#161B33] text-slate-300"}`;
+const field = "w-full rounded-xl border border-[#334155] bg-[#111827] px-4 py-2.5 text-sm text-white focus:border-pink-400 focus:outline-none";
 
 export default function StudioPage() {
-  const [activeSidebar, setActiveSidebar] = useState<SidebarItem>("atelier");
-  const [activeTab, setActiveTab] = useState<ContentTab>("style");
-  const [selectedPalette, setSelectedPalette] = useState(0);
-  const [templateIndex, setTemplateIndex] = useState(0);
+  const [section, setSection] = useState<Section>("atelier");
+  const [tab, setTab] = useState<Tab>("style");
+  const [palette, setPalette] = useState(0);
+  const [style, setStyle] = useState(0);
   const [filter, setFilter] = useState("Tous");
   const [light, setLight] = useState<(typeof LIGHTS)[number]>("Douce");
-  const [title, setTitle] = useState("1500");
-  const [subtitle, setSubtitle] = useState("Wi-Fi");
-  const [details, setDetails] = useState("À PARTIR DE · 1 GO · 24 HEURES");
-  const [brand, setBrand] = useState("FLUXIONWIFI");
-  const styleName = STYLES[templateIndex].name;
-  const visible = STYLES.map((st, i) => ({ st, i })).filter(({ st }) => filter === "Tous" || st.family === filter || st.tags.includes(filter));
-  const mode = templateIndex % 6;
-  const glow = light === "Aucune" ? 0 : light === "Douce" ? 0.22 : 0.5;
+  const [text, setText] = useState({ title: "1500", subtitle: "Wi-Fi haut débit", details: "À partir de · 1 Go · 24 heures", brand: "FLUXIONWIFI" });
+  const [creations, setCreations] = useStored<Creation[]>("fluxion-studio-creations", []);
+  const [orders, setOrders] = useStored<Order[]>("fluxion-studio-orders", []);
+  const [ad, setAd] = useState({ type: 0, duration: 1, format: 0, tone: "Dynamique", voice: "Féminine", phone: "", notes: "", express: false });
+  const [note, setNote] = useState<string | null>(null);
 
-  function surprise() {
-    setSelectedPalette(Math.floor(Math.random() * palettes.length));
-    setTemplateIndex(Math.floor(Math.random() * STYLES.length));
-    setLight(LIGHTS[Math.floor(Math.random() * LIGHTS.length)]);
+  const glow = light === "Aucune" ? 0 : light === "Douce" ? 0.2 : 0.45;
+  const visible = STYLES.map((s, i) => ({ s, i })).filter(({ s }) => filter === "Tous" || s.family === filter || s.tags.includes(filter));
+  const adPrice = Math.round(DURATIONS[ad.duration][1] * (ad.express ? 1.5 : 1));
+
+  function say(m: string) {
+    setNote(m);
+    setTimeout(() => setNote(null), 4000);
   }
 
-  const currentPalette = palettes[selectedPalette];
+  function exportSvg() {
+    const el = document.getElementById("poster-main");
+    if (!el) return;
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(el)], { type: "image/svg+xml" }));
+    a.download = `affiche-${STYLES[style].name}.svg`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
 
-  const sidebarSections = [
-    {
-      title: "CRÉER",
-      items: [
-        { key: "atelier" as SidebarItem, label: "Atelier", icon: Paintbrush },
-        { key: "galerie" as SidebarItem, label: "Galerie des styles", icon: Eye },
-        { key: "creations" as SidebarItem, label: "Mes créations", icon: FolderOpen },
-      ],
-    },
-    {
-      title: "COMMANDER",
-      items: [
-        { key: "annonce" as SidebarItem, label: "Annonce vidéo", icon: Video },
-        { key: "pack" as SidebarItem, label: "Pack Studio Pro", icon: Package },
-        { key: "commandes" as SidebarItem, label: "Mes commandes", icon: ClipboardList },
-      ],
-    },
-  ];
+  function order(label: string, price: number) {
+    setOrders([{ id: `${orders.length + 1}-${label}`, label, price, at: new Date().toLocaleString("fr-FR"), status: "En attente de paiement" }, ...orders]);
+    setSection("commandes");
+    say("Commande enregistrée. Le paiement sera activé avec la partie technique.");
+  }
+
+  const filterBar = (
+    <div className="mb-3 flex flex-wrap gap-1.5">
+      {FILTERS.map((f) => <button key={f} onClick={() => setFilter(f)} className={chip(filter === f)}>{f}</button>)}
+    </div>
+  );
 
   return (
-    <div className="-m-4 lg:-m-6 min-h-full bg-[#0F172A] flex">
-      {/* Left Sidebar */}
-      <div className="hidden lg:flex w-60 shrink-0 flex-col bg-[#1E1B3A] border-r border-[#2D2A5A]">
-        {/* Logo */}
-        <div className="px-5 py-5">
-          <h1 className="text-lg font-extrabold">
-            <span className="text-white">FLUXIONWIFI</span>{" "}
-            <span className="text-pink-400">STUDIO</span>
-          </h1>
-        </div>
+    <div className="-m-4 flex min-h-screen flex-col bg-[#0B0F1F] text-white lg:-m-6 lg:flex-row">
+      <aside className="hidden w-56 shrink-0 border-r border-[#2D2A5A] bg-[#1E1B3A] p-3 lg:block">
+        <h1 className="px-2 py-3 text-lg font-extrabold">FLUXIONWIFI <span className="text-pink-400">STUDIO</span></h1>
+        {SECTIONS.map((s) => (
+          <button key={s.key} onClick={() => setSection(s.key)} className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm ${section === s.key ? "bg-pink-500/20 text-pink-300" : "text-slate-300 hover:bg-white/5"}`}>
+            <s.icon className="h-4 w-4" /> {s.label}
+          </button>
+        ))}
+        <p className="px-3 pb-1 pt-4 text-[10px] font-bold uppercase text-slate-500">Ailleurs</p>
+        {([["/dashboard", "Tableau de bord", LayoutDashboard], ["/finance/billing", "Facturation", Receipt], ["/tutorials", "Tutoriel vidéo", Play]] as [string, string, typeof Play][]).map(([href, label, Icon]) => (
+          <Link key={href} href={href} className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-slate-300 hover:bg-white/5"><Icon className="h-4 w-4" /> {label}</Link>
+        ))}
+      </aside>
 
-        {/* Nav sections */}
-        <nav className="flex-1 overflow-y-auto px-2 space-y-5">
-          {sidebarSections.map((section) => (
-            <div key={section.title}>
-              <p className="px-3 text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">
-                {section.title}
-              </p>
-              <div className="space-y-0.5">
-                {section.items.map((item) => (
-                  <button
-                    key={item.key}
-                    onClick={() => setActiveSidebar(item.key)}
-                    className={`flex items-center gap-2.5 w-full rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
-                      activeSidebar === item.key
-                        ? "bg-[#2B7FFF]/20 text-[#2B7FFF] border-l-2 border-[#2B7FFF]"
-                        : "text-slate-300 hover:bg-white/5 hover:text-white"
-                    }`}
-                  >
-                    <item.icon className="h-4 w-4 shrink-0" />
-                    {item.label}
-                  </button>
-                ))}
+      <div className="min-w-0 flex-1 p-4">
+        <div className="mb-3 flex gap-1.5 overflow-x-auto pb-1 lg:hidden">
+          {SECTIONS.map((s) => <button key={s.key} onClick={() => setSection(s.key)} className={`shrink-0 ${chip(section === s.key)}`}>{s.label}</button>)}
+        </div>
+        {note && <p className="mb-3 rounded-lg bg-pink-500/15 px-3 py-2 text-sm text-pink-200">{note}</p>}
+
+        {section === "atelier" && (
+          <div className="grid gap-5 lg:grid-cols-[1fr_320px]">
+            <div className="order-2 min-w-0 lg:order-1">
+              <div className="mb-3 flex gap-2">
+                {(["style", "contenu", "format"] as Tab[]).map((t) => <button key={t} onClick={() => setTab(t)} className={`capitalize ${chip(tab === t)}`}>{t}</button>)}
+              </div>
+              {tab === "style" && (
+                <>
+                  <p className="mb-2 text-xs font-bold uppercase text-slate-500">Palette</p>
+                  <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 xl:grid-cols-6">
+                    {palettes.map((p, i) => (
+                      <button key={p.name} onClick={() => setPalette(i)} className={`relative rounded-xl border p-2 ${palette === i ? "border-pink-400 bg-white/10" : "border-white/10"}`}>
+                        {p.pro && <Crown className="absolute right-1 top-1 h-3 w-3 text-emerald-400" />}
+                        <span className="flex gap-0.5">{p.colors.map((c, k) => <span key={k} className="h-6 flex-1 rounded" style={{ background: c }} />)}</span>
+                        <span className="mt-1 block truncate text-[10px] text-slate-300">{p.name}</span>
+                      </button>
+                    ))}
+                  </div>
+                  <p className="mb-2 mt-5 text-xs font-bold uppercase text-slate-500">Lumière</p>
+                  <div className="flex gap-2">{LIGHTS.map((l) => <button key={l} onClick={() => setLight(l)} className={chip(light === l)}>{l}</button>)}</div>
+                  <p className="mb-2 mt-5 text-xs font-bold uppercase text-slate-500">Style</p>
+                  {filterBar}
+                  <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 xl:grid-cols-6">
+                    {visible.map(({ s, i }) => (
+                      <button key={s.name} onClick={() => setStyle(i)} className={`overflow-hidden rounded-xl border-2 ${style === i ? "border-pink-400" : "border-transparent"}`}>
+                        <Poster palette={palettes[palette]} styleIndex={i} text={text} glow={glow} />
+                        <span className="block truncate bg-[#161B33] px-1 py-1 text-[10px]">{s.name}</span>
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+              {tab === "contenu" && (
+                <div className="space-y-4">
+                  {([["title", "Prix / titre principal"], ["subtitle", "Sous-titre"], ["details", "Détails de l'offre"], ["brand", "Nom de la marque"]] as const).map(([k, label]) => (
+                    <label key={k} className="block text-xs font-bold uppercase text-slate-500">{label}<input value={text[k]} maxLength={40} onChange={(e) => setText({ ...text, [k]: e.target.value })} className={`${field} mt-1.5 normal-case`} /></label>
+                  ))}
+                </div>
+              )}
+              {tab === "format" && (
+                <div className="grid grid-cols-2 gap-3">
+                  {["Affiche A3", "Bâche 1×2 m", "Flyer A5", "Story 1080×1920", "Post Facebook", "Carte de visite"].map((f) => (
+                    <button key={f} onClick={() => say(`Format « ${f} » : l'export haute définition par format arrive avec le serveur.`)} className="rounded-xl border border-[#334155] bg-[#111827] p-3 text-left text-sm">{f}</button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="order-1 lg:order-2">
+              <div className="mb-2 flex items-center gap-1">
+                <button aria-label="Style précédent" onClick={() => setStyle((style + STYLES.length - 1) % STYLES.length)} className="rounded-lg p-1.5 hover:bg-white/10"><ChevronLeft className="h-4 w-4" /></button>
+                <span className="flex-1 truncate text-sm font-bold text-amber-300">{STYLES[style].name}</span>
+                <button aria-label="Style suivant" onClick={() => setStyle((style + 1) % STYLES.length)} className="rounded-lg p-1.5 hover:bg-white/10"><ChevronRight className="h-4 w-4" /></button>
+                <button aria-label="Surprends-moi" title="Surprends-moi" onClick={() => { setPalette(Math.floor(Math.random() * palettes.length)); setStyle(Math.floor(Math.random() * STYLES.length)); }} className="rounded-lg p-1.5 hover:bg-white/10"><Sparkles className="h-4 w-4" /></button>
+              </div>
+              <div className="mx-auto max-w-[260px] overflow-hidden rounded-2xl shadow-2xl lg:max-w-none">
+                <Poster id="poster-main" palette={palettes[palette]} styleIndex={style} text={text} glow={glow} />
+              </div>
+              <div className="mt-3 flex justify-center gap-2">
+                <button onClick={exportSvg} className="inline-flex items-center gap-1.5 rounded-lg bg-pink-500 px-4 py-2 text-xs font-bold"><Download className="h-3.5 w-3.5" /> Exporter</button>
+                <button aria-label="Imprimer" onClick={() => window.print()} className="rounded-lg border border-white/10 p-2"><Printer className="h-4 w-4" /></button>
+                <button aria-label="Enregistrer" onClick={() => { setCreations([{ id: `${creations.length}-${style}-${palette}`, palette, style, ...text }, ...creations]); say("Affiche enregistrée dans « Mes créations »."); }} className="rounded-lg border border-white/10 p-2"><Save className="h-4 w-4" /></button>
               </div>
             </div>
-          ))}
+          </div>
+        )}
 
-          {/* Ailleurs */}
+        {section === "galerie" && (
           <div>
-            <p className="px-3 text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">
-              AILLEURS
-            </p>
-            <div className="space-y-0.5">
-              <Link
-                href="/dashboard"
-                className="flex items-center gap-2.5 w-full rounded-lg px-3 py-2 text-sm font-medium text-slate-300 hover:bg-white/5 hover:text-white transition-colors"
-              >
-                <LayoutDashboard className="h-4 w-4 shrink-0" />
-                Tableau de bord
-              </Link>
-              <Link
-                href="/finance/billing"
-                className="flex items-center gap-2.5 w-full rounded-lg px-3 py-2 text-sm font-medium text-slate-300 hover:bg-white/5 hover:text-white transition-colors"
-              >
-                <Receipt className="h-4 w-4 shrink-0" />
-                Facturation
-              </Link>
-              <Link
-                href="/tutorials"
-                className="flex items-center gap-2.5 w-full rounded-lg px-3 py-2 text-sm font-medium text-slate-300 hover:bg-white/5 hover:text-white transition-colors"
-              >
-                <Play className="h-4 w-4 shrink-0" />
-                Tutoriel vidéo
-              </Link>
-            </div>
-          </div>
-        </nav>
-      </div>
-
-      {/* Main Area */}
-      <div className="flex-1 flex flex-col min-h-screen">
-        {/* Top bar */}
-        <div className="flex items-center justify-between px-4 lg:px-6 py-3 border-b border-[#1E293B] bg-[#0F172A]">
-          {/* Template navigation */}
-          <div className="flex items-center gap-3">
-            <button
-              onClick={() => setTemplateIndex((i) => Math.max(0, i - 1))}
-              className="p-1.5 rounded-lg hover:bg-[#1E293B] text-slate-400"
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </button>
-            <div className="flex items-center gap-2">
-              <span className="text-sm font-bold text-amber-400">
-                {styleName}
-              </span>
-              <span className="text-xs text-slate-500">
-                {STYLES[templateIndex].family}
-              </span>
-            </div>
-            <button
-              onClick={() => setTemplateIndex((i) => Math.min(STYLES.length - 1, i + 1))}
-              className="p-1.5 rounded-lg hover:bg-[#1E293B] text-slate-400"
-            >
-              <ChevronRight className="h-4 w-4" />
-            </button>
-            <button onClick={surprise} className="inline-flex items-center gap-1.5 rounded-lg bg-[#1E293B] border border-[#334155] px-3 py-1.5 text-xs font-medium text-slate-300 hover:bg-[#334155] transition-colors">
-              <Sparkles className="h-3.5 w-3.5" />
-              Surprends-moi
-            </button>
-          </div>
-
-          {/* Actions */}
-          <div className="flex items-center gap-2">
-            <button className="inline-flex items-center gap-1.5 rounded-lg bg-pink-500 px-4 py-1.5 text-xs font-semibold text-white hover:bg-pink-600 transition-colors">
-              <Download className="h-3.5 w-3.5" />
-              Exporter
-            </button>
-            <button className="p-2 rounded-lg hover:bg-[#1E293B] text-slate-400 transition-colors">
-              <Printer className="h-4 w-4" />
-            </button>
-            <button className="p-2 rounded-lg bg-red-500/20 text-red-400 hover:bg-red-500/30 transition-colors">
-              <Square className="h-4 w-4" />
-            </button>
-            <button className="p-2 rounded-lg hover:bg-[#1E293B] text-slate-400 transition-colors">
-              <Save className="h-4 w-4" />
-            </button>
-          </div>
-        </div>
-
-        {/* Content area */}
-        <div className="flex-1 flex overflow-hidden">
-          {/* Center panel — tabs + palette */}
-          <div className="flex-1 flex flex-col overflow-hidden">
-            {/* Tabs */}
-            <div className="flex items-center gap-2 px-4 lg:px-6 py-3">
-              {(
-                [
-                  { key: "style", label: "Style", icon: Palette },
-                  { key: "contenu", label: "Contenu", icon: Type },
-                  { key: "format", label: "Format", icon: SlidersHorizontal },
-                ] as { key: ContentTab; label: string; icon: typeof Palette }[]
-              ).map((tab) => (
-                <button
-                  key={tab.key}
-                  onClick={() => setActiveTab(tab.key)}
-                  className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition-colors ${
-                    activeTab === tab.key
-                      ? "bg-gradient-to-r from-[#2B7FFF] to-[#6366F1] text-white shadow-lg shadow-[#2B7FFF]/20"
-                      : "text-slate-400 hover:text-white hover:bg-[#1E293B]"
-                  }`}
-                >
-                  <tab.icon className="h-4 w-4" />
-                  {tab.label}
+            <h2 className="text-xl font-bold">Galerie des styles</h2>
+            <p className="mb-3 text-sm text-slate-400">Votre réseau, vos tarifs, votre contact — dans chaque style. Touchez pour l&apos;ouvrir dans l&apos;atelier.</p>
+            {filterBar}
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+              {visible.map(({ s, i }) => (
+                <button key={s.name} onClick={() => { setStyle(i); setSection("atelier"); }} className="overflow-hidden rounded-xl border border-white/10 bg-[#161B33] text-left">
+                  <Poster palette={palettes[i % palettes.length]} styleIndex={i} text={text} />
+                  <span className="block truncate px-2 py-1.5 text-xs font-semibold">{s.name}</span>
                 </button>
               ))}
             </div>
+          </div>
+        )}
 
-            {/* Tab content */}
-            <div className="flex-1 overflow-y-auto px-4 lg:px-6 pb-6">
-              {activeTab === "style" && (
-                <div>
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-4">
-                    Palette
-                  </h3>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-                    {palettes.map((p, i) => (
-                      <button
-                        key={p.name}
-                        onClick={() => setSelectedPalette(i)}
-                        className={`relative rounded-xl p-3 transition-all ${
-                          selectedPalette === i
-                            ? "ring-2 ring-amber-400 bg-[#1E293B]"
-                            : "bg-[#111827] border border-[#1E293B] hover:border-[#334155]"
-                        }`}
-                      >
-                        {p.pro && (
-                          <span className="absolute top-1.5 right-1.5 bg-emerald-500 rounded-full p-0.5">
-                            <Crown className="h-2.5 w-2.5 text-white" />
-                          </span>
-                        )}
-                        <div className="flex gap-1 mb-2">
-                          {p.colors.map((c, ci) => (
-                            <div
-                              key={ci}
-                              className="flex-1 h-8 rounded-md first:rounded-l-lg last:rounded-r-lg"
-                              style={{ backgroundColor: c }}
-                            />
-                          ))}
-                        </div>
-                        <p className="text-xs text-center text-slate-300 truncate">
-                          {p.name}
-                        </p>
-                      </button>
-                    ))}
-                  </div>
-
-                  <h3 className="mt-6 mb-3 text-xs font-bold uppercase tracking-wider text-slate-500">Lumière</h3>
-                  <div className="grid grid-cols-3 gap-2">
-                    {LIGHTS.map((l) => (
-                      <button
-                        key={l}
-                        onClick={() => setLight(l)}
-                        className={`rounded-lg px-3 py-2 text-xs font-semibold transition-colors ${light === l ? "bg-amber-400 text-black" : "bg-[#111827] border border-[#1E293B] text-slate-300 hover:border-[#334155]"}`}
-                      >
-                        {l}
-                      </button>
-                    ))}
-                  </div>
-
-                  <h3 className="mt-6 mb-3 text-xs font-bold uppercase tracking-wider text-slate-500">Style</h3>
-                  <p className="mb-2 text-[11px] text-slate-500">Variation</p>
-                  <div className="mb-4 flex flex-wrap gap-1.5">
-                    {FILTERS.map((f) => (
-                      <button
-                        key={f}
-                        onClick={() => setFilter(f)}
-                        className={`rounded-full px-3 py-1 text-[11px] font-semibold transition-colors ${filter === f ? "bg-pink-500 text-white" : "bg-[#111827] border border-[#1E293B] text-slate-300 hover:border-[#334155]"}`}
-                      >
-                        {f}
-                      </button>
-                    ))}
-                  </div>
-                  <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
-                    {visible.map(({ st, i }) => (
-                      <button
-                        key={st.name}
-                        onClick={() => setTemplateIndex(i)}
-                        className={`rounded-xl p-2.5 text-left transition-all ${templateIndex === i ? "ring-2 ring-pink-400 bg-[#1E293B]" : "bg-[#111827] border border-[#1E293B] hover:border-[#334155]"}`}
-                      >
-                        <div className="mb-2 flex h-14 items-center justify-center rounded-lg" style={{ background: `linear-gradient(135deg, ${currentPalette.colors[0]}, ${currentPalette.colors[1]})` }}>
-                          <span className="text-lg font-black text-white" style={{ transform: i % 6 === 1 ? "rotate(-8deg)" : undefined, writingMode: i % 6 === 2 ? "vertical-rl" : undefined }}>1500</span>
-                        </div>
-                        <p className="truncate text-[11px] font-semibold text-slate-200">{st.name}</p>
-                      </button>
-                    ))}
-                    {visible.length === 0 && <p className="col-span-full py-4 text-center text-xs text-slate-500">Aucun style dans cette variation.</p>}
+        {section === "creations" && (
+          <div>
+            <h2 className="mb-3 text-xl font-bold">Mes créations</h2>
+            {creations.length === 0 && <p className="text-sm text-slate-400">Aucune affiche enregistrée.</p>}
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
+              {creations.map((c) => (
+                <div key={c.id} className="overflow-hidden rounded-xl border border-white/10 bg-[#161B33]">
+                  <Poster palette={palettes[c.palette]} styleIndex={c.style} text={c} />
+                  <div className="flex items-center gap-2 px-2 py-1.5 text-xs">
+                    <span className="flex-1 truncate">{c.brand} — {STYLES[c.style].name}</span>
+                    <button aria-label="Reprendre" onClick={() => { setPalette(c.palette); setStyle(c.style); setText({ title: c.title, subtitle: c.subtitle, details: c.details, brand: c.brand }); setSection("atelier"); }}><Copy className="h-4 w-4" /></button>
+                    <button aria-label="Supprimer" onClick={() => setCreations(creations.filter((x) => x.id !== c.id))}><Trash2 className="h-4 w-4 text-red-400" /></button>
                   </div>
                 </div>
-              )}
-
-              {activeTab === "contenu" && (
-                <div className="space-y-5">
-                  <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
-                      Titre principal
-                    </label>
-                    <input
-                      type="text"
-                      value={title}
-                      onChange={(e) => setTitle(e.target.value)}
-                      className="w-full rounded-xl border border-[#334155] bg-[#111827] px-4 py-2.5 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-[#2B7FFF]"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
-                      Sous-titre
-                    </label>
-                    <input
-                      type="text"
-                      value={subtitle}
-                      onChange={(e) => setSubtitle(e.target.value)}
-                      className="w-full rounded-xl border border-[#334155] bg-[#111827] px-4 py-2.5 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-[#2B7FFF]"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
-                      Détails offre
-                    </label>
-                    <input
-                      type="text"
-                      value={details}
-                      onChange={(e) => setDetails(e.target.value)}
-                      className="w-full rounded-xl border border-[#334155] bg-[#111827] px-4 py-2.5 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-[#2B7FFF]"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
-                      Nom de la marque
-                    </label>
-                    <input
-                      type="text"
-                      value={brand}
-                      onChange={(e) => setBrand(e.target.value)}
-                      className="w-full rounded-xl border border-[#334155] bg-[#111827] px-4 py-2.5 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-[#2B7FFF]"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
-                      Logo
-                    </label>
-                    <div className="rounded-xl border-2 border-dashed border-[#334155] p-8 text-center cursor-pointer hover:border-[#2B7FFF] transition-colors">
-                      <Image className="h-6 w-6 text-slate-500 mx-auto mb-2" />
-                      <p className="text-xs text-slate-400">Cliquez ou glissez votre logo</p>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {activeTab === "format" && (
-                <div className="space-y-5">
-                  <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
-                      Format de sortie
-                    </label>
-                    <div className="grid grid-cols-2 gap-3">
-                      {[
-                        { label: "Affiche A3", desc: "297 × 420 mm" },
-                        { label: "Bâche 1×2m", desc: "1000 × 2000 mm" },
-                        { label: "Flyer A5", desc: "148 × 210 mm" },
-                        { label: "Story Instagram", desc: "1080 × 1920 px" },
-                        { label: "Post Facebook", desc: "1200 × 630 px" },
-                        { label: "Vidéo courte", desc: "1080 × 1920 px (15s)" },
-                      ].map((f) => (
-                        <button
-                          key={f.label}
-                          className="rounded-xl bg-[#111827] border border-[#334155] p-3 text-left hover:border-[#2B7FFF] transition-colors"
-                        >
-                          <p className="text-sm font-medium text-white">{f.label}</p>
-                          <p className="text-xs text-slate-500 mt-0.5">{f.desc}</p>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
-                      Qualité
-                    </label>
-                    <div className="flex gap-2">
-                      {["Standard", "HD", "Impression"].map((q) => (
-                        <button
-                          key={q}
-                          className="rounded-lg bg-[#111827] border border-[#334155] px-4 py-2 text-xs font-medium text-slate-300 hover:border-[#2B7FFF] transition-colors"
-                        >
-                          {q}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              )}
+              ))}
             </div>
           </div>
+        )}
 
-          {/* Right Preview Panel */}
-          <div className="hidden md:flex w-80 lg:w-96 shrink-0 border-l border-[#1E293B] bg-[#111827] items-center justify-center p-6">
-            <div className="w-full max-w-[280px] aspect-[3/4] rounded-2xl overflow-hidden shadow-2xl shadow-black/40 relative">
-              {/* Poster preview */}
-              <div
-                className="w-full h-full flex flex-col items-center justify-between p-6 relative"
-                style={{
-                  backgroundColor: currentPalette.colors[0],
-                  backgroundImage:
-                    mode === 4
-                      ? `repeating-linear-gradient(45deg, transparent 0 14px, ${currentPalette.colors[1]}33 14px 28px)`
-                      : mode === 5
-                        ? `conic-gradient(${currentPalette.colors[1]}22 25%, transparent 0 50%, ${currentPalette.colors[1]}22 0 75%, transparent 0)`
-                        : undefined,
-                  backgroundSize: mode === 5 ? "36px 36px" : undefined,
-                }}
-              >
-                {glow > 0 && <div className="pointer-events-none absolute inset-0" style={{ background: `radial-gradient(circle at 50% 38%, rgba(255,255,255,${glow}), transparent 62%)` }} />}
-                {/* Decorative top */}
-                <div className="absolute top-0 right-0 w-24 h-24 rounded-bl-full opacity-30" style={{ backgroundColor: currentPalette.colors[1] }} />
-                <div className="absolute bottom-0 left-0 w-32 h-32 rounded-tr-full opacity-20" style={{ backgroundColor: currentPalette.colors[2] }} />
-
-                {/* Brand */}
-                <div className="relative z-10 text-center mt-4">
-                  <p className="text-xs font-bold tracking-[0.3em] text-white/90 uppercase">
-                    {brand}
-                  </p>
-                  <p className="text-3xl font-black text-white mt-1" style={{ color: currentPalette.colors[2] }}>
-                    FC
-                  </p>
-                </div>
-
-                {/* Price */}
-                <div className="relative z-10 text-center">
-                  <p
-                    className={`font-black text-white leading-none tracking-tight ${mode === 2 ? "text-6xl" : "text-7xl"}`}
-                    style={{
-                      transform: mode === 1 ? "rotate(-8deg)" : undefined,
-                      writingMode: mode === 2 ? "vertical-rl" : undefined,
-                      border: mode === 3 ? `4px solid ${currentPalette.colors[2]}` : undefined,
-                      padding: mode === 3 ? "8px 16px" : undefined,
-                      borderRadius: mode === 3 ? 12 : undefined,
-                    }}
-                  >
-                    {title}
-                  </p>
-                </div>
-
-                {/* Details */}
-                <div className="relative z-10 text-center space-y-2 mb-4">
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-white/70">
-                    {details}
-                  </p>
-                  <p className="text-2xl font-black text-white">
-                    {subtitle}
-                  </p>
-                  {/* QR placeholder */}
-                  <div className="mx-auto w-12 h-12 rounded bg-white/20 flex items-center justify-center">
-                    <div className="w-8 h-8 rounded-sm bg-white/40" />
-                  </div>
-                </div>
-              </div>
+        {section === "annonce" && (
+          <div className="mx-auto max-w-3xl space-y-4">
+            <h2 className="text-xl font-bold">Annonce vidéo</h2>
+            <p className="text-sm text-slate-400">Voix humaine, musique et sous-titres, prête pour Facebook, WhatsApp et TikTok.</p>
+            <p className="text-xs font-bold uppercase text-slate-500">1 · Type d&apos;annonce</p>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {AD_TYPES.map(([name, desc], i) => (
+                <button key={name} onClick={() => setAd({ ...ad, type: i })} className={`rounded-xl border-2 bg-[#161B33] p-3 text-left ${ad.type === i ? "border-pink-400" : "border-transparent"}`}>
+                  <span className="block text-sm font-bold">{name}</span><span className="text-xs text-slate-400">{desc}</span>
+                </button>
+              ))}
+            </div>
+            <p className="text-xs font-bold uppercase text-slate-500">2 · Durée</p>
+            <div className="flex flex-wrap gap-2">{DURATIONS.map(([d, p], i) => <button key={d} onClick={() => setAd({ ...ad, duration: i })} className={chip(ad.duration === i)}>{d} · {p} FCFA</button>)}</div>
+            <p className="text-xs font-bold uppercase text-slate-500">3 · Format</p>
+            <div className="flex flex-wrap gap-2">{FORMATS.map((f, i) => <button key={f} onClick={() => setAd({ ...ad, format: i })} className={chip(ad.format === i)}>{f}</button>)}</div>
+            <p className="text-xs font-bold uppercase text-slate-500">4 · Votre message</p>
+            <div className="flex flex-wrap gap-2">{["Dynamique", "Posé", "Drôle", "Prestige"].map((t) => <button key={t} onClick={() => setAd({ ...ad, tone: t })} className={chip(ad.tone === t)}>{t}</button>)}</div>
+            <div className="flex gap-2">{["Féminine", "Masculine"].map((v) => <button key={v} onClick={() => setAd({ ...ad, voice: v })} className={chip(ad.voice === v)}>Voix {v.toLowerCase()}</button>)}</div>
+            <input value={ad.phone} onChange={(e) => setAd({ ...ad, phone: e.target.value })} placeholder="WhatsApp de contact (affiché)" className={field} />
+            <textarea value={ad.notes} onChange={(e) => setAd({ ...ad, notes: e.target.value })} placeholder="Consignes : lieux à citer, couleurs, choses à éviter…" rows={3} className={field} />
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={ad.express} onChange={(e) => setAd({ ...ad, express: e.target.checked })} className="accent-pink-500" /> Express 48 h (+50 %)</label>
+            <div className="rounded-xl bg-[#161B33] p-4">
+              <p className="flex justify-between text-sm"><span>{AD_TYPES[ad.type][0]} — {DURATIONS[ad.duration][0]}</span><b className="text-2xl text-pink-300">{adPrice} FCFA</b></p>
+              <p className="text-xs text-slate-400">Livraison sous 3 jours après paiement.</p>
+              <button onClick={() => order(`Annonce vidéo « ${AD_TYPES[ad.type][0]} » ${DURATIONS[ad.duration][0]}`, adPrice)} className="mt-3 w-full rounded-xl bg-gradient-to-r from-pink-500 to-orange-400 py-3 text-sm font-bold">Commander et payer</button>
             </div>
           </div>
-        </div>
+        )}
+
+        {section === "pack" && (
+          <div className="mx-auto max-w-3xl">
+            <h2 className="text-xl font-bold">Pack Studio Pro</h2>
+            <p className="mb-4 text-sm text-slate-400">Tous les styles, exports vectoriels pour l&apos;imprimeur, vidéos et pack réseaux sociaux sans limite.</p>
+            <div className="grid gap-4 sm:grid-cols-2">
+              {([["1 mois", 2000, ""], ["12 mois", 15000, "-38 %"]] as const).map(([label, price, promo]) => (
+                <div key={label} className="rounded-2xl border border-white/10 bg-[#161B33] p-5">
+                  <p className="text-xs font-bold uppercase text-slate-400">{label} {promo && <span className="text-emerald-400">{promo}</span>}</p>
+                  <p className="my-2 text-3xl font-black">{price.toLocaleString("fr-FR")} FCFA</p>
+                  <ul className="mb-4 list-disc space-y-1 pl-5 text-sm text-slate-300"><li>Tous les styles, y compris Pro</li><li>PDF vectoriel pour l&apos;imprimeur, SVG</li><li>GIF et vidéos animés sans limite</li><li>Pack réseaux sociaux en un clic</li></ul>
+                  <button onClick={() => order(`Pack Studio Pro (${label})`, price)} className="w-full rounded-xl bg-gradient-to-r from-pink-500 to-orange-400 py-2.5 text-sm font-bold">Activer</button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {section === "commandes" && (
+          <div className="mx-auto max-w-3xl">
+            <h2 className="text-xl font-bold">Mes commandes</h2>
+            <p className="mb-4 text-sm text-slate-400">Suivez la production, réglez une commande en attente, téléchargez vos livraisons.</p>
+            {orders.length === 0 && <p className="text-sm text-slate-400">Aucune commande.</p>}
+            <ul className="space-y-3">
+              {orders.map((o) => (
+                <li key={o.id} className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#161B33] p-4">
+                  <div><p className="text-sm font-bold">{o.label}</p><p className="text-xs text-slate-400">{o.at} · {o.price.toLocaleString("fr-FR")} FCFA</p><span className={`mt-1 inline-block rounded px-2 py-0.5 text-[11px] font-bold ${o.status === "Annulée" ? "bg-red-500/20 text-red-300" : "bg-amber-500/20 text-amber-300"}`}>{o.status}</span></div>
+                  {o.status !== "Annulée" && <button onClick={() => setOrders(orders.map((x) => (x.id === o.id ? { ...x, status: "Annulée" } : x)))} className="rounded-lg border border-white/10 px-3 py-1.5 text-xs">Annuler</button>}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </div>
     </div>
   );

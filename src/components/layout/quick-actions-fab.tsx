@@ -1,19 +1,8 @@
 "use client";
 
-import { TicketVerifyModal } from "@/components/account/ticket-verify-modal";
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
-import {
-  X,
-  MessageCircle,
-  Smartphone,
-  Search,
-  UserPlus,
-  Wallet,
-  Clock,
-  Printer,
-  Bot,
-} from "lucide-react";
+import { X, MessageCircle, Smartphone, Bot, Headphones } from "lucide-react";
 
 interface QuickAction {
   label: string;
@@ -23,46 +12,14 @@ interface QuickAction {
 }
 
 const actions: QuickAction[] = [
-  {
-    label: "Messagerie revendeurs",
-    icon: MessageCircle,
-    bg: "bg-emerald-500",
-    href: "/sellers",
-  },
-  {
-    label: "Application mobile",
-    icon: Smartphone,
-    bg: "bg-orange-500",
-    href: "/downloads",
-  },
-  {
-    label: "Vérifier un ticket",
-    icon: Search,
-    bg: "bg-[#2B7FFF]",
-  },
-  {
-    label: "Enregistrement clients",
-    icon: UserPlus,
-    bg: "bg-teal-500",
-    href: "/console/sessions",
-  },
-  {
-    label: "Historique des ventes",
-    icon: Clock,
-    bg: "bg-slate-600",
-    href: "/finance/billing",
-  },
-  {
-    label: "Imprimer",
-    icon: Printer,
-    bg: "bg-violet-600",
-    href: "/console/print",
-  },
+  { label: "Application mobile", icon: Smartphone, bg: "bg-amber-500", href: "/console/downloads" },
+  { label: "Agent FLUXION", icon: Bot, bg: "bg-sky-700", href: "/support" },
+  { label: "Discussions & Support", icon: MessageCircle, bg: "bg-violet-500", href: "/support" },
+  { label: "Ticket d'assistance", icon: Headphones, bg: "bg-red-500", href: "/services" },
 ];
 
 export function QuickActionsFab() {
   const [open, setOpen] = useState(false);
-  const [verify, setVerify] = useState(false);
   const router = useRouter();
   const fabRef = useRef<HTMLDivElement>(null);
 
@@ -80,13 +37,11 @@ export function QuickActionsFab() {
 
   const handleAction = (action: QuickAction) => {
     setOpen(false);
-    if (action.label === "Vérifier un ticket") setVerify(true);
-    else if (action.href) router.push(action.href);
+    if (action.href) router.push(action.href);
   };
 
   return (
     <>
-      {verify && <TicketVerifyModal onClose={() => setVerify(false)} />}
       {/* FAB vertical stack */}
       <div ref={fabRef} className="fixed bottom-20 right-2 lg:bottom-8 lg:right-3 z-40 flex flex-col items-end gap-2">
         {/* Action items */}
