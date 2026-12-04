@@ -1,5 +1,6 @@
 "use client";
 
+import { Link2 as Link2Mark, Store as StoreMark } from "lucide-react";
 import { logout } from "@/app/(auth)/actions";
 
 import { LinkedAccountsModal, ActivityLogModal } from "@/components/account/account-modals";
@@ -407,7 +408,7 @@ export default function DashboardPage() {
                 href="/affiliation"
                 className="flex items-center justify-center gap-2 w-full h-11 rounded-xl bg-gradient-to-r from-emerald-500 to-emerald-400 text-white font-bold text-sm shadow-md hover:brightness-110 active:scale-95 transition-all"
               >
-                <span>🔗 Ouvrir mon espace affiliation</span>
+                <span><Link2Mark className="inline-block h-4 w-4 mr-1.5 align-[-2px]" /> Ouvrir mon espace affiliation</span>
                 <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
@@ -552,7 +553,7 @@ export default function DashboardPage() {
                 href="/sellers"
                 className="flex items-center justify-center gap-2 w-full h-11 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-white font-bold text-sm shadow-md hover:brightness-110 active:scale-95 transition-all"
               >
-                <span>🏪 Gérer mes vendeurs & partenaires</span>
+                <span><StoreMark className="inline-block h-4 w-4 mr-1.5 align-[-2px]" /> Gérer mes vendeurs & partenaires</span>
                 <ArrowRight className="h-4 w-4" />
               </Link>
             </div>

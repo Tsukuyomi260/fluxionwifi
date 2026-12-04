@@ -1,11 +1,13 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { BarChart3, Download, FileText, Package, Receipt, RefreshCw, Timer, Users, Layers } from "lucide-react";
+import { BarChart3, Download, FileText, Package, Receipt, RefreshCw, Timer, Users, Layers, Compass } from "lucide-react";
 import { useConsoleStore } from "@/components/console/console-store";
+import { FitWidth } from "@/components/console/fit";
 import { useCurrency } from "@/hooks/use-currency";
 
 type Tab = "stock" | "report" | "sales" | "lots" | "expiry" | "sellers" | "gaps";
+type TicketFilter = "all" | "neuf" | "actif" | "epuise" | "printed";
 type Range = "day" | "month" | "year" | "period";
 
 const tabs: { key: Tab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
@@ -28,6 +30,9 @@ export default function InventoryPage() {
   const { currency } = useCurrency();
   const [tab, setTab] = useState<Tab>("stock");
   const [period, setPeriod] = useState("30");
+  const [ticketFilter, setTicketFilter] = useState<TicketFilter>("all");
+  const [help, setHelp] = useState(true);
+  const [spin, setSpin] = useState(false);
 
   // Rapport de ventes
   const [range, setRange] = useState<Range>("day");
@@ -93,11 +98,26 @@ export default function InventoryPage() {
   }, [sales]);
   const maxHour = Math.max(1, ...byHour);
 
+  // La date de référence est celle de la vente la plus récente (données d'exemple).
+  const periodSales = useMemo(() => {
+    const last = sales.reduce((m, r) => (r.at > m ? r.at : m), "");
+    if (!last) return sales;
+    const min = new Date(Date.parse(`${last.slice(0, 10)}T00:00:00Z`) - Number(period) * 86_400_000).toISOString().slice(0, 10);
+    return sales.filter((r) => r.at.slice(0, 10) > min);
+  }, [sales, period]);
+  const periodTotal = periodSales.reduce((x, r) => x + r.price, 0);
+
+  function refresh() {
+    setSpin(true);
+    setTimeout(() => setSpin(false), 700);
+  }
+
   const kpiBoxes = [
-    { v: kpi.all, l: "Tickets dans RADIUS" },
-    { v: kpi.neuf, l: "Jamais utilisés" },
-    { v: kpi.actif, l: "Sessions actives" },
-    { v: kpi.epuise, l: "Épuisés" },
+    { v: kpi.all, l: "Tickets dans RADIUS", c: "border-t-emerald-600" },
+    { v: kpi.neuf, l: "Jamais utilisés", c: "border-t-emerald-600" },
+    { v: kpi.actif, l: "Sessions actives", c: "border-t-cyan-600" },
+    { v: kpi.epuise, l: "Épuisés", c: "border-t-red-500" },
+    { v: periodSales.length, l: `Ventes (${period} derniers jours)`, c: "border-t-violet-500" },
   ];
 
   return (
@@ -105,29 +125,60 @@ export default function InventoryPage() {
       <h1 className="text-2xl font-bold text-[#1A1D26]">Inventaire</h1>
 
       <div className="flex flex-wrap items-center gap-2 text-sm">
-        <span className="font-medium text-[#374151]">Période des ventes :</span>
+        <span className="font-semibold text-[#374151]">Période des ventes :</span>
         <select className={field} value={period} onChange={(e) => setPeriod(e.target.value)} aria-label="Période des ventes">
           <option value="7">7 derniers jours</option>
           <option value="30">30 derniers jours</option>
           <option value="90">90 derniers jours</option>
         </select>
-        <button className="flex h-9 items-center gap-1.5 rounded-lg bg-emerald-500 px-3 font-medium text-white hover:bg-emerald-600"><RefreshCw className="h-4 w-4" /> Actualiser</button>
+        <span className="font-semibold text-[#374151]">Tickets :</span>
+        <select className={field} value={ticketFilter} onChange={(e) => setTicketFilter(e.target.value as TicketFilter)} aria-label="Tickets">
+          <option value="all">Tous</option>
+          <option value="neuf">Jamais utilisés</option>
+          <option value="actif">Actifs</option>
+          <option value="epuise">Épuisés</option>
+          <option value="printed">Imprimés</option>
+        </select>
+        <button onClick={refresh} className="flex h-9 items-center gap-1.5 rounded-lg bg-emerald-600 px-3 font-medium text-white hover:bg-emerald-700"><RefreshCw className={`h-4 w-4 ${spin ? "animate-spin" : ""}`} /> Actualiser</button>
         <button onClick={exportCsv} className="flex h-9 items-center gap-1.5 rounded-lg border border-[#D1D5DB] bg-white px-3 font-medium text-[#374151] hover:bg-[#F3F4F6]"><Download className="h-4 w-4" /> Exporter (CSV)</button>
         <button onClick={() => window.print()} className="flex h-9 items-center gap-1.5 rounded-lg border border-[#D1D5DB] bg-white px-3 font-medium text-[#374151] hover:bg-[#F3F4F6]"><FileText className="h-4 w-4" /> Imprimer / PDF</button>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+      <div className="grid grid-cols-3 gap-2 lg:grid-cols-5">
         {kpiBoxes.map((b) => (
-          <div key={b.l} className="rounded-xl border border-[#E5E7EB] bg-white p-4">
-            <p className="text-2xl font-bold text-[#1A1D26]">{b.v}</p>
-            <p className="text-xs text-[#6B7280]">{b.l}</p>
+          <div key={b.l} className={`rounded-lg border border-[#E5E7EB] border-t-[3px] bg-white p-3 ${b.c}`}>
+            <p className="text-xl font-bold text-[#1A1D26]">{b.v}</p>
+            <p className="text-[11px] leading-tight text-[#6B7280]">{b.l}</p>
           </div>
         ))}
-        <div className="col-span-2 rounded-xl border border-[#E5E7EB] bg-white p-4 lg:col-span-1">
-          <p className="text-2xl font-bold text-[#1A1D26]">{money(kpi.total)}</p>
-          <p className="text-xs text-[#6B7280]">Montant des ventes</p>
+        <div className="rounded-lg border border-[#E5E7EB] border-t-[3px] border-t-violet-500 bg-white p-3">
+          <p className="text-xl font-bold text-[#1A1D26]">{money(periodTotal)}</p>
+          <p className="text-[11px] text-[#6B7280]">Montant des ventes</p>
         </div>
       </div>
+
+      {help && (
+        <div className="rounded-lg border border-violet-200 bg-violet-50 p-3 text-[11px] text-[#374151]">
+          <div className="flex items-center justify-between gap-3">
+            <p className="flex items-center gap-1.5 text-xs font-bold text-violet-800"><Compass className="h-3.5 w-3.5" /> Vous venez de MikHmon ? Voici où retrouver vos écrans.</p>
+            <button onClick={() => setHelp(false)} className="font-semibold text-violet-700 underline">Masquer</button>
+          </div>
+          <div className="mt-2 grid gap-x-6 gap-y-1 sm:grid-cols-2">
+            {[
+              ["Report › Selling Report", "Rapport de ventes", "jour, mois, année ; IP, MAC, validité"],
+              ["Dashboard › Income", "Rapport de ventes", "total du jour ou du mois"],
+              ["Users › Comment (vc-… / up-…)", "Lots", "un lot = une génération"],
+              ["Users › Print by comment", "Lots", "ouvrir dans Stock puis imprimer"],
+              ["Log › User log", "clic sur un code", "sessions, MAC, IP, refus"],
+              ["Hotspot › Expire monitor", "Expirations", "expire dans 24 h / 7 jours"],
+              ["Users (par profil)", "Stock & cycle de vie", "tickets RADIUS et MikHmon"],
+              ["Uptime · Bytes in/out · Validity", "Consommé · Reçu/Envoyé · Validité", ""],
+            ].map(([from_, to_, tail]) => (
+              <p key={from_}><span className="font-mono">{from_}</span> → <b>{to_}</b> <span className="text-[#6B7280]">{tail}</span></p>
+            ))}
+          </div>
+        </div>
+      )}
 
       <div className="flex gap-1 overflow-x-auto border-b border-[#E5E7EB]">
         {tabs.map((t) => (
@@ -143,33 +194,45 @@ export default function InventoryPage() {
 
       {/* Stock & cycle de vie */}
       {tab === "stock" && (
-        <div className="overflow-x-auto rounded-xl border border-[#E5E7EB] bg-white">
-          <p className="border-b border-[#E5E7EB] px-4 py-3 text-xs text-[#6B7280]">Cycle de vie par profil (RADIUS) : tickets jamais utilisés, actifs, épuisés, imprimés.</p>
-          <table className="w-full min-w-[640px] text-sm">
-            <thead className="text-left text-xs text-[#6B7280]">
-              <tr className="border-b border-[#E5E7EB]">
-                <th className="px-4 py-2.5">Profil</th><th className="px-3 py-2.5 text-right">RADIUS</th><th className="px-3 py-2.5 text-right">Jamais utilisés</th>
-                <th className="px-3 py-2.5 text-right">Actifs</th><th className="px-3 py-2.5 text-right">Épuisés</th><th className="px-3 py-2.5 text-right">Imprimés</th><th className="px-4 py-2.5 text-right">Spéciaux</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#F0F2F5]">
-              {profiles.map((p) => {
-                const ts = tickets.filter((t) => t.profileId === p.id);
-                const n = (f: (t: (typeof ts)[number]) => boolean) => ts.filter(f).length;
-                return (
-                  <tr key={p.id}>
-                    <td className="px-4 py-2.5 font-medium text-[#1A1D26]">{p.name}</td>
-                    <td className="px-3 py-2.5 text-right">{ts.length}</td>
-                    <td className="px-3 py-2.5 text-right">{n((t) => t.state === "neuf")}</td>
-                    <td className="px-3 py-2.5 text-right text-emerald-600">{n((t) => t.state === "actif")}</td>
-                    <td className="px-3 py-2.5 text-right text-red-500">{n((t) => t.state === "epuise")}</td>
-                    <td className="px-3 py-2.5 text-right">{n((t) => t.printed)}</td>
-                    <td className="px-4 py-2.5 text-right">{n((t) => t.special)}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+        <div className="rounded-lg border border-[#E5E7EB] bg-white">
+          <p className="border-b border-[#E5E7EB] px-3 py-2 text-[11px] text-[#6B7280]">Cycle de vie par profil. <b>RADIUS</b> : tickets qui peuvent se connecter ; <b>Console</b> : stock créé ici (dont imprimés) ; <b>En ligne</b> : réserve de vente en ligne ; <b>Vendus</b> : depuis le début.</p>
+          <FitWidth width={900}>
+            <table className="w-full text-xs">
+              <thead className="text-[#1A1D26]">
+                <tr className="border-b-2 border-[#E5E7EB]">
+                  {["Profil", "RADIUS", "Jamais utilisés", "Actifs", "Bridés", "Épuisés", "Console", "Imprimés", "En ligne", "Vendus", "Montant vendu", "Valeur stock console"].map((h, i) => (
+                    <th key={h} className={`px-1.5 py-1.5 align-bottom ${i === 0 || i === 2 ? "text-left" : "text-right"}`}>{h}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#F0F2F5]">
+                {profiles.map((p) => {
+                  const all = tickets.filter((t) => t.profileId === p.id);
+                  const ts = all.filter((t) => ticketFilter === "all" || (ticketFilter === "printed" ? t.printed : t.state === ticketFilter));
+                  const n = (f: (t: (typeof ts)[number]) => boolean) => ts.filter(f).length;
+                  const fresh = n((t) => t.state === "neuf");
+                  const sold = periodSales.filter((r) => r.profileId === p.id);
+                  const cons = n((t) => t.special);
+                  return (
+                    <tr key={p.id}>
+                      <td className="px-1.5 py-1 font-semibold text-[#1A1D26]">{p.name}</td>
+                      <td className="px-1.5 py-1 text-right">{ts.length}</td>
+                      <td className="px-1.5 py-1"><span className="flex items-center gap-1.5"><span className="w-6 text-right">{fresh}</span><span className="h-1.5 w-16 overflow-hidden rounded bg-[#E5E7EB]"><span className="block h-full bg-emerald-600" style={{ width: `${ts.length ? (fresh / ts.length) * 100 : 0}%` }} /></span></span></td>
+                      <td className="px-1.5 py-1 text-right">{n((t) => t.state === "actif")}</td>
+                      <td className="px-1.5 py-1 text-right">0</td>
+                      <td className="px-1.5 py-1 text-right">{n((t) => t.state === "epuise")}</td>
+                      <td className="px-1.5 py-1 text-right">{cons}</td>
+                      <td className="px-1.5 py-1 text-right">{n((t) => t.printed)}</td>
+                      <td className="px-1.5 py-1 text-right">0</td>
+                      <td className="px-1.5 py-1 text-right">{sold.length}</td>
+                      <td className="whitespace-nowrap px-1.5 py-1 text-right">{money(sold.reduce((x, r) => x + r.price, 0))}</td>
+                      <td className="whitespace-nowrap px-1.5 py-1 text-right">{money(cons * p.price)}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </FitWidth>
         </div>
       )}
 

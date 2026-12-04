@@ -5,10 +5,11 @@ import Link from "next/link";
 import { Eye, Printer, Settings, Ticket, UserPlus, Wand2, X, Zap } from "lucide-react";
 import { useConsoleStore } from "@/components/console/console-store";
 import { CodeSettingsForm, describeFormat } from "@/components/console/code-settings";
+import { FitWidth } from "@/components/console/fit";
 import { INITIAL_PARTNERS } from "@/lib/partners-data";
 
-const field = "h-11 w-full rounded-lg border border-[#D1D5DB] bg-white px-3 text-sm text-[#1A1D26] placeholder:text-[#9CA3AF] focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20";
-const label = "mb-1.5 block text-sm font-semibold text-[#1A1D26]";
+const field = "h-9 w-full rounded-md border border-[#D1D5DB] bg-white px-3 text-sm text-[#1A1D26] placeholder:text-[#9CA3AF] focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20";
+const label = "mb-0.5 block text-xs font-semibold text-[#1A1D26]";
 
 export default function GeneratePage() {
   const { profiles, settings, lastLot, generate, createSpecific, suggestUser } = useConsoleStore();
@@ -57,14 +58,16 @@ export default function GeneratePage() {
   );
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3">
       <h1 className="text-2xl font-bold text-[#1A1D26]">Générer des tickets</h1>
 
+      <FitWidth width={760}>
+      <div className="grid grid-cols-2 items-start gap-3">
       <div className="overflow-hidden rounded-xl border border-[#E5E7EB] bg-white">
         <div className="flex items-center gap-2 bg-emerald-500 px-5 py-3 text-base font-semibold text-white">
           <Ticket className="h-5 w-5" /> Générer des tickets
         </div>
-        <form onSubmit={create} className="space-y-4 p-5">
+        <form onSubmit={create} className="space-y-2.5 p-3">
           {error && <div className="rounded-lg bg-red-50 px-4 py-2.5 text-sm text-red-600">{error}</div>}
           {info && <div className="rounded-lg bg-emerald-50 px-4 py-2.5 text-sm text-emerald-700">{info}</div>}
 
@@ -92,7 +95,7 @@ export default function GeneratePage() {
               </button>
             </div>
           </div>
-          <button className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-emerald-500 text-sm font-semibold text-white hover:bg-emerald-600">
+          <button className="flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-emerald-500 text-sm font-semibold text-white hover:bg-emerald-600">
             <Zap className="h-4 w-4" /> Créer les tickets
           </button>
         </form>
@@ -102,7 +105,7 @@ export default function GeneratePage() {
         <div className="flex items-center gap-2 border-b border-[#E5E7EB] px-5 py-3 text-base font-semibold text-[#1A1D26]">
           <UserPlus className="h-5 w-5" /> Créer un ticket spécifique
         </div>
-        <form onSubmit={createOne} className="space-y-4 p-5">
+        <form onSubmit={createOne} className="space-y-2.5 p-3">
           <p className="text-xs leading-relaxed text-[#6B7280]">
             Crée <b>un seul ticket</b> avec des identifiants choisis. Utilise le <b>profil</b> et le <b>vendeur</b> sélectionnés ci-dessus (ticket destiné à l&apos;impression). Laissez le mot de passe vide pour un code unique (voucher : utilisateur = mot de passe).
           </p>
@@ -121,15 +124,18 @@ export default function GeneratePage() {
             <input id="sp-pass" className={field} placeholder="laisser vide = voucher" value={pass} onChange={(e) => setPass(e.target.value)} />
           </div>
           <div className="flex gap-2">
-            <button type="button" onClick={() => setUser(suggestUser())} className="flex h-11 items-center gap-2 rounded-lg border border-[#D1D5DB] px-5 text-sm font-medium text-[#374151] hover:bg-[#F3F4F6]">
+            <button type="button" onClick={() => setUser(suggestUser())} className="flex h-9 items-center gap-2 rounded-lg border border-[#D1D5DB] px-5 text-sm font-medium text-[#374151] hover:bg-[#F3F4F6]">
               <Wand2 className="h-4 w-4" /> Suggérer
             </button>
-            <button className="flex h-11 flex-1 items-center justify-center gap-2 rounded-lg bg-teal-500 text-sm font-semibold text-white hover:bg-teal-600">
+            <button className="flex h-9 flex-1 items-center justify-center gap-2 rounded-lg bg-teal-500 text-sm font-semibold text-white hover:bg-teal-600">
               <UserPlus className="h-4 w-4" /> Créer ce ticket
             </button>
           </div>
         </form>
       </div>
+
+      </div>
+      </FitWidth>
 
       <div className="overflow-hidden rounded-xl border border-[#E5E7EB] bg-white">
         <div className="flex items-center justify-between border-b border-[#E5E7EB] px-5 py-3">

@@ -1,5 +1,6 @@
 "use client";
 
+import { BarChart3 as BarChart3Mark, ChevronRight as ChevronRightMark, CreditCard as CreditCardMark, Globe as GlobeMark, Link2 as Link2Mark, Lock as LockMark, Printer as PrinterMark, Radio as RadioMark, Rocket as RocketMark, Settings as SettingsMark, ShieldCheck as ShieldCheckMark, Ticket as TicketMark, Unlock as UnlockMark, User as UserMark, Zap as ZapMark } from "lucide-react";
 import { AdvancedIdentifiers } from "@/components/interop/advanced-identifiers";
 
 import { useState } from "react";
@@ -157,7 +158,7 @@ export default function InteropPage() {
             </h1>
           </div>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-700">
-            🔒 {occupied}/{maxSlots} places occupées
+            <LockMark className="inline-block h-3.5 w-3.5 mr-1 align-[-2px]" /> {occupied}/{maxSlots} places occupées
           </span>
           <span className="text-sm text-[#6B7280]">
             {activeCount} actif(s) / {routers.length} routeur(s)
@@ -253,7 +254,7 @@ export default function InteropPage() {
                 {/* Mode RADIUS badge + ROS version */}
                 <div className="flex items-center gap-2 mb-3 ml-4">
                   <span className="inline-flex items-center gap-1 rounded bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
-                    ⚡ Mode RADIUS
+                    <ZapMark className="inline-block h-3.5 w-3.5 mr-1 align-[-2px]" /> Mode RADIUS
                   </span>
                   <span className="text-[11px] text-[#9CA3AF]">
                     {r.model || "ROS"}
@@ -313,12 +314,12 @@ export default function InteropPage() {
         {/* Tab bar */}
         <div className="flex flex-wrap items-center gap-1 px-4 pt-4 border-b border-[#E5E7EB]">
           {([
-            { id: "generate", icon: "🎫", label: "Générer des tickets" },
-            { id: "profiles", icon: "⚙️", label: "Créer des profils" },
-            { id: "stock", icon: "📊", label: "Voir le stock" },
-            { id: "print", icon: "🖨️", label: "Impression" },
-            { id: "conso", icon: "📡", label: "Consommation" },
-            { id: "billing", icon: "💳", label: "Facturation" },
+            { id: "generate", icon: <TicketMark className="inline-block h-4 w-4" />, label: "Générer des tickets" },
+            { id: "profiles", icon: <SettingsMark className="inline-block h-4 w-4" />, label: "Créer des profils" },
+            { id: "stock", icon: <BarChart3Mark className="inline-block h-4 w-4" />, label: "Voir le stock" },
+            { id: "print", icon: <PrinterMark className="inline-block h-4 w-4" />, label: "Impression" },
+            { id: "conso", icon: <RadioMark className="inline-block h-4 w-4" />, label: "Consommation" },
+            { id: "billing", icon: <CreditCardMark className="inline-block h-4 w-4" />, label: "Facturation" },
           ] as const).map((tab) => (
             <button
               key={tab.id}
@@ -383,14 +384,14 @@ export default function InteropPage() {
                   </button>
                 </div>
                 <button onClick={() => setShowAdvancedGen(!showAdvancedGen)} className="flex items-center gap-2 text-sm text-[#6B7280] hover:text-[#1A1D26] transition-colors">
-                  <span className={`transition-transform ${showAdvancedGen ? "rotate-90" : ""}`}>▶</span>
+                  <span className={`transition-transform ${showAdvancedGen ? "rotate-90" : ""}`}><ChevronRightMark className="h-4 w-4" /></span>
                   <Settings className="h-3.5 w-3.5" />
                   Configuration avancée des identifiants
                   <span className="text-xs text-[#9CA3AF] ml-auto">Préfixe, suffixe, longueur, méthode, charset...</span>
                 </button>
                 {showAdvancedGen && <AdvancedIdentifiers userEqPass={userEqPass} />}
                 <button className="w-full h-12 rounded-xl bg-violet-600 text-white text-sm font-semibold hover:bg-violet-700 transition-colors flex items-center justify-center gap-2">
-                  🚀 Générer les tickets
+                  <RocketMark className="inline-block h-3.5 w-3.5 mr-1 align-[-2px]" /> Générer les tickets
                 </button>
               </div>
             </div>
@@ -485,7 +486,7 @@ export default function InteropPage() {
                   {limitType === "duration" ? "Durée max de session. Vide = illimité." : "Volume max de données. Vide = illimité."}
                 </p>
                 <button onClick={() => setShowAdvancedProfile(!showAdvancedProfile)} className="flex items-center gap-2 text-sm text-[#6B7280] hover:text-[#1A1D26] transition-colors">
-                  <span className={`transition-transform ${showAdvancedProfile ? "rotate-90" : ""}`}>▶</span>
+                  <span className={`transition-transform ${showAdvancedProfile ? "rotate-90" : ""}`}><ChevronRightMark className="h-4 w-4" /></span>
                   Options avancées
                 </button>
                 {showAdvancedProfile && (
@@ -582,12 +583,12 @@ export default function InteropPage() {
                       <p className="text-sm font-semibold text-white">Vente de Tickets WiFi</p>
                       <div className="flex items-center gap-2 mt-1">
                         <span className="inline-flex items-center gap-1 rounded bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold text-emerald-400">
-                          🛡️ Connecté
+                          <ShieldCheckMark className="inline-block h-3.5 w-3.5 mr-1 align-[-2px]" /> Connecté
                         </span>
                       </div>
                     </div>
                     <div className="text-right">
-                      <p className="text-xs text-slate-400">👤 Administrateur</p>
+                      <p className="text-xs text-slate-400"><UserMark className="inline-block h-3.5 w-3.5 mr-1 align-[-2px]" /> Administrateur</p>
                       <p className="text-xs text-slate-400">Mode : Serveur RADIUS</p>
                       <button className="mt-2 inline-flex items-center gap-1 rounded-lg bg-violet-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-violet-700 transition-colors">
                         <Settings className="h-3 w-3" />
@@ -803,12 +804,12 @@ export default function InteropPage() {
               <h3 className="text-base font-bold text-[#1A1D26] mb-3">Avantages inclus avec votre déblocage</h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 {[
-                  { icon: "🔓", title: "Accès RADIUS complet", desc: "Génération et synchronisation automatique des tickets" },
-                  { icon: "📊", title: "Console temps réel", desc: "Monitoring trafic, sessions, consommation" },
-                  { icon: "🌐", title: "Portail captif", desc: "Page de connexion personnalisable pour vos clients" },
-                  { icon: "🖨️", title: "Impression tickets", desc: "Interface de vente et impression directe" },
-                  { icon: "🔗", title: "Interopérabilité", desc: "Synchronisation multi-routeurs automatique" },
-                  { icon: "📡", title: "VPN accès distant", desc: "Gestion à distance via tunnels sécurisés" },
+                  { icon: <UnlockMark className="inline-block h-4 w-4" />, title: "Accès RADIUS complet", desc: "Génération et synchronisation automatique des tickets" },
+                  { icon: <BarChart3Mark className="inline-block h-4 w-4" />, title: "Console temps réel", desc: "Monitoring trafic, sessions, consommation" },
+                  { icon: <GlobeMark className="inline-block h-4 w-4" />, title: "Portail captif", desc: "Page de connexion personnalisable pour vos clients" },
+                  { icon: <PrinterMark className="inline-block h-4 w-4" />, title: "Impression tickets", desc: "Interface de vente et impression directe" },
+                  { icon: <Link2Mark className="inline-block h-4 w-4" />, title: "Interopérabilité", desc: "Synchronisation multi-routeurs automatique" },
+                  { icon: <RadioMark className="inline-block h-4 w-4" />, title: "VPN accès distant", desc: "Gestion à distance via tunnels sécurisés" },
                 ].map((a) => (
                   <div key={a.title} className="flex items-start gap-3 rounded-xl border border-[#E5E7EB] p-4">
                     <span className="text-xl">{a.icon}</span>

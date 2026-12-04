@@ -1,5 +1,6 @@
 "use client";
 
+import { Globe as GlobeMark, Rocket as RocketMark, Zap as ZapMark } from "lucide-react";
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { Check, Info, Lock, Plus, X } from "lucide-react";
@@ -138,7 +139,7 @@ export default function IntegrationPage() {
               <span className="text-[10px] tracking-widest text-slate-400">PRÊT</span>
             </div>
           </div>
-          <p className="mt-4 text-[16px] font-extrabold">🚀 {progress === 100 ? "Vous êtes prêt !" : "Vous y êtes presque"}</p>
+          <p className="mt-4 text-[16px] font-extrabold"><RocketMark className="inline-block h-4 w-4 mr-1.5 align-[-2px]" /> {progress === 100 ? "Vous êtes prêt !" : "Vous y êtes presque"}</p>
           <p className="mt-1 text-center text-[13px] text-slate-400">{doneCount} sur {STEPS.length} · mode {MODE_LABEL[mode]}</p>
           <div className="mt-3 flex w-full gap-1">
             {STEPS.map((s) => (
@@ -182,7 +183,7 @@ export default function IntegrationPage() {
                               onClick={() => setMode(m.key)}
                               className={`rounded-xl border p-3.5 text-left transition-colors ${mode === m.key ? "border-cyan-400 bg-cyan-400/10" : "border-white/10 bg-white/[0.03]"} ${!reopen && done.choix ? "cursor-default" : "hover:border-white/30"}`}
                             >
-                              <span className="flex items-center gap-1.5 text-[14px] font-extrabold">{m.bolt && <span className="text-amber-400">⚡</span>}{m.globe && <span>🌐</span>}{m.name}</span>
+                              <span className="flex items-center gap-1.5 text-[14px] font-extrabold">{m.bolt && <ZapMark className="h-3.5 w-3.5 text-amber-400" />}{m.globe && <GlobeMark className="h-3.5 w-3.5 text-sky-300" />}{m.name}</span>
                               <span className="mt-1.5 block text-[12px] leading-relaxed text-slate-400">{m.desc}</span>
                             </button>
                           ))}

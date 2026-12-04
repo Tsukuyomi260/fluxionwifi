@@ -62,7 +62,7 @@ function ModeTab() {
 
 /* ───── Tarifs ───── */
 const TARIFS: [string, number][] = [
-  ["Illimité-Promotion-1D", 2000], ["illimité-7D", 12500], ["illimité-30D", 25000], ["1GB-24H", 1500], ["2GB-2D", 2000], ["3GB-4D", 4500], ["4GB-7D", 5500], ["5GB-30D", 10000],
+  ["Illimité-Promotion-1D", 2000], ["Illimité-7D", 12500], ["Illimité-30D", 25000], ["1GB-24H", 1500], ["2GB-2D", 2000], ["3GB-4D", 4500], ["4GB-7D", 5500], ["5GB-30D", 10000],
 ];
 
 function TarifsTab() {
@@ -177,7 +177,7 @@ function InfosTab() {
 /* ───── Fidélité ───── */
 function FideliteTab() {
   const [on, setOn] = useState(true);
-  const [tiers, setTiers] = useState([{ spend: 10000, reward: "1GB-24H" }, { spend: 25000, reward: "illimité-7D" }]);
+  const [tiers, setTiers] = useState([{ spend: 10000, reward: "1GB-24H" }, { spend: 25000, reward: "Illimité-7D" }]);
   return (
     <div className="space-y-3">
       <h3 className={title}>Bonus fidélité client</h3>

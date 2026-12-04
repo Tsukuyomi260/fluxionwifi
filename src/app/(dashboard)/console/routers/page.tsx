@@ -1,391 +1,156 @@
 "use client";
 
 import { useState } from "react";
+import { Copy, Eye, List, Lock, Pencil, Plus, RefreshCw, Shuffle, Trash2, X, Zap } from "lucide-react";
 import { useRouters } from "@/hooks/use-routers";
-import type { Router as RouterType, RouterStatus } from "@/lib/supabase/types";
-import {
-  Router,
-  Plus,
-  Search,
-  AlertTriangle,
-  Clock,
-  Wifi,
-  X,
-  Eye,
-  Activity,
-  Loader2,
-} from "lucide-react";
+import { FitWidth } from "@/components/console/fit";
+import { Title, field } from "@/components/console/ui";
+
+interface Item { id: string; name: string; ros: string; identity: string; online: boolean; traffic: string }
+
+const SPACES = 8; // espaces routeur débloqués (démo)
+
+// Routeurs d'exemple affichés tant qu'aucun routeur n'est enregistré.
+const DEMO: Item[] = [
+  { id: "d1", name: "FLX-FLU-001-Site", ros: "7.24.5 (stable)", identity: "Site-GOMBE", online: true, traffic: "Trafic actif · il y a 1 min" },
+  { id: "d2", name: "FLX-FLU-002-Site", ros: "7.24.6 (long-term)", identity: "Site-LIMETE", online: true, traffic: "Trafic actif · il y a 1 min" },
+  { id: "d3", name: "FLX-FLU-003-Site", ros: "7.24.6 (long-term)", identity: "Site-MATADI", online: true, traffic: "Trafic actif · il y a 2 min" },
+  { id: "d4", name: "FLX-FLU-004-Site", ros: "7.20.7 (long-term)", identity: "Site-KOLWEZI", online: false, traffic: "Aucun trafic récent · il y a 5 h" },
+  { id: "d5", name: "FLX-FLU-005-Site", ros: "6.49.18 (stable)", identity: "Site-GOMA", online: true, traffic: "Trafic actif · il y a 1 min" },
+  { id: "d6", name: "FLX-FLU-006-Site", ros: "7.23.8 (long-term)", identity: "Site-KISANGANI", online: true, traffic: "Trafic actif · il y a 3 min" },
+];
 
 export default function RoutersPage() {
-  const { routers, loading, addRouter, online } = useRouters();
-  const [searchQuery, setSearchQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState<"all" | RouterStatus>("all");
-  const [selectedRouter, setSelectedRouter] = useState<RouterType | null>(null);
-  const [showAddModal, setShowAddModal] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
+  const { routers, loading, deleteRouter, updateRouter, refetch } = useRouters();
+  const [demo, setDemo] = useState(DEMO);
+  const [name, setName] = useState("");
+  const [group, setGroup] = useState("default");
+  const [ros, setRos] = useState<"v7" | "v6">("v7");
+  const [commands, setCommands] = useState<string[]>([]);
+  const [view, setView] = useState<Item | null>(null);
+  const [edit, setEdit] = useState<{ item: Item; name: string } | null>(null);
+  const [note, setNote] = useState<string | null>(null);
 
-  const [addForm, setAddForm] = useState({
-    name: "",
-    ip_address: "",
-    api_user: "",
-    api_password: "",
-    model: "",
-    zone: "centre" as RouterType["zone"],
-  });
+  const isDemo = routers.length === 0;
+  const items: Item[] = isDemo
+    ? demo
+    : routers.map((r) => ({ id: r.id, name: r.name, ros: r.model || "RouterOS", identity: r.identity || r.name, online: r.status === "online", traffic: r.status === "online" ? "Trafic actif" : "Aucun trafic récent" }));
+  const full = items.length >= SPACES;
 
-  const filtered = routers.filter((r) => {
-    const matchSearch = r.name.toLowerCase().includes(searchQuery.toLowerCase()) || r.ip_address.includes(searchQuery);
-    const matchStatus = statusFilter === "all" || r.status === statusFilter;
-    return matchSearch && matchStatus;
-  });
-
-  const totalClients = routers.reduce((s, r) => s + r.clients_connected, 0);
-
-  async function handleAddRouter() {
-    if (!addForm.name || !addForm.ip_address) return;
-    setSubmitting(true);
-    await addRouter({
-      name: addForm.name,
-      ip_address: addForm.ip_address,
-      model: addForm.model || "MikroTik",
-      zone: addForm.zone,
-    });
-    setSubmitting(false);
-    setShowAddModal(false);
-    setAddForm({ name: "", ip_address: "", api_user: "", api_password: "", model: "", zone: "centre" });
+  function remove(r: Item) {
+    if (!confirm(`Supprimer le routeur ${r.name} ?`)) return;
+    if (isDemo) setDemo((l) => l.filter((x) => x.id !== r.id));
+    else deleteRouter(r.id);
   }
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <Loader2 className="h-8 w-8 animate-spin text-[#2B7FFF]" />
-      </div>
-    );
+  async function saveEdit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!edit || !edit.name.trim()) return;
+    if (isDemo) setDemo((l) => l.map((x) => (x.id === edit.item.id ? { ...x, name: edit.name.trim() } : x)));
+    else await updateRouter(edit.item.id, { name: edit.name.trim() });
+    setEdit(null);
   }
+
+  function auto() {
+    setName(`FLX-FLU-${String(items.length + 1).padStart(3, "0")}-Site`);
+  }
+
+  function generate(e: React.FormEvent) {
+    e.preventDefault();
+    const id = name.trim().replace(/[^A-Za-z0-9_-]/g, "-");
+    if (!id) return setNote("Saisissez le nom du routeur (ou « Auto »).");
+    setNote(null);
+    const radius = ros === "v7" ? "/radius add service=hotspot address=<IP-RADIUS> secret=<SECRET> require-message-auth=no" : "/radius add service=hotspot address=<IP-RADIUS> secret=<SECRET>";
+    setCommands([`/system identity set name="${id}"`, radius, "/ip hotspot profile set [find] use-radius=yes radius-interim-update=1m"]);
+  }
+
+  const small = "inline-flex items-center gap-1 rounded border bg-white px-2 py-1 text-[11px] font-semibold";
 
   return (
-    <div className="space-y-6">
-      {/* Stats */}
-      <div className="grid gap-4 sm:grid-cols-3">
-        <div className="rounded-2xl border border-[#E8ECF1] bg-white p-5 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
-          <div className="flex items-center gap-3">
-            <div className="rounded-xl bg-emerald-50 p-2.5"><Router className="h-5 w-5 text-emerald-500" /></div>
-            <div>
-              <p className="text-2xl font-bold text-[#1A1D26]">{online}/{routers.length}</p>
-              <p className="text-xs text-[#6B7280]">Routeurs en ligne</p>
-            </div>
-          </div>
-        </div>
-        <div className="rounded-2xl border border-[#E8ECF1] bg-white p-5 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
-          <div className="flex items-center gap-3">
-            <div className="rounded-xl bg-blue-50 p-2.5"><Wifi className="h-5 w-5 text-[#2B7FFF]" /></div>
-            <div>
-              <p className="text-2xl font-bold text-[#1A1D26]">{totalClients}</p>
-              <p className="text-xs text-[#6B7280]">Sessions totales</p>
-            </div>
-          </div>
-        </div>
-        <div className="rounded-2xl border border-[#E8ECF1] bg-white p-5 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
-          <div className="flex items-center gap-3">
-            <div className="rounded-xl bg-violet-50 p-2.5"><Activity className="h-5 w-5 text-violet-500" /></div>
-            <div>
-              <p className="text-2xl font-bold text-[#1A1D26]">{routers.filter((r) => r.status === "warning").length}</p>
-              <p className="text-xs text-[#6B7280]">Alertes</p>
-            </div>
-          </div>
-        </div>
-      </div>
+    <div className="space-y-3">
+      <Title>Routeurs</Title>
 
-      {/* Toolbar */}
-      <div className="flex flex-col sm:flex-row gap-3">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#9CA3AF]" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Rechercher un routeur..."
-            className="w-full h-10 pl-10 pr-4 rounded-xl border border-[#E8ECF1] bg-white text-sm text-[#1A1D26] placeholder:text-[#9CA3AF] focus:outline-none focus:border-[#2B7FFF] focus:ring-1 focus:ring-[#2B7FFF]/20 transition-colors"
-          />
-        </div>
-        <select
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value as typeof statusFilter)}
-          className="h-10 pl-4 pr-10 rounded-xl border border-[#E8ECF1] bg-white text-sm text-[#1A1D26] appearance-none focus:outline-none focus:border-[#2B7FFF] transition-colors"
-        >
-          <option value="all">Tous</option>
-          <option value="online">En ligne</option>
-          <option value="offline">Hors ligne</option>
-          <option value="warning">Alerte</option>
-        </select>
-        <button
-          onClick={() => setShowAddModal(true)}
-          className="inline-flex items-center gap-2 h-10 px-5 rounded-xl bg-[#2B7FFF] text-sm font-medium text-white hover:bg-[#1A6BE6] transition-colors shadow-sm"
-        >
-          <Plus className="h-4 w-4" />
-          Ajouter un routeur
-        </button>
-      </div>
-
-      {/* Router cards */}
-      <div className="grid gap-4 sm:grid-cols-2">
-        {filtered.map((r) => {
-          const isOnline = r.status === "online";
-          const isWarning = r.status === "warning";
-          return (
-            <div
-              key={r.id}
-              className={`rounded-2xl border bg-white shadow-[0_1px_3px_rgba(0,0,0,0.04)] overflow-hidden transition-all ${
-                isOnline ? "border-[#E8ECF1] hover:border-[#2B7FFF]/20 hover:shadow-md"
-                : isWarning ? "border-amber-200"
-                : "border-red-100 opacity-80"
-              }`}
-            >
-              <div className={`h-1 ${isOnline ? "bg-emerald-500" : isWarning ? "bg-amber-400" : "bg-red-400"}`} />
-              <div className="p-5 space-y-4">
-                <div className="flex items-start justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className={`rounded-xl p-2.5 ${isOnline ? "bg-emerald-50" : isWarning ? "bg-amber-50" : "bg-red-50"}`}>
-                      <Router className={`h-5 w-5 ${isOnline ? "text-emerald-500" : isWarning ? "text-amber-500" : "text-red-400"}`} />
-                    </div>
-                    <div>
-                      <h3 className="text-sm font-semibold text-[#1A1D26]">{r.name}</h3>
-                      <p className="font-mono text-xs text-[#9CA3AF]">{r.ip_address}</p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
-                      isOnline ? "bg-emerald-50 text-emerald-700"
-                      : isWarning ? "bg-amber-50 text-amber-700"
-                      : "bg-red-50 text-red-600"
-                    }`}>
-                      <span className={`h-1.5 w-1.5 rounded-full ${isOnline ? "bg-emerald-500" : isWarning ? "bg-amber-500" : "bg-red-500"}`} />
-                      {isOnline ? "En ligne" : isWarning ? "Alerte" : "Hors ligne"}
-                    </span>
-                    <button
-                      onClick={() => setSelectedRouter(r)}
-                      className="p-1.5 rounded-lg hover:bg-[#F5F7FA] text-[#9CA3AF] hover:text-[#6B7280] transition-colors"
-                    >
-                      <Eye className="h-4 w-4" />
-                    </button>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-3 pt-3 border-t border-[#F1F3F7]">
-                  <div>
-                    <p className="text-[11px] text-[#9CA3AF]">Modèle</p>
-                    <p className="text-xs font-medium text-[#1A1D26] mt-0.5">{r.model || "—"}</p>
-                  </div>
-                  <div>
-                    <p className="text-[11px] text-[#9CA3AF]">Zone</p>
-                    <p className="text-xs font-medium text-[#1A1D26] mt-0.5 capitalize">{r.zone}</p>
-                  </div>
-                  <div>
-                    <p className="text-[11px] text-[#9CA3AF]">Clients</p>
-                    <p className="text-xs font-medium text-[#1A1D26] mt-0.5">{r.clients_connected} connecté{r.clients_connected !== 1 ? "s" : ""}</p>
-                  </div>
-                  <div>
-                    <p className="text-[11px] text-[#9CA3AF]">Localisation</p>
-                    <p className="text-xs font-medium text-[#1A1D26] mt-0.5">{r.location || "—"}</p>
-                  </div>
-                </div>
-
-                {isOnline && (
-                  <div className="space-y-2 pt-3 border-t border-[#F1F3F7]">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[11px] text-[#9CA3AF]">CPU</span>
-                      <span className="text-[11px] font-medium text-[#1A1D26]">{r.cpu_usage}%</span>
-                    </div>
-                    <div className="w-full h-1.5 rounded-full bg-[#F1F3F7] overflow-hidden">
-                      <div className={`h-full rounded-full transition-all ${r.cpu_usage > 80 ? "bg-red-500" : r.cpu_usage > 50 ? "bg-amber-500" : "bg-[#2B7FFF]"}`} style={{ width: `${r.cpu_usage}%` }} />
-                    </div>
-                    <div className="flex items-center justify-between mt-2">
-                      <span className="text-[11px] text-[#9CA3AF]">Mémoire</span>
-                      <span className="text-[11px] font-medium text-[#1A1D26]">{r.memory_usage}%</span>
-                    </div>
-                    <div className="w-full h-1.5 rounded-full bg-[#F1F3F7] overflow-hidden">
-                      <div className={`h-full rounded-full transition-all ${r.memory_usage > 80 ? "bg-red-500" : r.memory_usage > 50 ? "bg-amber-500" : "bg-violet-400"}`} style={{ width: `${r.memory_usage}%` }} />
-                    </div>
-                    <div className="flex items-center gap-1 mt-1 text-[11px] text-[#9CA3AF]">
-                      <Clock className="h-3 w-3" />
-                      Uptime: {r.uptime || "—"}
-                    </div>
-                  </div>
-                )}
-
-                {r.status === "offline" && (
-                  <div className="pt-3 border-t border-[#F1F3F7]">
-                    <p className="text-xs text-red-500 flex items-center gap-1.5">
-                      <AlertTriangle className="h-3.5 w-3.5" />
-                      Dernière connexion : {r.last_seen ? new Date(r.last_seen).toLocaleString("fr-FR") : "—"}
-                    </p>
-                  </div>
-                )}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      {filtered.length === 0 && (
-        <div className="rounded-2xl border border-[#E8ECF1] bg-white p-12 text-center shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
-          <Router className="h-8 w-8 text-[#D1D5DB] mx-auto mb-3" />
-          <p className="text-sm text-[#6B7280]">Aucun routeur trouvé</p>
-        </div>
+      {full && (
+        <p className="flex flex-wrap items-center gap-2 rounded-md bg-amber-400 px-3 py-2.5 text-xs text-[#1A1D26]">
+          <Lock className="h-3.5 w-3.5" /> <b>Aucun espace routeur disponible.</b> <a href="/finance/billing" className="underline">Payer / débloquer un espace</a>
+        </p>
       )}
 
-      {/* Router detail modal */}
-      {selectedRouter && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setSelectedRouter(null)} />
-          <div className="relative w-full max-w-lg bg-white rounded-2xl shadow-2xl overflow-hidden">
-            <div className={`h-1.5 ${selectedRouter.status === "online" ? "bg-emerald-500" : selectedRouter.status === "warning" ? "bg-amber-400" : "bg-red-400"}`} />
-            <div className="flex items-center justify-between px-6 py-4 border-b border-[#E8ECF1]">
-              <div className="flex items-center gap-3">
-                <Router className="h-5 w-5 text-[#2B7FFF]" />
-                <h3 className="text-lg font-semibold text-[#1A1D26]">{selectedRouter.name}</h3>
-              </div>
-              <button onClick={() => setSelectedRouter(null)} className="p-1.5 rounded-lg hover:bg-[#F5F7FA] text-[#9CA3AF]">
-                <X className="h-5 w-5" />
-              </button>
+      <FitWidth width={780}>
+        <div className="grid grid-cols-[1.5fr_1fr] items-start gap-3">
+          <div className="rounded-md border border-[#E5E7EB] bg-white">
+            <div className="flex items-center gap-2 border-b border-[#E5E7EB] px-3 py-2.5 text-sm font-semibold text-[#1A1D26]">
+              <List className="h-4 w-4" /> Liste des routeurs
+              <span className={`ml-auto rounded px-1.5 py-0.5 text-[10px] font-bold text-white ${full ? "bg-red-600" : "bg-emerald-600"}`}>{items.length} / {SPACES} routeur(s)</span>
+              <button aria-label="Actualiser" onClick={() => refetch()} className="rounded p-1 text-[#6B7280] hover:bg-[#F3F4F6]"><RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} /></button>
             </div>
-            <div className="px-6 py-5 space-y-4">
-              {[
-                { label: "Adresse IP", value: selectedRouter.ip_address },
-                { label: "Port API", value: String(selectedRouter.api_port) },
-                { label: "Modèle", value: selectedRouter.model || "—" },
-                { label: "Identité", value: selectedRouter.identity || "—" },
-                { label: "Zone", value: selectedRouter.zone.charAt(0).toUpperCase() + selectedRouter.zone.slice(1) },
-                { label: "Localisation", value: selectedRouter.location || "—" },
-                { label: "Clients connectés", value: String(selectedRouter.clients_connected) },
-                { label: "Uptime", value: selectedRouter.uptime || "—" },
-                { label: "Dernière synchro", value: selectedRouter.last_sync ? new Date(selectedRouter.last_sync).toLocaleString("fr-FR") : "—" },
-                { label: "Dernière connexion", value: selectedRouter.last_seen ? new Date(selectedRouter.last_seen).toLocaleString("fr-FR") : "—" },
-              ].map((row) => (
-                <div key={row.label} className="flex items-center justify-between">
-                  <span className="text-sm text-[#6B7280]">{row.label}</span>
-                  <span className="text-sm font-medium text-[#1A1D26] font-mono">{row.value}</span>
+            <ul className="space-y-1.5 p-2">
+              {items.map((r) => (
+                <li key={r.id} className={`flex items-center justify-between gap-2 rounded border border-[#E5E7EB] border-l-4 px-3 py-2 ${r.online ? "border-l-emerald-500" : "border-l-red-500"}`}>
+                  <div className="min-w-0">
+                    <p className="flex items-center gap-1.5 text-xs font-bold text-[#1A1D26]">
+                      <span className={`h-2 w-2 shrink-0 rounded-full ${r.online ? "bg-emerald-500" : "bg-red-500"}`} />
+                      <span className="truncate">{r.name}</span>
+                      <span className="rounded bg-[#EEF0F3] px-1 text-[9px] font-bold">RADIUS</span>
+                    </p>
+                    <p className="text-[10px] font-semibold text-[#374151]">ROS {r.ros}</p>
+                    <p className="font-mono text-[10px] text-[#9CA3AF]">{r.identity}</p>
+                    <p className={`text-[10px] ${r.online ? "text-emerald-600" : "text-red-600"}`}>{r.traffic}</p>
+                  </div>
+                  <div className="flex shrink-0 gap-1.5">
+                    <button onClick={() => setView(r)} className={`${small} border-[#D1D5DB] text-[#4B5563]`}><Eye className="h-3 w-3" /> Voir</button>
+                    <button onClick={() => setEdit({ item: r, name: r.name })} className={`${small} border-cyan-500 text-cyan-700`}><Pencil className="h-3 w-3" /> Modifier</button>
+                    <button aria-label={`Supprimer ${r.name}`} onClick={() => remove(r)} className={`${small} border-red-300 text-red-600`}><Trash2 className="h-3 w-3" /></button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="overflow-hidden rounded-md border border-[#E5E7EB] bg-white">
+            <p className="flex items-center gap-2 bg-[#0D6EFD] px-3 py-2.5 text-sm font-semibold text-white"><Plus className="h-4 w-4" /> Ajouter un routeur</p>
+            <form onSubmit={generate} className="space-y-3 p-3">
+              <div>
+                <label className="mb-1 block text-xs font-bold text-[#1A1D26]" htmlFor="r-name">Nom du routeur (identité / NAS-Identifier)</label>
+                <div className="flex gap-1.5">
+                  <input id="r-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="ex: EMMAWIFI" className={field} />
+                  <button type="button" onClick={auto} className="inline-flex h-10 shrink-0 items-center gap-1 rounded-lg border border-[#D1D5DB] px-2.5 text-xs font-semibold"><Shuffle className="h-3.5 w-3.5" /> Auto</button>
+                </div>
+                <p className="mt-1 text-[10px] text-[#6B7280]">Devient l&apos;identité RouterOS et l&apos;identifiant RADIUS.</p>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <label className="text-xs font-bold text-[#1A1D26]">Groupe<input value={group} onChange={(e) => setGroup(e.target.value)} className={`${field} mt-1 font-normal`} /></label>
+                <label className="text-xs font-bold text-[#1A1D26]">RouterOS<select value={ros} onChange={(e) => setRos(e.target.value as "v7" | "v6")} className={`${field} mt-1 font-normal`}><option value="v7">v7</option><option value="v6">v6</option></select></label>
+              </div>
+              {note && <p className="text-xs text-red-600">{note}</p>}
+              <button className="flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-emerald-600 text-xs font-bold text-white hover:bg-emerald-700"><Zap className="h-4 w-4" /> Générer les 3 commandes</button>
+              {commands.map((c, i) => (
+                <div key={c} className="rounded bg-[#0F172A] p-2">
+                  <div className="mb-1 flex items-center justify-between text-[10px] text-slate-400">Commande {i + 1}<button type="button" onClick={() => navigator.clipboard.writeText(c)} className="inline-flex items-center gap-1 text-white"><Copy className="h-3 w-3" /> Copier</button></div>
+                  <code className="block break-all text-[10px] text-emerald-300">{c}</code>
                 </div>
               ))}
-              {selectedRouter.status === "online" && (
-                <div className="pt-3 border-t border-[#F1F3F7] space-y-3">
-                  <div>
-                    <div className="flex justify-between text-xs mb-1">
-                      <span className="text-[#6B7280]">CPU</span>
-                      <span className="font-medium text-[#1A1D26]">{selectedRouter.cpu_usage}%</span>
-                    </div>
-                    <div className="w-full h-2 rounded-full bg-[#F1F3F7] overflow-hidden">
-                      <div className="h-full rounded-full bg-[#2B7FFF]" style={{ width: `${selectedRouter.cpu_usage}%` }} />
-                    </div>
-                  </div>
-                  <div>
-                    <div className="flex justify-between text-xs mb-1">
-                      <span className="text-[#6B7280]">Mémoire</span>
-                      <span className="font-medium text-[#1A1D26]">{selectedRouter.memory_usage}%</span>
-                    </div>
-                    <div className="w-full h-2 rounded-full bg-[#F1F3F7] overflow-hidden">
-                      <div className="h-full rounded-full bg-violet-400" style={{ width: `${selectedRouter.memory_usage}%` }} />
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
+              {commands.length > 0 && <p className="text-[10px] text-[#6B7280]">L&apos;adresse du serveur RADIUS et le secret seront remplis automatiquement avec la partie technique.</p>}
+            </form>
           </div>
         </div>
-      )}
+      </FitWidth>
 
-      {/* Add router modal */}
-      {showAddModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setShowAddModal(false)} />
-          <div className="relative w-full max-w-md bg-white rounded-2xl shadow-2xl overflow-hidden">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-[#E8ECF1]">
-              <h3 className="text-lg font-semibold text-[#1A1D26]">Ajouter un routeur</h3>
-              <button onClick={() => setShowAddModal(false)} className="p-1.5 rounded-lg hover:bg-[#F5F7FA] text-[#9CA3AF]">
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-            <div className="px-6 py-5 space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-[#374151] mb-1.5">Nom du routeur</label>
-                <input
-                  type="text"
-                  value={addForm.name}
-                  onChange={(e) => setAddForm({ ...addForm, name: e.target.value })}
-                  placeholder="Ex: MK-Bureau-01"
-                  className="w-full h-10 px-4 rounded-xl border border-[#E8ECF1] bg-white text-sm text-[#1A1D26] placeholder:text-[#9CA3AF] focus:outline-none focus:border-[#2B7FFF] focus:ring-1 focus:ring-[#2B7FFF]/20"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-[#374151] mb-1.5">Adresse IP</label>
-                <input
-                  type="text"
-                  value={addForm.ip_address}
-                  onChange={(e) => setAddForm({ ...addForm, ip_address: e.target.value })}
-                  placeholder="192.168.88.1"
-                  className="w-full h-10 px-4 rounded-xl border border-[#E8ECF1] bg-white text-sm text-[#1A1D26] placeholder:text-[#9CA3AF] focus:outline-none focus:border-[#2B7FFF] focus:ring-1 focus:ring-[#2B7FFF]/20"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-[#374151] mb-1.5">Modèle</label>
-                <input
-                  type="text"
-                  value={addForm.model}
-                  onChange={(e) => setAddForm({ ...addForm, model: e.target.value })}
-                  placeholder="Ex: hAP ac²"
-                  className="w-full h-10 px-4 rounded-xl border border-[#E8ECF1] bg-white text-sm text-[#1A1D26] placeholder:text-[#9CA3AF] focus:outline-none focus:border-[#2B7FFF] focus:ring-1 focus:ring-[#2B7FFF]/20"
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-sm font-medium text-[#374151] mb-1.5">Utilisateur API</label>
-                  <input
-                    type="text"
-                    value={addForm.api_user}
-                    onChange={(e) => setAddForm({ ...addForm, api_user: e.target.value })}
-                    placeholder="admin"
-                    className="w-full h-10 px-4 rounded-xl border border-[#E8ECF1] bg-white text-sm text-[#1A1D26] placeholder:text-[#9CA3AF] focus:outline-none focus:border-[#2B7FFF] focus:ring-1 focus:ring-[#2B7FFF]/20"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-[#374151] mb-1.5">Mot de passe API</label>
-                  <input
-                    type="password"
-                    value={addForm.api_password}
-                    onChange={(e) => setAddForm({ ...addForm, api_password: e.target.value })}
-                    placeholder="••••••"
-                    className="w-full h-10 px-4 rounded-xl border border-[#E8ECF1] bg-white text-sm text-[#1A1D26] placeholder:text-[#9CA3AF] focus:outline-none focus:border-[#2B7FFF] focus:ring-1 focus:ring-[#2B7FFF]/20"
-                  />
-                </div>
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-[#374151] mb-1.5">Zone</label>
-                <select
-                  value={addForm.zone}
-                  onChange={(e) => setAddForm({ ...addForm, zone: e.target.value as RouterType["zone"] })}
-                  className="w-full h-10 px-4 rounded-xl border border-[#E8ECF1] bg-white text-sm text-[#1A1D26] appearance-none focus:outline-none focus:border-[#2B7FFF]"
-                >
-                  <option value="centre">Centre</option>
-                  <option value="sud">Sud</option>
-                  <option value="nord">Nord</option>
-                  <option value="est">Est</option>
-                  <option value="ouest">Ouest</option>
-                </select>
-              </div>
-            </div>
-            <div className="px-6 py-4 border-t border-[#E8ECF1] flex justify-end gap-3">
-              <button onClick={() => setShowAddModal(false)} className="h-10 px-5 rounded-xl border border-[#E8ECF1] text-sm font-medium text-[#374151] hover:bg-[#F5F7FA] transition-colors">
-                Annuler
-              </button>
-              <button
-                onClick={handleAddRouter}
-                disabled={!addForm.name || !addForm.ip_address || submitting}
-                className="inline-flex items-center gap-2 h-10 px-5 rounded-xl bg-[#2B7FFF] text-sm font-medium text-white hover:bg-[#1A6BE6] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
-                Ajouter le routeur
-              </button>
-            </div>
+      {(view || edit) && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4" onClick={() => { setView(null); setEdit(null); }}>
+          <div className="w-full max-w-sm rounded-xl bg-white p-4" onClick={(e) => e.stopPropagation()}>
+            <div className="mb-3 flex items-center justify-between"><b className="text-sm">{view ? view.name : "Modifier le routeur"}</b><button aria-label="Fermer" onClick={() => { setView(null); setEdit(null); }}><X className="h-4 w-4" /></button></div>
+            {view && (
+              <dl className="space-y-1.5 text-xs">
+                {[["Identité", view.identity], ["Version", `ROS ${view.ros}`], ["État", view.online ? "En ligne" : "Hors ligne"], ["Activité", view.traffic]].map(([k, v]) => <div key={k} className="flex justify-between gap-3"><dt className="text-[#6B7280]">{k}</dt><dd className="font-semibold">{v}</dd></div>)}
+              </dl>
+            )}
+            {edit && (
+              <form onSubmit={saveEdit} className="space-y-3">
+                <input aria-label="Nom du routeur" value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} className={field} />
+                <button className="h-10 w-full rounded-lg bg-cyan-600 text-sm font-bold text-white">Enregistrer</button>
+              </form>
+            )}
           </div>
         </div>
       )}

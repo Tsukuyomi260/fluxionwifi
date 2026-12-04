@@ -5,7 +5,7 @@ import Link from "next/link";
 import { motion } from "motion/react";
 import { CheckCircle, Star } from "lucide-react";
 import { useCurrency } from "@/hooks/use-currency";
-import { BUSINESS_MONTHLY_CDF, ESSENTIAL_MONTHLY_CDF, PRO_ANNUAL_MONTHS, PRO_MONTHLY_CDF, convertFromCDF, formatAmount } from "@/lib/pricing";
+import { BUSINESS_MONTHLY_CDF, ENTERPRISE_MONTHLY_CDF, ESSENTIAL_MONTHLY_CDF, PRO_ANNUAL_MONTHS, PRO_MONTHLY_CDF, convertFromCDF, formatAmount } from "@/lib/pricing";
 
 const ease = [0.16, 1, 0.3, 1] as const;
 
@@ -55,12 +55,12 @@ export function PricingSection() {
       highlighted: false,
     },
     {
-      name: "Enterprise",
-      price: "Sur mesure",
-      period: "",
+      name: "Entreprise",
+      price: priceOf(ENTERPRISE_MONTHLY_CDF),
+      period: unit,
       description: "Pour les grandes organisations",
       features: ["Routeurs illimités", "API complète", "Console RADIUS", "Multi-sites", "Account manager dédié", "SLA garanti"],
-      cta: "Nous contacter",
+      cta: "Choisir Entreprise",
       highlighted: false,
     },
   ];

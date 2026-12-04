@@ -1,5 +1,6 @@
 "use client";
 
+import { Zap as ZapMark } from "lucide-react";
 import { useState } from "react";
 import { AntennasModal, RouterSheet } from "@/components/vpn/router-sheet";
 import {
@@ -156,7 +157,7 @@ export function ServerTab() {
 
             <div>
               <p className="mb-3 text-[15px] font-semibold text-slate-500">
-                <span className="mr-1">⚡</span> WireGuard <span className="font-normal">(uniquement si vous utilisez WireGuard)</span>
+                <ZapMark className="inline-block h-4 w-4 mr-1.5 align-[-2px]" /> WireGuard <span className="font-normal">(uniquement si vous utilisez WireGuard)</span>
               </p>
               <div className="grid grid-cols-2 gap-4">
                 <div>

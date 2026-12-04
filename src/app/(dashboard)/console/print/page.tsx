@@ -1,5 +1,6 @@
 "use client";
 
+import { X as XMark } from "lucide-react";
 import { useState } from "react";
 import { useCurrency } from "@/hooks/use-currency";
 import {
@@ -334,7 +335,7 @@ export default function PrintPage() {
                   Imprimer
                 </button>
                 <button onClick={() => setShowPreview(false)} className="p-1.5 rounded-lg hover:bg-[#F5F7FA] text-[#9CA3AF]">
-                  ✕
+                  <XMark className="h-4 w-4" />
                 </button>
               </div>
             </div>

@@ -61,8 +61,8 @@ export interface CodeSettings {
 
 const SEED_PROFILES: TariffProfile[] = [
   ["Illimité-Promotion-1D", "1d", "1d", 0, 2000],
-  ["illimieté-7D", "7d", "7d", 0, 12500],
-  ["illimieté-30D", "30d", "30d", 0, 25000],
+  ["Illimité-7D", "7d", "7d", 0, 12500],
+  ["Illimité-30D", "30d", "30d", 0, 25000],
   ["1GB-24H", "1d", "1d", 1, 1500],
   ["2GB-2D", "2d", "2d", 2, 2000],
   ["3GB-4D", "4d", "4d", 3, 4500],

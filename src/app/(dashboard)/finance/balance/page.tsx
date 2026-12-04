@@ -1,5 +1,6 @@
 "use client";
 
+import { AlertTriangle as AlertTriangleMark, Banknote as BanknoteMark, BarChart3 as BarChart3Mark, CheckCircle2 as CheckCircle2Mark, ClipboardList as ClipboardListMark, Coins as CoinsMark, CreditCard as CreditCardMark, PieChart as PieChartMark, Receipt as ReceiptMark, Send as SendMark, ShoppingCart as ShoppingCartMark, Zap as ZapMark } from "lucide-react";
 import { useState } from "react";
 import {
   Wallet,
@@ -75,7 +76,7 @@ export default function BalancePage() {
       {/* Title */}
       <div className="rounded-2xl bg-[#111827] border border-[#374151] p-6">
         <h1 className="text-center text-lg font-bold text-white tracking-wide uppercase">
-          💰 Tableau de bord financier
+          <PieChartMark className="inline-block h-4 w-4 mr-1.5 align-[-2px]" /> Tableau de bord financier
         </h1>
         <div className="h-px bg-gradient-to-r from-transparent via-[#2B7FFF] to-transparent mt-4" />
 
@@ -83,7 +84,7 @@ export default function BalancePage() {
         {error && (
           <div className="mt-4 p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs flex flex-col sm:flex-row items-center justify-between gap-3">
             <div className="flex items-center gap-2">
-              <span className="text-base">⚠️</span>
+              <AlertTriangleMark className="h-4 w-4 shrink-0 text-amber-400" />
               <span>
                 <strong>Base de données momentanément inaccessible :</strong> Votre projet Supabase est peut-être en pause. Rendez-vous sur votre console Supabase pour le réactiver (Resume).
               </span>
@@ -102,7 +103,7 @@ export default function BalancePage() {
         {/* Currency badge */}
         <div className="flex justify-center mt-4">
           <span className="inline-flex items-center gap-2 rounded-full border border-[#4B5563] bg-[#1F2937] px-4 py-1.5 text-sm text-slate-300">
-            💵 {getCountries().find((c) => c.currency.code === currency)?.currency.name ?? currency} ({currency})
+            <BanknoteMark className="inline-block h-4 w-4 mr-1.5 align-[-2px]" /> {getCountries().find((c) => c.currency.code === currency)?.currency.name ?? currency} ({currency})
           </span>
         </div>
 
@@ -183,7 +184,7 @@ export default function BalancePage() {
       {/* Demande de retrait */}
       <div className="rounded-2xl bg-[#111827] border border-[#374151] p-6">
         <h2 className="text-center text-base font-bold text-amber-400 uppercase mb-4">
-          💳 Demande de retrait
+          <CreditCardMark className="inline-block h-4 w-4 mr-1.5 align-[-2px]" /> Demande de retrait
         </h2>
 
         <div className="flex justify-center mb-5">
@@ -194,7 +195,7 @@ export default function BalancePage() {
 
         <div className="max-w-md mx-auto space-y-4">
           <div>
-            <p className="text-sm text-slate-300 text-center mb-2">🪙 Montant souhaité ({currency}):</p>
+            <p className="text-sm text-slate-300 text-center mb-2"><CoinsMark className="inline-block h-4 w-4 mr-1.5 align-[-2px]" /> Montant souhaité ({currency}):</p>
             <input
               type="number"
               value={withdrawAmount}
@@ -203,7 +204,7 @@ export default function BalancePage() {
             />
           </div>
           <div>
-            <p className="text-sm text-slate-300 text-center mb-2">📋 Motif ou détails du retrait :</p>
+            <p className="text-sm text-slate-300 text-center mb-2"><ClipboardListMark className="inline-block h-4 w-4 mr-1.5 align-[-2px]" /> Motif ou détails du retrait :</p>
             <textarea
               value={withdrawReason}
               onChange={(e) => setWithdrawReason(e.target.value)}
@@ -228,11 +229,11 @@ export default function BalancePage() {
       {/* Payer avec mon solde */}
       <div className="rounded-2xl bg-[#111827] border border-[#374151] p-6">
         <h2 className="text-base font-bold text-amber-400 uppercase mb-3">
-          🛒 Payer avec mon solde
+          <ShoppingCartMark className="inline-block h-4 w-4 mr-1.5 align-[-2px]" /> Payer avec mon solde
         </h2>
         <div className="rounded-xl bg-[#1F2937] border-l-4 border-l-amber-500 p-4 mb-5">
           <p className="text-sm text-slate-300">
-            ⚡ Réglez vos services FLUXIONWIFI sans passer par Mobile Money : le montant est débité immédiatement de votre <strong className="text-white">Solde Disponible</strong> et le service est activé dans la foulée.
+            <ZapMark className="inline-block h-4 w-4 mr-1.5 align-[-2px]" /> Réglez vos services FLUXIONWIFI sans passer par Mobile Money : le montant est débité immédiatement de votre <strong className="text-white">Solde Disponible</strong> et le service est activé dans la foulée.
           </p>
         </div>
 
@@ -251,7 +252,7 @@ export default function BalancePage() {
       {/* Historique des Paiements Internes */}
       <div className="rounded-2xl bg-[#111827] border border-[#374151] p-6">
         <h2 className="text-base font-bold text-amber-400 uppercase mb-4 border-l-4 border-amber-400 pl-3">
-          📊 Historique des Paiements Internes
+          <BarChart3Mark className="inline-block h-4 w-4 mr-1.5 align-[-2px]" /> Historique des Paiements Internes
         </h2>
 
         {/* Desktop table */}
@@ -280,7 +281,7 @@ export default function BalancePage() {
                     <td className="px-4 py-3 text-xs text-slate-400">{tx.description || "—"}</td>
                     <td className="px-4 py-3 text-xs text-slate-300">{tx.amount.toLocaleString("fr-FR")} {currency}</td>
                     <td className="px-4 py-3">
-                      <span className={`text-xs font-medium ${sc.color}`}>✅ {sc.label}</span>
+                      <span className={`text-xs font-medium ${sc.color}`}><CheckCircle2Mark className="inline-block h-4 w-4 mr-1.5 align-[-2px]" /> {sc.label}</span>
                     </td>
                     <td className="px-4 py-3 text-xs text-slate-400 font-mono">{tx.id.slice(0, 12).toUpperCase()}</td>
                   </tr>
@@ -306,7 +307,7 @@ export default function BalancePage() {
               <div key={tx.id} className="rounded-xl bg-[#1F2937] border border-[#374151] p-4 space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="text-xs text-slate-400">{date.toLocaleDateString("fr-FR")}</span>
-                  <span className={`text-xs font-medium ${sc.color}`}>✅ {sc.label}</span>
+                  <span className={`text-xs font-medium ${sc.color}`}><CheckCircle2Mark className="inline-block h-4 w-4 mr-1.5 align-[-2px]" /> {sc.label}</span>
                 </div>
                 <p className="text-sm font-medium text-slate-300">{tx.type}</p>
                 <p className="text-xs text-slate-400">{tx.description || "—"}</p>
@@ -323,7 +324,7 @@ export default function BalancePage() {
       {/* Historique des Ventes (données de démonstration, remplacées par la base au back-end) */}
       <div className="rounded-2xl bg-[#111827] border border-[#374151] p-6">
         <h2 className="text-base font-bold text-amber-400 uppercase mb-4 border-l-4 border-amber-400 pl-3">
-          🧾 Historique des Ventes
+          <ReceiptMark className="inline-block h-4 w-4 mr-1.5 align-[-2px]" /> Historique des Ventes
         </h2>
         <div className="overflow-x-auto">
           <table className="w-full text-sm min-w-[640px]">
@@ -355,7 +356,7 @@ export default function BalancePage() {
       {/* Historique des Retraits */}
       <div className="rounded-2xl bg-[#111827] border border-[#374151] p-6">
         <h2 className="text-base font-bold text-amber-400 uppercase mb-4 border-l-4 border-amber-400 pl-3">
-          💸 Historique des Retraits
+          <SendMark className="inline-block h-4 w-4 mr-1.5 align-[-2px]" /> Historique des Retraits
         </h2>
         <div className="overflow-x-auto">
           <table className="w-full text-sm min-w-[520px]">

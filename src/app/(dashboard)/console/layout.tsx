@@ -5,15 +5,14 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Activity,
-  AlertTriangle,
   ChevronDown,
-  Globe,
   LayoutDashboard,
   Menu,
   Package,
   PlusCircle,
   Printer,
   Radio,
+  RefreshCw,
   Repeat,
   Router,
   Settings,
@@ -69,8 +68,21 @@ const SECTIONS: { label: string | null; items: Item[] }[] = [
 export default function ConsoleLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
-  const { routers } = useRouters();
-  const { activeSessions, loading: sl } = useSessions();
+  const { routers, refetch: refetchRouters } = useRouters();
+  const { activeSessions, loading: sl, refetch: refetchSessions } = useSessions();
+  const [version, setVersion] = useState(0);
+  const [refreshing, setRefreshing] = useState(false);
+
+  // Recharge les données et réaffiche la page ouverte.
+  async function refreshAll() {
+    setRefreshing(true);
+    try {
+      await Promise.all([refetchRouters(), refetchSessions()]);
+    } finally {
+      setVersion((v) => v + 1);
+      setTimeout(() => setRefreshing(false), 600);
+    }
+  }
 
   // Un href présent deux fois n'est surligné qu'une fois (premier élément).
   const seen = new Set<string>();
@@ -126,19 +138,19 @@ export default function ConsoleLayout({ children }: { children: React.ReactNode 
 
         <div className="min-w-0 flex-1">
           {/* Barre du haut */}
-          <div className="flex items-center justify-between bg-[#1F2937] px-5 py-3">
+          <div className="flex items-center justify-between gap-2 bg-[#1F2937] px-3 py-3 lg:px-5">
             <div className="flex items-center gap-3">
               <button onClick={() => setOpen(true)} aria-label="Ouvrir le menu" className="rounded-lg p-1.5 text-white hover:bg-[#374151] lg:hidden">
                 <Menu className="h-5 w-5" />
               </button>
-              <h1 className="text-lg font-bold lg:hidden">
+              <h1 className="hidden text-lg font-bold sm:block lg:hidden">
                 <span className="text-[#2B7FFF]">FLUXION</span>
                 <span className="text-emerald-400"> CONSOLE</span>
               </h1>
             </div>
-            <div className="flex items-center gap-3">
+            <div className="ml-auto flex items-center gap-2">
               <div className="relative">
-                <select className="h-8 min-w-[180px] appearance-none rounded-lg bg-[#374151] pl-3 pr-8 text-xs text-white focus:outline-none">
+                <select className="h-8 w-[110px] appearance-none sm:w-[190px] rounded-lg bg-[#374151] pl-3 pr-8 text-xs text-white focus:outline-none">
                   <option>Tous les routeurs (global)</option>
                   {routers.map((r) => (
                     <option key={r.id} value={r.id}>{r.name}</option>
@@ -146,24 +158,14 @@ export default function ConsoleLayout({ children }: { children: React.ReactNode 
                 </select>
                 <ChevronDown className="pointer-events-none absolute right-2 top-1/2 h-3 w-3 -translate-y-1/2 text-white/60" />
               </div>
-              <span className="hidden rounded-lg bg-[#374151] px-3 py-1.5 text-xs font-semibold text-white sm:inline">FLUXIONWIFI</span>
+              <span className="rounded-lg bg-[#374151] px-2.5 py-1.5 text-xs font-semibold text-white">FLUXIONWIFI</span>
+              <button type="button" onClick={refreshAll} aria-label="Actualiser la console" title="Actualiser toute la console" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-500 text-white hover:bg-emerald-600">
+                <RefreshCw className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`} />
+              </button>
             </div>
           </div>
 
-          {/* Bandeau portail */}
-          <div className="mx-5 mt-4 flex items-center justify-between rounded-lg bg-amber-400 px-4 py-2">
-            <div className="flex items-center gap-2">
-              <AlertTriangle className="h-4 w-4 text-amber-900" />
-              <span className="text-sm font-semibold text-amber-900">Portail à publier</span>
-              <span className="rounded bg-amber-600 px-2 py-0.5 text-[10px] font-bold text-white">1</span>
-              <span className="ml-1 hidden text-xs text-amber-900/80 sm:inline">4/8</span>
-            </div>
-            <Link href="/portal" className="flex items-center gap-1 text-xs font-semibold text-amber-900 hover:text-amber-700">
-              <Globe className="h-3.5 w-3.5" /> Publier <ChevronDown className="h-3 w-3 -rotate-90" />
-            </Link>
-          </div>
-
-          <div className="p-4 lg:p-6">{children}</div>
+          <div key={version} className="p-3 lg:p-6">{children}</div>
         </div>
       </div>
     </ConsoleStoreProvider>

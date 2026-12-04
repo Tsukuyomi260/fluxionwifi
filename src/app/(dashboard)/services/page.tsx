@@ -1,5 +1,6 @@
 "use client";
 
+import { Play as PlayMark, Wrench as WrenchMark } from "lucide-react";
 import { useState } from "react";
 import Link from "next/link";
 import { useUser } from "@/hooks/use-user";
@@ -353,7 +354,7 @@ export default function ServicesPage() {
           {step === 2 && (
             <div>
               <h2 className="text-xl font-bold text-white mb-2 flex items-center gap-2">
-                <span className="text-amber-400">🔧</span> De quoi
+                <WrenchMark className="h-5 w-5 text-amber-400" /> De quoi
                 s&apos;agit-il ?
               </h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-6">
@@ -522,8 +523,8 @@ export default function ServicesPage() {
                 </div>
                 <div className="rounded-xl border border-[#334155] p-3">
                   <p className="mb-1 text-xs font-bold text-white">Ces vidéos règlent peut-être déjà votre problème</p>
-                  <Link href="/tutorials" className="block text-xs text-amber-400 hover:underline">▶ Utiliser MikHmon sur téléphone avec le système automatisé</Link>
-                  <Link href="/tutorials" className="block text-xs text-amber-400 hover:underline">▶ Configurer et télécharger un portail depuis le système</Link>
+                  <Link href="/tutorials" className="block text-xs text-amber-400 hover:underline"><PlayMark className="inline-block h-3 w-3 mr-1 fill-current" /> Utiliser MikHmon sur téléphone avec le système automatisé</Link>
+                  <Link href="/tutorials" className="block text-xs text-amber-400 hover:underline"><PlayMark className="inline-block h-3 w-3 mr-1 fill-current" /> Configurer et télécharger un portail depuis le système</Link>
                 </div>
                 <div>
                   <p className="mb-1.5 text-xs font-medium text-slate-400">Avec quelle priorité ?</p>

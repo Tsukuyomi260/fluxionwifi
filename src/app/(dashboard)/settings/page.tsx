@@ -1,5 +1,6 @@
 "use client";
 
+import { Wrench as WrenchMark } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -146,7 +147,7 @@ export default function SettingsPage() {
       <div className="rounded-2xl bg-[#1a2e1a]/60 border border-[#2a3e2a] p-6 lg:p-8">
         <div className="text-center mb-6">
           <h2 className="text-2xl font-bold text-white flex items-center justify-center gap-2">
-            <span className="text-orange-400">🛠</span> Outils et Rapports
+            <WrenchMark className="h-4 w-4 text-orange-400" /> Outils et Rapports
           </h2>
           <div className="w-32 h-1 bg-orange-400 mx-auto mt-3 rounded-full" />
         </div>
