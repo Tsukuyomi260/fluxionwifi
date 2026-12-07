@@ -665,18 +665,17 @@ export default function ServicesPage() {
                 <p className="text-[10px] text-slate-500 mt-1">
                   C&apos;est par là que passent les SMS de suivi. Recommandé.
                 </p>
+                <label className="mt-2 flex items-center gap-2 text-xs text-slate-300">
+                  <input type="checkbox" defaultChecked className="h-3.5 w-3.5 accent-emerald-500" />
+                  Ce numéro a WhatsApp
+                </label>
               </div>
             </div>
 
-            <p className="text-xs text-slate-500 mt-4">
-              Déjà une demande en cours ?{" "}
-              <Link
-                href="/support"
-                className="text-amber-400 hover:underline font-medium"
-              >
-                Suivre mes tickets
-              </Link>
-            </p>
+            <div className="mt-4 space-y-2 text-xs text-slate-500">
+              <p>Déjà une demande en cours ?</p>
+              <MyRequestsButton label="Retrouver mes demandes" />
+            </div>
           </div>
         </div>
       </div>

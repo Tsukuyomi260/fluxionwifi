@@ -53,11 +53,26 @@ export interface SaleRow {
 
 export interface CodeSettings {
   mode: "userpass" | "voucher"; // voucher : utilisateur = mot de passe
+  userType: CharType;
+  userChars: string;
   length: number;
-  charset: "digits" | "letters" | "alnum";
   prefix: string;
-  uppercase: boolean;
+  suffix: string;
+  passMethod: "random" | "extract"; // extract : début du nom d'utilisateur
+  passChars: string;
+  passLength: number;
 }
+
+export type CharType = "lower" | "upper" | "digits" | "lower-digits" | "upper-digits" | "alnum" | "custom";
+
+const LOWER = "abcdefghijklmnopqrstuvwxyz";
+const UPPER = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+const DIGITS = "0123456789";
+
+export const CHARSETS: Record<CharType, string> = {
+  lower: LOWER, upper: UPPER, digits: DIGITS, "lower-digits": LOWER + DIGITS,
+  "upper-digits": UPPER + DIGITS, alnum: LOWER + UPPER + DIGITS, custom: "",
+};
 
 const SEED_PROFILES: TariffProfile[] = [
   ["Illimité-Promotion-1D", "1d", "1d", 0, 2000],
@@ -165,6 +180,13 @@ interface ConsoleStore {
   clearProfile: (profileId: string) => void;
   deleteTickets: (ids: string[]) => void;
   markPrinted: (ids: string[]) => void;
+  moveProfile: (id: string, delta: -1 | 1) => void;
+  hidden: string[];
+  toggleHidden: (id: string) => void;
+  importProfiles: (names: string[]) => number;
+  clearProfiles: () => void;
+  scope: string; // routeur auquel la console est limitée ("" = tous)
+  setScope: (name: string) => void;
 }
 
 const Ctx = createContext<ConsoleStore | null>(null);
@@ -178,20 +200,30 @@ export function useConsoleStore(): ConsoleStore {
 let counter = 500;
 const nid = (p: string) => `${p}${++counter}`;
 
-function randomCode(settings: CodeSettings): string {
-  const alphabet = settings.charset === "digits" ? "0123456789" : settings.charset === "letters" ? "ABCDEFGHJKLMNPQRSTUVWXYZ" : "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+function pick(alphabet: string, length: number): string {
+  const set = alphabet || DIGITS;
   let c = "";
-  for (let i = 0; i < settings.length; i++) c += alphabet[Math.floor(Math.random() * alphabet.length)];
-  return settings.prefix + c;
+  for (let i = 0; i < length; i++) c += set[Math.floor(Math.random() * set.length)];
+  return c;
+}
+
+export function randomUser(s: CodeSettings): string {
+  return s.prefix + pick(s.userChars, s.length) + s.suffix;
+}
+
+export function passwordFor(s: CodeSettings, user: string): string {
+  if (s.mode === "voucher") return user;
+  if (s.passMethod === "extract") return user.slice(s.prefix.length, s.prefix.length + s.passLength);
+  return pick(s.passChars, s.passLength);
 }
 
 export function ConsoleStoreProvider({ children }: { children: ReactNode }) {
   const [profiles, setProfiles] = useState<TariffProfile[]>(SEED_PROFILES);
-  const seeded0 = useMemo(seedTickets, []);
+  const seeded0 = useMemo(() => seedTickets(), []);
   const [tickets, setTickets] = useState<ConsoleTicket[]>(seeded0.tickets);
   const [lots, setLots] = useState<Lot[]>(seeded0.lots);
   const [sales] = useState<SaleRow[]>(seedSales);
-  const [settings, setSettings] = useState<CodeSettings>({ mode: "userpass", length: 5, charset: "letters", prefix: "", uppercase: true });
+  const [settings, setSettings] = useState<CodeSettings>({ mode: "userpass", userType: "upper", userChars: UPPER, length: 4, prefix: "", suffix: "", passMethod: "random", passChars: DIGITS, passLength: 4 });
   const [lastLot, setLastLot] = useState<ConsoleStore["lastLot"]>(null);
 
   const saveProfile = useCallback<ConsoleStore["saveProfile"]>((p) => {
@@ -218,13 +250,13 @@ export function ConsoleStoreProvider({ children }: { children: ReactNode }) {
       if (quantity < 1) return null;
       const lot: Lot = { id: nid("lot"), profileId, seller, createdAt: new Date().toISOString(), count: quantity };
       const made: ConsoleTicket[] = Array.from({ length: quantity }, () => {
-        const user = randomCode(settings);
+        const user = randomUser(settings);
         return {
           id: nid("t"),
           lotId: lot.id,
           profileId,
           user,
-          password: settings.mode === "voucher" ? user : randomCode(settings),
+          password: passwordFor(settings, user),
           state: "neuf" as const,
           printed: false,
           special: false,
@@ -238,7 +270,7 @@ export function ConsoleStoreProvider({ children }: { children: ReactNode }) {
     [settings]
   );
 
-  const suggestUser = useCallback(() => randomCode(settings), [settings]);
+  const suggestUser = useCallback(() => randomUser(settings), [settings]);
 
   const createSpecific = useCallback<ConsoleStore["createSpecific"]>(
     (profileId, user, password) => {
@@ -275,13 +307,41 @@ export function ConsoleStoreProvider({ children }: { children: ReactNode }) {
   const deleteTickets = useCallback((ids: string[]) => setTickets((ts) => ts.filter((t) => !ids.includes(t.id))), []);
   const markPrinted = useCallback((ids: string[]) => setTickets((ts) => ts.map((t) => (ids.includes(t.id) ? { ...t, printed: true } : t))), []);
 
+  const [hidden, setHidden] = useState<string[]>([]);
+  const [scope, setScope] = useState("");
+  const toggleHidden = useCallback((id: string) => setHidden((h) => (h.includes(id) ? h.filter((x) => x !== id) : [...h, id])), []);
+  const moveProfile = useCallback<ConsoleStore["moveProfile"]>((id, delta) => {
+    setProfiles((ps) => {
+      const i = ps.findIndex((p) => p.id === id);
+      const j = i + delta;
+      if (i < 0 || j < 0 || j >= ps.length) return ps;
+      const next = [...ps];
+      [next[i], next[j]] = [next[j], next[i]];
+      return next;
+    });
+  }, []);
+  const importProfiles = useCallback<ConsoleStore["importProfiles"]>(
+    (names) => {
+      const fresh = names.map((n) => n.trim()).filter((n) => n && !profiles.some((p) => p.name.toLowerCase() === n.toLowerCase()));
+      setProfiles((ps) => [...ps, ...fresh.map((name) => ({ id: nid("pf"), name, sessionDuration: "", validity: "", rateLimit: "", quotaValue: 0, quotaUnit: "Go" as const, devices: 1, price: 0, reducedRate: "" }))]);
+      return fresh.length;
+    },
+    [profiles]
+  );
+  const clearProfiles = useCallback(() => {
+    setProfiles([]);
+    setTickets([]);
+    setLots([]);
+  }, []);
+
   const value = useMemo<ConsoleStore>(
     () => ({
       profiles, tickets, lots, sales, settings, lastLot,
       saveProfile, deleteProfile, generate, createSpecific, suggestUser,
       updateSettings: setSettings, clearLot, clearProfile, deleteTickets, markPrinted,
+      moveProfile, hidden, toggleHidden, importProfiles, clearProfiles, scope, setScope,
     }),
-    [profiles, tickets, lots, sales, settings, lastLot, saveProfile, deleteProfile, generate, createSpecific, suggestUser, clearLot, clearProfile, deleteTickets, markPrinted]
+    [profiles, tickets, lots, sales, settings, lastLot, saveProfile, deleteProfile, generate, createSpecific, suggestUser, clearLot, clearProfile, deleteTickets, markPrinted, moveProfile, hidden, toggleHidden, importProfiles, clearProfiles, scope]
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

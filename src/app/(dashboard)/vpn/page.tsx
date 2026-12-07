@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useVpn } from "@/hooks/use-vpn";
+import { SUPPORT_WHATSAPP } from "@/lib/support";
 import { AddRouterWizard } from "@/components/vpn/add-router-wizard";
 import { TopologyPanel } from "@/components/vpn/topology-panel";
 import {
@@ -18,7 +19,7 @@ import { DEMO_ROUTERS, DEMO_WORKSTATIONS, type VpnRouterRow } from "@/lib/vpn-da
 import type { VpnTunnel } from "@/lib/supabase/types";
 import {
   Activity,
-  BookOpen,
+  MessageCircle,
   CreditCard,
   HelpCircle,
   Loader2,
@@ -77,6 +78,7 @@ export default function VpnPage() {
   const { tunnels, loading, addTunnel, deleteTunnel, refetch } = useVpn();
   const [tab, setTab] = useState<Tab>("overview");
   const [nav, setNav] = useState(false);
+  const [folded, setFolded] = useState(false);
 
   const demo = tunnels.length === 0;
   const rows = useMemo<VpnRouterRow[]>(() => (demo ? DEMO_ROUTERS : tunnels.map(fromTunnel)), [demo, tunnels]);
@@ -120,7 +122,7 @@ export default function VpnPage() {
       <aside
         className={`fixed inset-y-0 left-0 z-50 w-[250px] shrink-0 overflow-y-auto bg-[#222D3C] text-slate-300 transition-transform lg:static lg:z-auto lg:translate-x-0 ${
           nav ? "translate-x-0" : "-translate-x-full"
-        }`}
+        } ${folded ? "lg:hidden" : ""}`}
       >
         <div className="border-b border-white/10 px-5 py-4 text-[24px] font-semibold tracking-wide text-white">
           FLUXION <span style={{ color: TEAL }}>VPN</span>
@@ -152,7 +154,7 @@ export default function VpnPage() {
         <header className="flex h-14 shrink-0 items-center justify-between px-4 text-white" style={{ background: TEAL }}>
           <div className="flex items-center gap-4">
             <button onClick={() => setNav(true)} className="lg:hidden" aria-label="Menu"><Menu className="h-5 w-5" /></button>
-            <Menu className="hidden h-5 w-5 lg:block" />
+            <button onClick={() => setFolded((f) => !f)} className="hidden lg:block" aria-label="Replier le menu"><Menu className="h-5 w-5" /></button>
             <span className="flex items-center gap-2 text-[16px]"><Shield className="h-4 w-4" /> Tunnels multi-protocole</span>
           </div>
           <div className="flex items-center gap-4">
@@ -165,18 +167,11 @@ export default function VpnPage() {
 
         <main className="flex-1 p-4 lg:p-5">
           {tab === "overview" && (
-            <div>
-              <TopologyPanel
-                routers={rows.map((r) => ({ id: r.id, name: r.name, state: r.state, score: r.score, antennas: r.antennas }))}
-                workstations={workstations.length}
-                onRefresh={refetch}
-              />
-              <p className="mt-4 text-center">
-                <button onClick={() => go("help")} className="inline-flex items-center gap-2 text-[14px] hover:underline" style={{ color: TEAL }}>
-                  <BookOpen className="h-4 w-4" /> Consulter le guide complet FLUXION VPN
-                </button>
-              </p>
-            </div>
+            <TopologyPanel
+              routers={rows.map((r) => ({ id: r.id, name: r.name, state: r.state, score: r.score, antennas: r.antennas }))}
+              workstations={workstations.length}
+              onRefresh={refetch}
+            />
           )}
 
           {tab === "server" && <ServerTab />}
@@ -215,6 +210,10 @@ export default function VpnPage() {
           {tab === "affiliation" && <AffiliationTab />}
           {tab === "help" && <HelpTab />}
         </main>
+
+        <a href={SUPPORT_WHATSAPP} target="_blank" rel="noreferrer" title="Écrire à l'assistance sur WhatsApp" aria-label="Écrire à l'assistance sur WhatsApp" className="fixed bottom-5 right-5 z-30 flex h-12 w-12 items-center justify-center rounded-full text-white shadow-lg" style={{ background: TEAL }}>
+          <MessageCircle className="h-6 w-6" />
+        </a>
 
         <footer className="border-t border-slate-200 bg-white px-5 py-3 text-[13px] text-slate-500">
           <b className="text-slate-700">FLUXIONWIFI</b> — Gestion VPN multi-protocole · API : <code className="font-mono text-slate-600">https://fluxionwifi.tech</code>

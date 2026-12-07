@@ -4,13 +4,14 @@ import { useState } from "react";
 import Link from "next/link";
 import {
   ChevronLeft, ChevronRight, ClipboardList, Copy, Crown, Download, FolderOpen, LayoutDashboard, LayoutGrid, Package, Paintbrush,
-  Play, Printer, Receipt, Save, Sparkles, Trash2, Video,
+  Play, Printer, Receipt, Save, Shuffle, Sparkles, Trash2, Truck, Video, Zap,
 } from "lucide-react";
 import { Poster } from "@/components/studio/poster";
+import { SUPPORT_WHATSAPP } from "@/lib/support";
 import { useStored } from "@/components/console/ui";
 import { FILTERS, LIGHTS, STYLES, palettes } from "@/lib/studio-data";
 
-type Section = "atelier" | "galerie" | "creations" | "annonce" | "pack" | "commandes";
+type Section = "atelier" | "galerie" | "creations" | "annonce" | "livraison" | "pack" | "commandes";
 type Tab = "style" | "contenu" | "format";
 interface Creation { id: string; palette: number; style: number; title: string; subtitle: string; details: string; brand: string }
 interface Order { id: string; label: string; price: number; at: string; status: "En attente de paiement" | "Annulée" }
@@ -20,6 +21,7 @@ const SECTIONS: { key: Section; label: string; icon: typeof Video }[] = [
   { key: "galerie", label: "Galerie des styles", icon: LayoutGrid },
   { key: "creations", label: "Mes créations", icon: FolderOpen },
   { key: "annonce", label: "Annonce vidéo", icon: Video },
+  { key: "livraison", label: "Impression livrée", icon: Truck },
   { key: "pack", label: "Pack Studio Pro", icon: Package },
   { key: "commandes", label: "Mes commandes", icon: ClipboardList },
 ];
@@ -48,6 +50,8 @@ export default function StudioPage() {
   const [orders, setOrders] = useStored<Order[]>("fluxion-studio-orders", []);
   const [ad, setAd] = useState({ type: 0, duration: 1, format: 0, tone: "Dynamique", voice: "Féminine", phone: "", notes: "", express: false });
   const [note, setNote] = useState<string | null>(null);
+  const [animate, setAnimate] = useState(false);
+  const [print, setPrint] = useState({ support: "Affiche A3", quantity: 10, city: "" });
 
   const glow = light === "Aucune" ? 0 : light === "Douce" ? 0.2 : 0.45;
   const visible = STYLES.map((s, i) => ({ s, i })).filter(({ s }) => filter === "Tous" || s.family === filter || s.tags.includes(filter));
@@ -154,14 +158,16 @@ export default function StudioPage() {
                 <button aria-label="Style précédent" onClick={() => setStyle((style + STYLES.length - 1) % STYLES.length)} className="rounded-lg p-1.5 hover:bg-white/10"><ChevronLeft className="h-4 w-4" /></button>
                 <span className="flex-1 truncate text-sm font-bold text-amber-300">{STYLES[style].name}</span>
                 <button aria-label="Style suivant" onClick={() => setStyle((style + 1) % STYLES.length)} className="rounded-lg p-1.5 hover:bg-white/10"><ChevronRight className="h-4 w-4" /></button>
+                <button aria-label="Variation" title="Variation" onClick={() => setPalette((palette + 1) % palettes.length)} className="rounded-lg p-1.5 hover:bg-white/10"><Shuffle className="h-4 w-4" /></button>
                 <button aria-label="Surprends-moi" title="Surprends-moi" onClick={() => { setPalette(Math.floor(Math.random() * palettes.length)); setStyle(Math.floor(Math.random() * STYLES.length)); }} className="rounded-lg p-1.5 hover:bg-white/10"><Sparkles className="h-4 w-4" /></button>
               </div>
-              <div className="mx-auto max-w-[260px] overflow-hidden rounded-2xl shadow-2xl lg:max-w-none">
+              <div className={`mx-auto max-w-[260px] overflow-hidden rounded-2xl shadow-2xl lg:max-w-none ${animate ? "animate-pulse" : ""}`}>
                 <Poster id="poster-main" palette={palettes[palette]} styleIndex={style} text={text} glow={glow} />
               </div>
               <div className="mt-3 flex justify-center gap-2">
                 <button onClick={exportSvg} className="inline-flex items-center gap-1.5 rounded-lg bg-pink-500 px-4 py-2 text-xs font-bold"><Download className="h-3.5 w-3.5" /> Exporter</button>
                 <button aria-label="Imprimer" onClick={() => window.print()} className="rounded-lg border border-white/10 p-2"><Printer className="h-4 w-4" /></button>
+                <button aria-label="Animation" title="Animation" aria-pressed={animate} onClick={() => setAnimate(!animate)} className={`rounded-lg border p-2 ${animate ? "border-pink-400 bg-pink-500/20" : "border-white/10"}`}><Zap className="h-4 w-4" /></button>
                 <button aria-label="Enregistrer" onClick={() => { setCreations([{ id: `${creations.length}-${style}-${palette}`, palette, style, ...text }, ...creations]); say("Affiche enregistrée dans « Mes créations »."); }} className="rounded-lg border border-white/10 p-2"><Save className="h-4 w-4" /></button>
               </div>
             </div>
@@ -230,6 +236,19 @@ export default function StudioPage() {
               <p className="text-xs text-slate-400">Livraison sous 3 jours après paiement.</p>
               <button onClick={() => order(`Annonce vidéo « ${AD_TYPES[ad.type][0]} » ${DURATIONS[ad.duration][0]}`, adPrice)} className="mt-3 w-full rounded-xl bg-gradient-to-r from-pink-500 to-orange-400 py-3 text-sm font-bold">Commander et payer</button>
             </div>
+          </div>
+        )}
+
+        {section === "livraison" && (
+          <div className="mx-auto max-w-xl space-y-4">
+            <h2 className="text-xl font-bold">Impression livrée</h2>
+            <p className="text-sm text-slate-400">Votre affiche en cours, imprimée puis envoyée chez vous. Le prix est confirmé avant tout paiement.</p>
+            <select aria-label="Support" value={print.support} onChange={(e) => setPrint({ ...print, support: e.target.value })} className={field}>
+              {["Affiche A3", "Bâche 1×2 m", "Flyer A5", "Carte de visite"].map((f) => <option key={f}>{f}</option>)}
+            </select>
+            <input aria-label="Quantité" type="number" min={1} value={print.quantity} onChange={(e) => setPrint({ ...print, quantity: Number(e.target.value) })} className={field} />
+            <input aria-label="Ville de livraison" value={print.city} onChange={(e) => setPrint({ ...print, city: e.target.value })} placeholder="Ville de livraison" className={field} />
+            <a href={`${SUPPORT_WHATSAPP}?text=${encodeURIComponent(`Devis impression : ${print.quantity} x ${print.support}, livraison à ${print.city || "(à préciser)"}.`)}`} target="_blank" rel="noopener noreferrer" className="block w-full rounded-xl bg-gradient-to-r from-pink-500 to-orange-400 py-3 text-center text-sm font-bold">Demander un devis</a>
           </div>
         )}
 

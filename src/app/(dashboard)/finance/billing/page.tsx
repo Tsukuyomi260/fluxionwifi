@@ -1,7 +1,6 @@
 "use client";
 
-import { BillingTotals, RightsGauges } from "@/components/account/billing-widgets";
-
+import { HistoryPanel, RightsPanel } from "@/components/account/billing-widgets";
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -19,7 +18,6 @@ import {
   Clock,
   AlertTriangle,
   X,
-  Download,
   Smartphone,
   Crown,
   Star,
@@ -30,10 +28,17 @@ import {
   FileText,
   ChevronDown,
   ChevronUp,
+  HelpCircle,
+  LogOut,
+  Gift,
+  Fingerprint,
+  Pencil,
   Ticket,
   Terminal,
 } from "lucide-react";
 import { useCurrency } from "@/hooks/use-currency";
+import { useUser } from "@/hooks/use-user";
+import { logout } from "@/app/(auth)/actions";
 
 type TabId = "overview" | "subscribe" | "active" | "history";
 
@@ -49,18 +54,6 @@ interface ActiveService {
   expiresAt: string;
   daysLeft: number;
   autoRenew: boolean;
-}
-
-interface BillingEvent {
-  id: string;
-  type: "recharge" | "debit" | "refund";
-  label: string;
-  description: string;
-  amount: number;
-  date: string;
-  time: string;
-  status: "completed" | "pending" | "failed";
-  receiptUrl?: string;
 }
 
 const activeServices: ActiveService[] = [
@@ -105,53 +98,13 @@ const activeServices: ActiveService[] = [
   },
 ];
 
-const billingHistory: BillingEvent[] = [
-  { id: "bh-001", type: "recharge", label: "Recharge Mobile Money", description: "Via MTN MoMo", amount: 20000, date: "25 Oct 2026", time: "14:30", status: "completed" },
-  { id: "bh-002", type: "debit", label: "Renouvellement Formule Pro", description: "Abonnement mensuel", amount: 15000, date: "15 Oct 2026", time: "00:01", status: "completed", receiptUrl: "#" },
-  { id: "bh-003", type: "debit", label: "Renouvellement Espace VPN", description: "3 tunnels WireGuard + 1 SSTP", amount: 500, date: "15 Oct 2026", time: "00:01", status: "completed", receiptUrl: "#" },
-  { id: "bh-004", type: "recharge", label: "Recharge Mobile Money", description: "Via Moov Money", amount: 10000, date: "10 Oct 2026", time: "09:15", status: "completed" },
-  { id: "bh-005", type: "debit", label: "Achat Portail Premium", description: "Modèle Business", amount: 1000, date: "5 Oct 2026", time: "16:40", status: "completed", receiptUrl: "#" },
-  { id: "bh-006", type: "recharge", label: "Recharge FlexPay", description: "Carte Visa", amount: 30000, date: "1 Oct 2026", time: "11:00", status: "completed" },
-  { id: "bh-007", type: "debit", label: "Renouvellement Formule Pro", description: "Abonnement mensuel", amount: 15000, date: "15 Sep 2026", time: "00:01", status: "completed", receiptUrl: "#" },
-];
-
-const plans = [
-  {
-    name: "Starter",
-    price: 0,
-    period: "",
-    description: "Pour démarrer",
-    features: ["1 routeur", "100 tickets/mois", "1 portail captif", "Support email"],
-    current: false,
-    highlighted: false,
-  },
-  {
-    name: "Pro",
-    price: 15000,
-    period: "/mois",
-    description: "Pour les opérateurs actifs",
-    features: ["5 routeurs", "Tickets illimités", "Portails personnalisés", "VPN inclus", "Gestion vendeurs", "Support prioritaire"],
-    current: true,
-    highlighted: true,
-  },
-  {
-    name: "Enterprise",
-    price: 0,
-    period: "",
-    priceLabel: "Sur mesure",
-    description: "Grandes organisations",
-    features: ["Routeurs illimités", "API complète", "Console RADIUS", "Multi-sites", "Account manager", "SLA garanti"],
-    current: false,
-    highlighted: false,
-  },
-];
-
 const SHOP: { title: string; dot: string; items: { name: string; sub: string; icon: typeof Shield; bg: string; fg: string; included?: boolean; href?: string }[] }[] = [
   {
     title: "FORMULE DE LA PLATEFORME", dot: "bg-[#10206B]",
     items: [
       { name: "Abonnement", sub: "3 887 / mois", icon: Calendar, bg: "bg-slate-100", fg: "text-slate-700", included: true },
       { name: "Crédit plateforme", sub: "10 % par vente", icon: CreditCard, bg: "bg-violet-50", fg: "text-violet-600" },
+      { name: "Modifier ma formule", sub: "Abonnement ou crédit", icon: Pencil, bg: "bg-blue-50", fg: "text-blue-600", href: "/account" },
     ],
   },
   {
@@ -159,6 +112,8 @@ const SHOP: { title: string; dot: string; items: { name: string; sub: string; ic
     items: [
       { name: "Ventes partenaires", sub: "Comprise", icon: Ticket, bg: "bg-violet-50", fg: "text-violet-600", included: true },
       { name: "Vente par Mobile Money", sub: "Comprise", icon: Smartphone, bg: "bg-emerald-50", fg: "text-emerald-600", included: true },
+      { name: "Bonus fidélité client", sub: "Paliers de récompense", icon: Gift, bg: "bg-pink-50", fg: "text-pink-600", href: "/console/loyalty" },
+      { name: "Identification des clients", sub: "Au portail captif", icon: Fingerprint, bg: "bg-sky-50", fg: "text-sky-600", href: "/console/identification" },
       { name: "Espaces interopérabilité", sub: "dès 5 054 / mois", icon: Network, bg: "bg-emerald-50", fg: "text-emerald-600" },
       { name: "Espaces VPN", sub: "dès 1 944 / mois", icon: Radio, bg: "bg-cyan-50", fg: "text-cyan-600" },
       { name: "Espaces antennes", sub: "1 166 / antenne", icon: Zap, bg: "bg-rose-50", fg: "text-rose-500" },
@@ -185,13 +140,6 @@ const SHOP: { title: string; dot: string; items: { name: string; sub: string; ic
   },
 ];
 
-const addons = [
-  { id: "addon-vpn", name: "Espace VPN", description: "Tunnels WireGuard & SSTP supplémentaires", icon: Shield, iconBg: "bg-violet-50", iconColor: "text-violet-500", price: 500, period: "/mois" },
-  { id: "addon-portal", name: "Portail Premium", description: "Débloquez un modèle de portail captif premium à vie", icon: Globe, iconBg: "bg-blue-50", iconColor: "text-[#2B7FFF]", price: 1000, period: "unique" },
-  { id: "addon-interop", name: "Interopérabilité", description: "Ajoutez des routeurs au réseau multi-sites", icon: Network, iconBg: "bg-amber-50", iconColor: "text-amber-500", price: 1300, period: "/mois" },
-  { id: "addon-antenna", name: "Espace antenne", description: "Antennes LAN pilotables à distance (1 an)", icon: Radio, iconBg: "bg-teal-50", iconColor: "text-teal-500", price: 300, period: "/an" },
-];
-
 export default function BillingPage() {
   const { currency, format } = useCurrency();
   const [activeTab, setActiveTab] = useState<TabId>("overview");
@@ -199,6 +147,7 @@ export default function BillingPage() {
   const [showBreakdown, setShowBreakdown] = useState(false);
   const [shopNote, setShopNote] = useState<string | null>(null);
   const router = useRouter();
+  const { displayName } = useUser();
 
   const billingBalance = 13500;
   const currentPlan = "Pro";
@@ -254,6 +203,10 @@ export default function BillingPage() {
           <span className="text-[15px]">Facturation</span>
           <div className="flex items-center gap-4 text-sm">
             <span className="rounded bg-white/10 px-2 py-0.5 text-xs font-semibold">{billingBalance.toLocaleString("fr-FR")} {currency}</span>
+            <span className="hidden text-xs sm:inline">{displayName}</span>
+            <Link href="/support" aria-label="Aide" title="Aide"><HelpCircle className="h-4 w-4" /></Link>
+            <button type="button" onClick={() => window.location.reload()} aria-label="Actualiser" title="Actualiser"><RefreshCw className="h-4 w-4" /></button>
+            <form action={logout} className="flex"><button type="submit" aria-label="Déconnexion" title="Déconnexion"><LogOut className="h-4 w-4" /></button></form>
             <Link href="/dashboard" aria-label="Quitter la facturation"><X className="h-4 w-4" /></Link>
           </div>
         </header>
@@ -290,7 +243,7 @@ export default function BillingPage() {
               <div>
                 <p className="text-xs text-white/50 uppercase tracking-wider mb-1">Formule</p>
                 <p className="text-xl font-bold">{currentPlan}</p>
-                <p className="text-xs text-white/50 mt-1">{format(15000)}{currency === currency ? "/mois" : ""}</p>
+                <p className="text-xs text-white/50 mt-1">{format(15000)}/mois</p>
               </div>
               <div>
                 <p className="text-xs text-white/50 uppercase tracking-wider mb-1">Prochaine échéance</p>
@@ -335,7 +288,10 @@ export default function BillingPage() {
                 <p className="text-sm font-medium text-amber-800">Renouvellement dans 18 jours</p>
                 <p className="text-xs text-amber-600 mt-0.5">Formule Pro + Espace VPN seront débités le 15 Nov ({format(15500)}). Solde actuel : {format(billingBalance)}.</p>
               </div>
-              <button className="text-xs font-medium text-[#2B7FFF] hover:underline shrink-0">Voir</button>
+              <div className="flex shrink-0 flex-col gap-1.5">
+                <button type="button" onClick={() => setActiveTab("subscribe")} className="rounded-lg bg-[#2B7FFF] px-3 py-1.5 text-xs font-semibold text-white">Renouveler</button>
+                <button type="button" onClick={() => setActiveTab("subscribe")} className="rounded-lg border border-[#2B7FFF] bg-white px-3 py-1.5 text-xs font-semibold text-[#2B7FFF]">Ajouter des espaces</button>
+              </div>
             </div>
           </div>
 
@@ -350,8 +306,8 @@ export default function BillingPage() {
                 <thead>
                   <tr className="border-b border-[#F1F3F7]">
                     <th className="text-left text-xs font-medium text-[#9CA3AF] pb-2.5">Service</th>
-                    <th className="text-left text-xs font-medium text-[#9CA3AF] pb-2.5">Détails</th>
-                    <th className="text-right text-xs font-medium text-[#9CA3AF] pb-2.5">Montant</th>
+                    <th className="text-left text-xs font-medium text-[#9CA3AF] pb-2.5">Ce que ça vous donne</th>
+                    <th className="text-right text-xs font-medium text-[#9CA3AF] pb-2.5">Rythme</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -371,6 +327,7 @@ export default function BillingPage() {
                   ))}
                 </tbody>
               </table>
+              <button type="button" onClick={() => setActiveTab("subscribe")} className="mt-4 inline-flex items-center gap-1.5 rounded-lg border border-[#D1D5DB] px-3 py-1.5 text-xs font-semibold text-[#374151] hover:bg-[#F5F7FA]">Voir les services <ArrowRight className="h-3.5 w-3.5" /></button>
             </div>
 
             {/* How balance works */}
@@ -450,100 +407,9 @@ export default function BillingPage() {
         </div>
       )}
 
-      {/* === TAB: Droits actifs === */}
-      {activeTab === "active" && (
-        <div className="space-y-4">
-          <RightsGauges onAdd={() => setActiveTab("subscribe")} />
-          <div className="flex items-center justify-between">
-            <h2 className="text-base font-semibold text-[#1A1D26]">Services actifs</h2>
-            <span className="text-xs text-[#9CA3AF]">{activeServices.length} service(s)</span>
-          </div>
-          {activeServices.map((service) => (
-            <div key={service.id} className="rounded-2xl border border-[#E8ECF1] bg-white p-5 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
-              <div className="flex items-start justify-between">
-                <div className="flex items-start gap-3.5">
-                  <div className={`rounded-xl p-2.5 ${service.iconBg}`}>
-                    <service.icon className={`h-5 w-5 ${service.iconColor}`} />
-                  </div>
-                  <div>
-                    <h3 className="text-sm font-semibold text-[#1A1D26]">{service.name}</h3>
-                    <p className="text-xs text-[#6B7280] mt-0.5">{service.description}</p>
-                  </div>
-                </div>
-                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-medium text-emerald-600">
-                  <CheckCircle className="h-3 w-3" /> Actif
-                </span>
-              </div>
-              <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-4">
-                <div className="rounded-xl bg-[#F5F7FA] p-3">
-                  <p className="text-[10px] text-[#9CA3AF] uppercase tracking-wider">Prix</p>
-                  <p className="text-sm font-semibold text-[#1A1D26] mt-0.5">{format(service.price)} <span className="text-xs font-normal text-[#9CA3AF]">{service.period}</span></p>
-                </div>
-                <div className="rounded-xl bg-[#F5F7FA] p-3">
-                  <p className="text-[10px] text-[#9CA3AF] uppercase tracking-wider">Expiration</p>
-                  <p className="text-sm font-semibold text-[#1A1D26] mt-0.5">{service.expiresAt}</p>
-                </div>
-                <div className="rounded-xl bg-[#F5F7FA] p-3">
-                  <p className="text-[10px] text-[#9CA3AF] uppercase tracking-wider">Jours restants</p>
-                  <p className={`text-sm font-semibold mt-0.5 ${service.daysLeft > 7 ? "text-emerald-600" : service.daysLeft > 0 ? "text-amber-600" : "text-[#1A1D26]"}`}>
-                    {service.daysLeft === -1 ? "∞" : `${service.daysLeft}j`}
-                  </p>
-                </div>
-                <div className="rounded-xl bg-[#F5F7FA] p-3">
-                  <p className="text-[10px] text-[#9CA3AF] uppercase tracking-wider">Renouvellement</p>
-                  <p className="text-sm font-semibold text-[#1A1D26] mt-0.5">{service.autoRenew ? "Automatique" : "—"}</p>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
+      {activeTab === "active" && <RightsPanel format={format} onAdd={() => setActiveTab("subscribe")} />}
 
-      {/* === TAB: Historique === */}
-      {activeTab === "history" && (
-        <div className="space-y-4">
-          <BillingTotals format={format} />
-          <div className="flex items-center justify-between">
-            <h2 className="text-base font-semibold text-[#1A1D26]">Historique de facturation</h2>
-            <button className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-[#E8ECF1] text-xs font-medium text-[#6B7280] hover:bg-[#F5F7FA] transition-colors">
-              <Download className="h-3.5 w-3.5" /> Exporter
-            </button>
-          </div>
-
-          <div className="rounded-2xl border border-[#E8ECF1] bg-white shadow-[0_1px_3px_rgba(0,0,0,0.04)] divide-y divide-[#F1F3F7]">
-            {billingHistory.map((event) => (
-              <div key={event.id} className="flex items-center justify-between px-5 py-4 hover:bg-[#F9FAFB] transition-colors">
-                <div className="flex items-center gap-3.5 min-w-0">
-                  <div className={`rounded-xl p-2.5 shrink-0 ${event.type === "recharge" ? "bg-emerald-50" : event.type === "refund" ? "bg-red-50" : "bg-orange-50"}`}>
-                    {event.type === "recharge" ? (
-                      <Plus className={`h-4 w-4 text-emerald-500`} />
-                    ) : (
-                      <CreditCard className={`h-4 w-4 ${event.type === "refund" ? "text-red-400" : "text-orange-500"}`} />
-                    )}
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium text-[#1A1D26] truncate">{event.label}</p>
-                    <p className="text-xs text-[#9CA3AF] mt-0.5">{event.description}</p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-4 shrink-0 ml-4">
-                  <div className="text-right">
-                    <p className={`text-sm font-semibold ${event.type === "recharge" ? "text-emerald-600" : "text-[#1A1D26]"}`}>
-                      {event.type === "recharge" ? "+" : "-"}{format(event.amount)}
-                    </p>
-                    <p className="text-[11px] text-[#9CA3AF] mt-0.5">{event.date}</p>
-                  </div>
-                  {event.receiptUrl && (
-                    <button className="p-1.5 rounded-lg hover:bg-[#F5F7FA] text-[#9CA3AF] hover:text-[#6B7280] transition-colors">
-                      <FileText className="h-4 w-4" />
-                    </button>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
+      {activeTab === "history" && <HistoryPanel format={format} />}
 
       {/* Recharge Modal */}
       {showRechargeModal && (

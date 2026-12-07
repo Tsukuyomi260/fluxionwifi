@@ -289,7 +289,8 @@ export default function DashboardPage() {
         ))}
         {/* Compte et déconnexion (remplacent la barre blanche sur ordinateur) */}
         <div className="ml-auto flex shrink-0 items-center gap-2">
-          <Link href="/account" className="rounded-xl px-3 py-2.5 text-xs font-semibold text-slate-200 hover:bg-white/10">Mon compte</Link>
+          <Link href="/integration" className="whitespace-nowrap rounded-xl bg-white/10 px-3 py-2.5 text-xs font-semibold text-slate-200 hover:bg-white/15">Mode : <span className="text-[#5BA0FF]">Serveur RADIUS</span></Link>
+          <span className="whitespace-nowrap rounded-xl border border-amber-400/40 px-3 py-2 text-xs font-semibold text-amber-300">Version : 0.1.0</span>
           <form action={logout}>
             <button type="submit" className="rounded-xl bg-red-500 px-3 py-2.5 text-xs font-semibold text-white hover:bg-red-600">Déconnexion</button>
           </form>

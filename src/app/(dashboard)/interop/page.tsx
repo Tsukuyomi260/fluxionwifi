@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import { BarChart3 as BarChart3Mark, ChevronRight as ChevronRightMark, CreditCard as CreditCardMark, Globe as GlobeMark, Link2 as Link2Mark, Lock as LockMark, Printer as PrinterMark, Radio as RadioMark, Rocket as RocketMark, Settings as SettingsMark, ShieldCheck as ShieldCheckMark, Ticket as TicketMark, Unlock as UnlockMark, User as UserMark, Zap as ZapMark } from "lucide-react";
 import { AdvancedIdentifiers } from "@/components/interop/advanced-identifiers";
 
@@ -179,7 +181,7 @@ export default function InteropPage() {
             <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#9CA3AF] pointer-events-none" />
           </div>
 
-          <button className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg border border-orange-300 text-sm font-medium text-orange-600 hover:bg-orange-50 transition-colors">
+          <button type="button" onClick={() => alert("La réinitialisation du réseau sera disponible avec le serveur RADIUS.")} className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg border border-orange-300 text-sm font-medium text-orange-600 hover:bg-orange-50 transition-colors">
             <AlertTriangle className="h-4 w-4" />
             Réinitialisation
           </button>
@@ -189,10 +191,10 @@ export default function InteropPage() {
           >
             <RefreshCw className="h-4 w-4 text-[#6B7280]" />
           </button>
-          <button className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg bg-emerald-500 text-sm font-medium text-white hover:bg-emerald-600 transition-colors">
+          <Link href="/finance/billing" className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg bg-emerald-500 text-sm font-medium text-white hover:bg-emerald-600 transition-colors">
             <Unlock className="h-4 w-4" />
             Débloquer
-          </button>
+          </Link>
           <button
             onClick={() => setShowAddModal(true)}
             className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg bg-violet-600 text-sm font-medium text-white hover:bg-violet-700 transition-colors"

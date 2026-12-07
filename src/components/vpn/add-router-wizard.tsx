@@ -16,6 +16,7 @@ import {
   Server,
   Shield,
   Zap,
+  RotateCcw,
 } from "lucide-react";
 import type { VpnProtocol } from "@/lib/supabase/types";
 
@@ -162,7 +163,10 @@ export function AddRouterWizard({
       <div className="mx-auto max-w-2xl overflow-hidden rounded-[3px] border-t-[3px] border-t-[#17A2B8] bg-white shadow-[0_1px_3px_rgba(0,0,0,0.15)]">
         <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3 text-sm font-semibold text-slate-800">
           <span className="flex items-center gap-2"><Router className="h-4 w-4 text-[#17A2B8]" /> Nouveau routeur</span>
-          <span className="text-xs font-normal text-slate-500">À propos : aide rapide</span>
+          <span className="flex items-center gap-2 text-xs font-normal text-slate-500">
+            <button type="button" title="Recommencer" aria-label="Recommencer" onClick={() => { setStep(0); setSaved(false); setError(null); setName(""); setNote(""); setUser(""); setPass(""); }}><RotateCcw className="h-3.5 w-3.5" /></button>
+            4 étapes rapides
+          </span>
         </div>
 
         {/* Schéma Routeur - protocole - Serveur */}

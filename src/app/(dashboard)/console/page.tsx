@@ -1,349 +1,125 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useCurrency } from "@/hooks/use-currency";
-import { useTickets } from "@/hooks/use-tickets";
-import { useRouters } from "@/hooks/use-routers";
-import { useSessions } from "@/hooks/use-sessions";
-import {
-  Ticket,
-  Wifi,
-  Layers,
-  Router,
-  AlertTriangle,
-  RefreshCw,
-  Clock,
-  Loader2,
-  ChevronDown,
-  BarChart3,
-  Globe,
-  LayoutDashboard,
-  Tag,
-  PlusCircle,
-  Users,
-  Radio,
-  Activity,
-  Package,
-  Network,
-  Star,
-  Shield,
-  HelpCircle,
-  Menu,
-  X,
-} from "lucide-react";
+import { ArrowRightCircle, ChartArea, ClipboardList, Layers, PieChart, RefreshCw, Route, Server, Wifi } from "lucide-react";
+import { useConsoleStore } from "@/components/console/console-store";
+import { Btn, Card, PageTitle, tableClass, td, th } from "@/components/console/lte";
+import { DEMO_CONSOLE_ROUTERS, DEMO_SESSIONS } from "@/lib/console-demo";
+
+const LOG = [
+  ["11:18", "PQDK", "10.0.0.3", "déconnecté — Lost-Service"],
+  ["11:15", "GVXB", "10.0.0.40", "connecté (session active)"],
+  ["11:15", "GVXB", "—", "authentification acceptée"],
+  ["11:03", "QGWM", "10.0.0.53", "déconnecté — Lost-Service"],
+  ["10:48", "LHQD", "10.0.0.5", "authentification acceptée"],
+];
+
+function SmallBox({ value, label, link, href, color, icon: Icon }: { value: number; label: string; link: string; href: string; color: string; icon: typeof Wifi }) {
+  return (
+    <div className="relative overflow-hidden rounded shadow" style={{ background: color }}>
+      <div className={`p-3 ${color === "#ffc107" ? "text-[#1f2d3d]" : "text-white"}`}>
+        <p className="text-[34px] font-bold leading-none">{value}</p>
+        <p className="mt-1 text-[15px]">{label}</p>
+      </div>
+      <Icon className="absolute right-3 top-3 h-14 w-14 text-black/15" />
+      <Link href={href} className="relative flex items-center justify-end gap-1.5 bg-black/10 px-3 py-1 text-[13px] text-white hover:bg-black/20">
+        {link} <ArrowRightCircle className="h-3.5 w-3.5" />
+      </Link>
+    </div>
+  );
+}
 
 export default function ConsoleDashboard() {
-  const { currency } = useCurrency();
-  const { tickets, profiles, loading: tl } = useTickets();
-  const { routers, loading: rl, online } = useRouters();
-  const { activeSessions, loading: sl } = useSessions();
+  const { profiles, tickets, scope } = useConsoleStore();
+  const [points, setPoints] = useState([5, 0, 2, 0, 3.2, 0, 0.1, 2.7]);
 
-  const anyLoading = tl || rl || sl;
-  const availableTickets = tickets.filter((t) => t.status === "available").length;
-  const offlineRouters = routers.filter((r) => r.status === "offline");
+  // Courbe d'exemple actualisée toutes les 15 s, comme le trafic RADIUS.
+  useEffect(() => {
+    const id = setInterval(() => setPoints((p) => [...p.slice(1), Math.round(Math.random() * 50) / 10]), 15_000);
+    return () => clearInterval(id);
+  }, []);
 
-  const stockByProfile = profiles.map((p) => {
-    const profileTickets = tickets.filter((t) => t.profile_id === p.id);
-    const stock = profileTickets.filter((t) => t.status === "available").length;
-    const actifs = profileTickets.filter((t) => t.status === "active").length;
-    const epuises = profileTickets.filter(
-      (t) => t.status === "used" || t.status === "expired"
-    ).length;
-    return { name: p.name, stock, actifs, epuises };
-  });
+  const routers = DEMO_CONSOLE_ROUTERS.filter((r) => !scope || r.name === scope);
+  const max = Math.max(5, ...points);
+  const xy = points.map((v, i) => [40 + (i * 760) / (points.length - 1), 200 - (v / max) * 180] as const);
+  const line = xy.map(([x, y], i) => (i ? `C ${xy[i - 1][0] + 50} ${xy[i - 1][1]}, ${x - 50} ${y}, ${x} ${y}` : `M ${x} ${y}`)).join(" ");
+  const refresh = <Btn size="xs" aria-label="Actualiser" onClick={() => setPoints((p) => [...p])}><RefreshCw className="h-3.5 w-3.5" /></Btn>;
 
   return (
-    <div className="flex-1 min-w-0 pb-6">
-        {/* Stat cards */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mx-5 mt-4">
-          <div className="rounded-xl bg-emerald-500 p-5 text-white relative overflow-hidden">
-            <Ticket className="absolute -right-2 -bottom-2 h-16 w-16 text-white/10" />
-            <p className="text-3xl font-bold">
-              {tl ? (
-                <span className="inline-block h-8 w-16 rounded bg-white/20 animate-pulse" />
-              ) : (
-                availableTickets
-              )}
-            </p>
-            <p className="text-sm mt-1 text-emerald-100">Tickets en stock</p>
-          </div>
-          <div className="rounded-xl bg-orange-500 p-5 text-white relative overflow-hidden">
-            <Wifi className="absolute -right-2 -bottom-2 h-16 w-16 text-white/10" />
-            <p className="text-3xl font-bold">
-              {sl ? (
-                <span className="inline-block h-8 w-12 rounded bg-white/20 animate-pulse" />
-              ) : (
-                activeSessions.length
-              )}
-            </p>
-            <p className="text-sm mt-1 text-orange-100">Sessions actives</p>
-          </div>
-          <div className="rounded-xl bg-violet-500 p-5 text-white relative overflow-hidden">
-            <Layers className="absolute -right-2 -bottom-2 h-16 w-16 text-white/10" />
-            <p className="text-3xl font-bold">
-              {tl ? (
-                <span className="inline-block h-8 w-10 rounded bg-white/20 animate-pulse" />
-              ) : (
-                profiles.length
-              )}
-            </p>
-            <p className="text-sm mt-1 text-violet-100">Profils</p>
-          </div>
-          <div className="rounded-xl bg-amber-500 p-5 text-white relative overflow-hidden">
-            <Router className="absolute -right-2 -bottom-2 h-16 w-16 text-white/10" />
-            <p className="text-3xl font-bold">
-              {rl ? (
-                <span className="inline-block h-8 w-10 rounded bg-white/20 animate-pulse" />
-              ) : (
-                online
-              )}
-            </p>
-            <p className="text-sm mt-1 text-amber-100">Routeurs en ligne</p>
-          </div>
-        </div>
+    <div>
+      <PageTitle>Tableau de bord</PageTitle>
 
-        {/* Main content — two columns */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mx-5 mt-4 pb-6">
-          {/* Left column (2/3) */}
-          <div className="lg:col-span-2 space-y-4">
-            {/* Traffic chart placeholder */}
-            <div className="rounded-xl border border-[#E5E7EB] bg-white p-5">
-              <div className="flex items-center justify-between mb-4">
-                <div className="flex items-center gap-2">
-                  <BarChart3 className="h-5 w-5 text-[#6B7280]" />
-                  <h3 className="text-sm font-semibold text-[#1A1D26]">
-                    Trafic clients (agrégé via RADIUS)
-                  </h3>
-                </div>
-                <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-700">
-                  0 Mbps
-                </span>
-              </div>
-              <div className="h-48 flex items-center justify-center rounded-lg bg-[#F9FAFB] border border-dashed border-[#E5E7EB]">
-                <p className="text-sm text-[#9CA3AF]">
-                  Graphique de trafic en temps réel
-                </p>
-              </div>
-              <p className="text-[11px] text-[#9CA3AF] mt-2">
-                Débit déduit des compteurs d&apos;accounting RADIUS
-                (granularité = interim-update).
-              </p>
-            </div>
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <SmallBox value={tickets.filter((t) => t.state === "neuf").length} label="Tickets en stock" link="Voir le stock" href="/console/stock" color="#17a2b8" icon={Layers} />
+        <SmallBox value={DEMO_SESSIONS.length} label="Sessions actives" link="Gérer les connectés" href="/console/online" color="#28a745" icon={Wifi} />
+        <SmallBox value={profiles.length} label="Profils" link="Voir les profils" href="/console/profiles" color="#ffc107" icon={Layers} />
+        <SmallBox value={routers.filter((r) => r.online).length} label="Routeurs en ligne" link="Voir les routeurs" href="/console/routers" color="#6f42c1" icon={Route} />
+      </div>
 
-            {/* Journal de connexion */}
-            <div className="rounded-xl border border-[#E5E7EB] bg-white overflow-hidden">
-              <div className="flex items-center justify-between px-5 py-3 border-b border-[#E5E7EB]">
-                <div className="flex items-center gap-2">
-                  <Clock className="h-4 w-4 text-[#6B7280]" />
-                  <h3 className="text-sm font-semibold text-[#1A1D26]">
-                    Journal de connexion (RADIUS)
-                  </h3>
-                </div>
-                <button className="p-1.5 rounded-lg hover:bg-[#F3F4F6] text-[#9CA3AF]">
-                  <RefreshCw className="h-4 w-4" />
-                </button>
-              </div>
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="border-b border-[#F1F3F7] bg-[#FAFBFC]">
-                      <th className="text-left px-4 py-2.5 text-xs font-semibold text-[#6B7280]">
-                        Heure
-                      </th>
-                      <th className="text-left px-4 py-2.5 text-xs font-semibold text-[#6B7280]">
-                        Utilisateur
-                      </th>
-                      <th className="text-left px-4 py-2.5 text-xs font-semibold text-[#6B7280]">
-                        IP / MAC
-                      </th>
-                      <th className="text-left px-4 py-2.5 text-xs font-semibold text-[#6B7280]">
-                        Événement
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#F1F3F7]">
-                    {sl ? (
-                      <tr>
-                        <td colSpan={4} className="px-4 py-6 text-center">
-                          <Loader2 className="h-5 w-5 animate-spin text-[#2B7FFF] mx-auto" />
-                        </td>
-                      </tr>
-                    ) : activeSessions.length === 0 ? (
-                      <tr>
-                        <td
-                          colSpan={4}
-                          className="px-4 py-6 text-center text-sm text-[#9CA3AF]"
-                        >
-                          Aucune session récente.
-                        </td>
-                      </tr>
-                    ) : (
-                      activeSessions.slice(0, 10).map((s) => (
-                        <tr
-                          key={s.id}
-                          className="hover:bg-[#FAFBFC] transition-colors"
-                        >
-                          <td className="px-4 py-2.5 text-xs text-[#6B7280] whitespace-nowrap">
-                            {new Date(s.started_at).toLocaleString("fr-FR", {
-                              day: "2-digit",
-                              month: "2-digit",
-                              year: "2-digit",
-                              hour: "2-digit",
-                              minute: "2-digit",
-                            })}
-                          </td>
-                          <td className="px-4 py-2.5 text-xs font-bold text-[#1A1D26]">
-                            {s.device_name || s.device_mac || "—"}
-                          </td>
-                          <td className="px-4 py-2.5 text-xs text-[#6B7280] font-mono">
-                            {s.ip_address || "—"}
-                          </td>
-                          <td className="px-4 py-2.5 text-xs text-[#6B7280]">
-                            {s.ended_at
-                              ? "déconnecté"
-                              : "connecté (session active)"}
-                          </td>
-                        </tr>
-                      ))
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
+      <div className="mt-4 grid items-start gap-4 lg:grid-cols-[2fr_1fr]">
+        <Card title={<><ChartArea className="h-4 w-4" /> Trafic clients (agrégé via RADIUS)</>} tools={<span className="rounded bg-[#28a745] px-1.5 py-0.5 text-[11px] font-bold text-white">{points[points.length - 1].toFixed(2)} Mbps</span>}>
+          <svg viewBox="0 0 820 220" className="h-auto w-full" role="img" aria-label="Débit en Mbps">
+            {[0, 1, 2, 3, 4, 5].map((g) => (
+              <g key={g}>
+                <line x1="40" x2="800" y1={200 - g * 36} y2={200 - g * 36} stroke="#e9ecef" />
+                <text x="30" y={204 - g * 36} textAnchor="end" fontSize="11" fill="#6c757d">{((g * max) / 5).toFixed(1)}</text>
+              </g>
+            ))}
+            <path d={`${line} L 800 200 L 40 200 Z`} fill="#11875b" opacity="0.15" />
+            <path d={line} fill="none" stroke="#11875b" strokeWidth="3" />
+            {xy.map(([x, y], i) => <circle key={i} cx={x} cy={y} r="3" fill="#11875b" />)}
+          </svg>
+          <p className="mt-2 text-xs text-[#6c757d]">Débit déduit des compteurs d&apos;accounting RADIUS (granularité = interim-update). Ce n&apos;est pas le débit par interface du routeur.</p>
+        </Card>
 
-          {/* Right column (1/3) */}
-          <div className="space-y-4">
-            {/* Routeurs panel */}
-            <div className="rounded-xl border border-[#E5E7EB] bg-white overflow-hidden">
-              <div className="flex items-center justify-between px-4 py-3 border-b border-[#E5E7EB]">
-                <div className="flex items-center gap-2">
-                  <Router className="h-4 w-4 text-[#6B7280]" />
-                  <h3 className="text-sm font-semibold text-[#1A1D26]">
-                    Routeurs
-                  </h3>
+        <Card title={<><Server className="h-4 w-4" /> Routeurs</>} tools={refresh} bodyClass="max-h-[290px] overflow-y-auto">
+          <ul>
+            {routers.map((r) => (
+              <li key={r.id} className="flex items-start justify-between gap-2 border-b border-[#dee2e6] px-3 py-2">
+                <div className="min-w-0">
+                  <p className="text-[13px]">
+                    <span className={`mr-1.5 inline-block h-2 w-2 rounded-full ${r.online ? "bg-[#28a745]" : "bg-[#dc3545]"}`} />
+                    <b>{r.name}</b> <span className="text-[11px] text-[#6c757d]">ROS {r.ros}</span>
+                  </p>
+                  <p className="text-[11px] text-[#6c757d]">
+                    {r.vpn ? <><span className="mr-1 inline-block h-1.5 w-1.5 rounded-full bg-[#28a745]" />FLUXION VPN <span className="ml-2 mr-1 inline-block h-1.5 w-1.5 rounded-full bg-[#28a745]" />Coordinateur</> : <span className="text-[#7c3aed]">Pas d&apos;accès à distance connu</span>}
+                  </p>
                 </div>
-                <button className="p-1 rounded hover:bg-[#F3F4F6] text-[#9CA3AF]">
-                  <RefreshCw className="h-3.5 w-3.5" />
-                </button>
-              </div>
-              <div className="divide-y divide-[#F1F3F7]">
-                {rl ? (
-                  <div className="p-4">
-                    <Loader2 className="h-5 w-5 animate-spin text-[#2B7FFF] mx-auto" />
-                  </div>
-                ) : routers.length === 0 ? (
-                  <div className="p-6 text-center text-sm text-[#9CA3AF]">
-                    Aucun routeur.
-                  </div>
-                ) : (
-                  routers.map((r) => (
-                    <div
-                      key={r.id}
-                      className="flex items-start gap-2.5 px-4 py-3 hover:bg-[#FAFBFC] transition-colors"
-                    >
-                      <div
-                        className={`mt-1.5 h-2.5 w-2.5 rounded-full shrink-0 ${
-                          r.status === "online"
-                            ? "bg-emerald-500"
-                            : r.status === "warning"
-                            ? "bg-amber-500"
-                            : "bg-red-500"
-                        }`}
-                      />
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm font-bold text-[#1A1D26] truncate">
-                          {r.name}
-                        </p>
-                        <p className="text-[11px] text-[#9CA3AF]">
-                          {r.model ? `ROS ${r.model}` : "—"}
-                        </p>
-                      </div>
-                      <div className="text-right shrink-0">
-                        <p className="text-[11px] text-[#9CA3AF]">
-                          {r.status === "online" ? "il y a" : ""}
-                        </p>
-                        <p className="text-[11px] text-[#9CA3AF]">
-                          {r.status === "online" ? "1s" : "hors ligne"}
-                        </p>
-                      </div>
-                    </div>
-                  ))
-                )}
-              </div>
-            </div>
+                <span className="shrink-0 text-[11px] text-[#6c757d]">{r.seen}</span>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      </div>
 
-            {/* Stock par profil */}
-            <div className="rounded-xl border border-[#E5E7EB] bg-white overflow-hidden">
-              <div className="px-4 py-3 border-b border-[#E5E7EB]">
-                <div className="flex items-center gap-2">
-                  <Layers className="h-4 w-4 text-[#6B7280]" />
-                  <h3 className="text-sm font-semibold text-[#1A1D26]">
-                    Stock par profil
-                  </h3>
-                </div>
-              </div>
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="border-b border-[#F1F3F7] bg-[#FAFBFC]">
-                      <th className="text-left px-4 py-2 text-xs font-semibold text-[#6B7280]">
-                        Profil
-                      </th>
-                      <th className="text-right px-4 py-2 text-xs font-semibold text-[#6B7280]">
-                        Stock
-                      </th>
-                      <th className="text-right px-4 py-2 text-xs font-semibold text-emerald-500">
-                        Actifs
-                      </th>
-                      <th className="text-right px-4 py-2 text-xs font-semibold text-red-500">
-                        Épuisés
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#F1F3F7]">
-                    {tl ? (
-                      <tr>
-                        <td colSpan={4} className="px-4 py-4 text-center">
-                          <Loader2 className="h-4 w-4 animate-spin text-[#2B7FFF] mx-auto" />
-                        </td>
-                      </tr>
-                    ) : stockByProfile.length === 0 ? (
-                      <tr>
-                        <td
-                          colSpan={4}
-                          className="px-4 py-4 text-center text-xs text-[#9CA3AF]"
-                        >
-                          Aucun profil.
-                        </td>
-                      </tr>
-                    ) : (
-                      stockByProfile.map((sp) => (
-                        <tr
-                          key={sp.name}
-                          className="hover:bg-[#FAFBFC] transition-colors"
-                        >
-                          <td className="px-4 py-2.5 text-xs font-medium text-[#1A1D26]">
-                            {sp.name}
-                          </td>
-                          <td className="px-4 py-2.5 text-xs text-right text-[#1A1D26] font-semibold">
-                            {sp.stock}
-                          </td>
-                          <td className="px-4 py-2.5 text-xs text-right text-emerald-600 font-medium">
-                            {sp.actifs}
-                          </td>
-                          <td className="px-4 py-2.5 text-xs text-right text-red-500 font-medium">
-                            {sp.epuises}
-                          </td>
-                        </tr>
-                      ))
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-        </div>
+      <div className="mt-4 grid items-start gap-4 lg:grid-cols-[2fr_1fr]">
+        <Card title={<><ClipboardList className="h-4 w-4" /> Journal de connexion (RADIUS)</>} tools={refresh} bodyClass="max-h-[300px] overflow-auto">
+          <table className={tableClass}>
+            <thead><tr>{["Heure", "Utilisateur", "IP / MAC", "Événement"].map((h) => <th key={h} className={th}>{h}</th>)}</tr></thead>
+            <tbody>{LOG.map((l, i) => <tr key={i}><td className={td}>{l[0]}</td><td className={`${td} font-mono font-bold`}>{l[1]}</td><td className={`${td} font-mono text-xs`}>{l[2]}</td><td className={td}>{l[3]}</td></tr>)}</tbody>
+          </table>
+        </Card>
+
+        <Card title={<><PieChart className="h-4 w-4" /> Stock par profil</>} bodyClass="max-h-[300px] overflow-auto">
+          <table className={tableClass}>
+            <thead><tr><th className={th}>Profil</th><th className={`${th} text-right`}>Stock</th><th className={`${th} text-right`}>Actifs</th><th className={`${th} text-right`}>Épuisés</th></tr></thead>
+            <tbody>
+              {profiles.map((p) => {
+                const ts = tickets.filter((t) => t.profileId === p.id);
+                return (
+                  <tr key={p.id}>
+                    <td className={`${td} font-bold`}>{p.name}</td>
+                    <td className={`${td} text-right`}>{ts.filter((t) => t.state === "neuf").length}</td>
+                    <td className={`${td} text-right text-[#28a745]`}>{ts.filter((t) => t.state === "actif").length}</td>
+                    <td className={`${td} text-right text-[#dc3545]`}>{ts.filter((t) => t.state === "epuise").length}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </Card>
+      </div>
     </div>
   );
 }

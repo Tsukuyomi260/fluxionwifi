@@ -1,27 +1,46 @@
 "use client";
 
-import { Plus, Trash2 } from "lucide-react";
-import { Card, Check, Title, btn, field, useStored } from "@/components/console/ui";
+import { useState } from "react";
+import { Check, Gift, Info, Plus, Save, Trash2 } from "lucide-react";
+import { Btn, Card, PageTitle, Switch, hint, inputSm } from "@/components/console/lte";
+import { useStored } from "@/components/console/ui";
+import { useCurrency } from "@/hooks/use-currency";
+
+interface Tier { spend: number; max: number }
 
 export default function ConsoleLoyaltyPage() {
+  const { currency } = useCurrency();
   const [on, setOn] = useStored("fluxion-loyalty-on", false);
-  const [tiers, setTiers] = useStored("fluxion-loyalty-tiers", [{ spend: 10000, reward: "1GB-24H" }]);
-  const edit = (i: number, patch: Partial<{ spend: number; reward: string }>) => setTiers(tiers.map((t, j) => (j === i ? { ...t, ...patch } : t)));
+  const [stored, store] = useStored<Tier[]>("fluxion-loyalty-tiers-v2", [{ spend: 35000, max: 3000 }, { spend: 45000, max: 3500 }]);
+  const [edited, setEdited] = useState<Tier[] | null>(null);
+  const [saved, setSaved] = useState(false);
+  const tiers = edited ?? stored;
+  const edit = (i: number, patch: Partial<Tier>) => setEdited(tiers.map((t, j) => (j === i ? { ...t, ...patch } : t)));
+
+  function save() {
+    store(tiers);
+    setSaved(true);
+    setTimeout(() => setSaved(false), 1500);
+  }
+
   return (
-    <div className="space-y-5">
-      <Title>Fidélité</Title>
-      <Card title="Bonus fidélité client">
-        <Check checked={on} onChange={setOn}>Activer le bonus fidélité et sa section sur le portail</Check>
-        <div className="mt-4 space-y-2">
+    <div>
+      <PageTitle>Programme de fidélité</PageTitle>
+      <Card outline="#007bff" title={<><Gift className="h-4 w-4" /> Programme de fidélité</>}>
+        <Switch checked={on} onChange={setOn} label={<span className="text-xs">Activer le Bonus fidélité client</span>} />
+        <p className={`${hint} mb-2`}>Chaque palier : le <b>montant cumulé</b> d&apos;achats (en {currency}) à atteindre, et la <b>valeur maximale</b> du ticket offert.</p>
+        <div className="space-y-1.5">
           {tiers.map((t, i) => (
-            <div key={i} className="grid grid-cols-[1fr_1.5fr_auto] items-center gap-2">
-              <input type="number" min={0} aria-label="Montant cumulé" value={t.spend} onChange={(e) => edit(i, { spend: Number(e.target.value) })} className={field} />
-              <input aria-label="Ticket offert" value={t.reward} onChange={(e) => edit(i, { reward: e.target.value })} placeholder="Ticket offert" className={field} />
-              <button aria-label="Supprimer le palier" onClick={() => setTiers(tiers.filter((_, j) => j !== i))} className="rounded-lg border border-[#E5E7EB] p-2.5 text-red-500"><Trash2 className="h-4 w-4" /></button>
+            <div key={i} className="grid grid-cols-[1fr_1fr_auto] gap-2">
+              <input type="number" min={0} aria-label="Montant cumulé" className={inputSm} value={t.spend} onChange={(e) => edit(i, { spend: Number(e.target.value) })} />
+              <input type="number" min={0} aria-label="Valeur maximale" className={inputSm} value={t.max} onChange={(e) => edit(i, { max: Number(e.target.value) })} />
+              <Btn variant="o-danger" title="Retirer" aria-label="Retirer le palier" onClick={() => setEdited(tiers.filter((_, j) => j !== i))}><Trash2 className="h-3.5 w-3.5" /></Btn>
             </div>
           ))}
         </div>
-        <button onClick={() => setTiers([...tiers, { spend: 25000, reward: "" }])} className={`${btn} mt-3 border border-[#D1D5DB] text-[#374151]`}><Plus className="h-4 w-4" /> Ajouter un palier</button>
+        <Btn variant="o-primary" className="mt-2" onClick={() => setEdited([...tiers, { spend: 0, max: 0 }])}><Plus className="h-3.5 w-3.5" /> Ajouter un palier</Btn>
+        <div className="mt-3"><Btn variant="primary" onClick={save}>{saved ? <Check className="h-3.5 w-3.5" /> : <Save className="h-3.5 w-3.5" />} Enregistrer</Btn></div>
+        <p className={`${hint} mt-3 flex gap-1.5`}><Info className="h-3.5 w-3.5 shrink-0" /> <span>La section fidélité s&apos;affiche sur le portail si elle est aussi active dans <b>Intégration</b> (tableau de bord). Le portail du routeur doit être <b>republié</b> pour en tenir compte : la console vous le rappelle.</span></p>
       </Card>
     </div>
   );

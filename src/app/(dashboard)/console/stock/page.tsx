@@ -1,149 +1,108 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Layers, Package, Printer, Search, Trash2 } from "lucide-react";
+import { Boxes, Layers, Printer, Search, Trash2 } from "lucide-react";
 import { useConsoleStore, type TicketState } from "@/components/console/console-store";
+import { FitWidth } from "@/components/console/fit";
+import { Btn, Card, PageTitle, inputSm, tableClass, td, th } from "@/components/console/lte";
+import { useStored } from "@/components/console/ui";
 import { useCurrency } from "@/hooks/use-currency";
+import { DEFAULT_VOUCHER, VOUCHER_KEY, printVouchers, voucherHtml } from "@/lib/voucher";
 
-const field = "h-8 w-full rounded-md border border-[#D1D5DB] bg-white px-3 text-xs text-[#1A1D26] focus:border-[#2B7FFF] focus:outline-none focus:ring-2 focus:ring-[#2B7FFF]/20 w-auto min-w-[130px]";
-const stateLabel: Record<TicketState, { t: string; c: string }> = {
-  neuf: { t: "neuf", c: "bg-[#F3F4F6] text-[#4B5563]" },
-  actif: { t: "actif", c: "bg-emerald-50 text-emerald-700" },
-  epuise: { t: "épuisé", c: "bg-red-50 text-red-600" },
+const STATE: Record<TicketState, { t: string; c: string }> = {
+  neuf: { t: "neuf", c: "bg-[#e9ecef] text-[#212529]" },
+  actif: { t: "actif", c: "bg-[#28a745] text-white" },
+  epuise: { t: "épuisé", c: "bg-[#dc3545] text-white" },
 };
 
 export default function StockPage() {
   const { profiles, lots, tickets, clearLot, clearProfile, deleteTickets, markPrinted } = useConsoleStore();
   const { currency } = useCurrency();
-  const [profileId, setProfileId] = useState("");
+  const [voucher] = useStored(VOUCHER_KEY, DEFAULT_VOUCHER);
+  const [profileId, setProfileId] = useState(profiles[0]?.id ?? "");
   const [loadedId, setLoadedId] = useState("");
   const [lotId, setLotId] = useState("all");
   const [order, setOrder] = useState<"recent" | "old">("recent");
   const [selected, setSelected] = useState<string[]>([]);
-  const [confirm, setConfirm] = useState<null | "lot" | "profile" | "selection">(null);
 
   const profile = profiles.find((p) => p.id === loadedId);
   const profileLots = lots.filter((l) => l.profileId === loadedId);
 
   const rows = useMemo(() => {
     if (!loadedId) return [];
-    let r = tickets.filter((t) => t.profileId === loadedId && (lotId === "all" || t.lotId === lotId));
-    if (order === "old") r = [...r].reverse();
-    return r;
+    const r = tickets.filter((t) => t.profileId === loadedId && (lotId === "all" || t.lotId === lotId));
+    return order === "old" ? [...r].reverse() : r;
   }, [tickets, loadedId, lotId, order]);
 
   const allSelected = rows.length > 0 && rows.every((r) => selected.includes(r.id));
-
-  function load() {
-    setLoadedId(profileId);
-    setLotId("all");
-    setSelected([]);
-    setConfirm(null);
-  }
-
-  function run(kind: "lot" | "profile" | "selection") {
-    if (confirm !== kind) return setConfirm(kind);
-    if (kind === "lot" && lotId !== "all") clearLot(lotId);
-    if (kind === "profile" && loadedId) clearProfile(loadedId);
-    if (kind === "selection") deleteTickets(selected);
-    setSelected([]);
-    setConfirm(null);
-    if (kind === "lot") setLotId("all");
-  }
+  const createdAt = (id: string) => {
+    const d = lots.find((l) => l.id === id)?.createdAt;
+    return d ? `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(2, 4)} ${d.slice(11, 16)}` : "—";
+  };
 
   function print() {
-    const ids = (selected.length ? selected : rows.map((r) => r.id));
-    markPrinted(ids);
-    window.print();
+    const list = selected.length ? rows.filter((r) => selected.includes(r.id)) : rows;
+    const price = `${(profile?.price ?? 0).toLocaleString("fr-FR")} ${voucher.currency || currency}`;
+    markPrinted(list.map((r) => r.id));
+    printVouchers(voucherHtml(list.map((t) => ({ user: t.user, password: t.password, plan: profile?.name ?? "", price, seller: lots.find((l) => l.id === t.lotId)?.seller ?? "" })), voucher));
   }
 
   return (
-    <div className="space-y-3">
-      <h1 className="text-2xl font-bold text-[#1A1D26]">Stock / Utilisateurs</h1>
-
-      <div className="overflow-hidden rounded-xl border border-[#E5E7EB] bg-white">
-        <div className="flex items-center gap-2 border-b border-[#E5E7EB] px-3 py-2 text-sm font-semibold text-[#1A1D26]">
-          <Package className="h-5 w-5 text-[#6B7280]" /> Stock par profil
+    <div>
+      <PageTitle>Stock / Utilisateurs</PageTitle>
+      <Card title={<><Boxes className="h-4 w-4" /> Stock par profil</>} bodyClass="">
+        <div className="flex flex-wrap items-center gap-2 border-b border-[#dee2e6] p-2.5">
+          <label className="text-[13px] font-bold">Profil :</label>
+          <select aria-label="Profil" className={`${inputSm} w-44`} value={profileId} onChange={(e) => setProfileId(e.target.value)}>
+            {profiles.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+          </select>
+          <Btn variant="success" disabled={!profileId} onClick={() => { setLoadedId(profileId); setLotId("all"); setSelected([]); }}><Search className="h-3.5 w-3.5" /> Charger</Btn>
+          <label className="text-[13px] font-bold">Lot :</label>
+          <select aria-label="Lot" className={`${inputSm} w-40`} value={lotId} onChange={(e) => { setLotId(e.target.value); setSelected([]); }}>
+            <option value="all">Tous les lots</option>
+            {profileLots.map((l) => <option key={l.id} value={l.id}>{createdAt(l.id)} · {l.count}</option>)}
+          </select>
+          <select aria-label="Ordre" className={inputSm} value={order} onChange={(e) => setOrder(e.target.value as "recent" | "old")}>
+            <option value="recent">Plus récents</option>
+            <option value="old">Plus anciens</option>
+          </select>
+          <Btn variant="o-secondary" disabled={!rows.length} onClick={print}><Printer className="h-3.5 w-3.5" /> Imprimer</Btn>
+          <Btn variant="o-warning" title="Supprimer uniquement le lot sélectionné" disabled={lotId === "all"} onClick={() => { if (confirm("Vider ce lot ?")) { clearLot(lotId); setLotId("all"); } }}><Layers className="h-3.5 w-3.5" /> Vider ce lot</Btn>
+          <Btn variant="o-danger" disabled={!loadedId} onClick={() => { if (confirm("Vider tous les tickets de ce profil ?")) clearProfile(loadedId); }}><Trash2 className="h-3.5 w-3.5" /> Vider ce profil</Btn>
         </div>
 
-        <div className="flex flex-wrap items-end gap-2 p-3">
-          <div className="contents">
-            <label className="text-xs font-semibold text-[#1A1D26]">
-              Profil :
-              <select className={`${field} mt-0.5 block`} value={profileId} onChange={(e) => setProfileId(e.target.value)}>
-                <option value="">— Choisir un profil —</option>
-                {profiles.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-              </select>
-            </label>
-            <button onClick={load} disabled={!profileId} className="flex h-8 items-center gap-2 rounded-lg bg-emerald-500 px-3 text-xs font-semibold text-white hover:bg-emerald-600 disabled:cursor-not-allowed disabled:opacity-50">
-              <Search className="h-4 w-4" /> Charger
-            </button>
-          </div>
-
-          <div className="contents">
-            <label className="text-xs font-semibold text-[#1A1D26]">
-              Lot :
-              <select className={`${field} mt-0.5 block`} value={lotId} onChange={(e) => { setLotId(e.target.value); setSelected([]); }} disabled={!loadedId}>
-                <option value="all">Tous les lots</option>
-                {profileLots.map((l) => <option key={l.id} value={l.id}>{l.id} · {l.createdAt.slice(8, 10)}/{l.createdAt.slice(5, 7)} · {l.count}</option>)}
-              </select>
-            </label>
-            <select aria-label="Ordre" className={field} value={order} onChange={(e) => setOrder(e.target.value as "recent" | "old")} disabled={!loadedId}>
-              <option value="recent">Plus récents</option>
-              <option value="old">Plus anciens</option>
-            </select>
-            <button onClick={print} disabled={!rows.length} className="flex h-8 items-center gap-2 rounded-lg border border-[#D1D5DB] px-3 text-xs font-medium text-[#374151] hover:bg-[#F3F4F6] disabled:cursor-not-allowed disabled:opacity-50">
-              <Printer className="h-4 w-4" /> Imprimer
-            </button>
-          </div>
-
-          <div className="contents">
-            <button onClick={() => run("lot")} disabled={lotId === "all"} className={`flex h-8 items-center gap-2 rounded-lg border px-3 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-40 ${confirm === "lot" ? "border-amber-500 bg-amber-500 text-white" : "border-amber-400 text-amber-600 hover:bg-amber-50"}`}>
-              <Layers className="h-4 w-4" /> {confirm === "lot" ? "Confirmer" : "Vider ce lot"}
-            </button>
-            <button onClick={() => run("profile")} disabled={!loadedId} className={`flex h-8 items-center gap-2 rounded-lg border px-3 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-40 ${confirm === "profile" ? "border-red-500 bg-red-500 text-white" : "border-red-300 text-red-500 hover:bg-red-50"}`}>
-              <Trash2 className="h-4 w-4" /> {confirm === "profile" ? "Confirmer" : "Vider ce profil"}
-            </button>
-          </div>
-        </div>
-
-        <div className="max-h-[52vh] overflow-auto border-t border-[#E5E7EB]">
-          <table className="w-full text-xs">
-            <thead className="sticky top-0 bg-white text-left text-xs font-semibold text-[#1A1D26]">
-              <tr className="border-b border-[#E5E7EB]">
-                <th className="px-2 py-1.5">
-                  <input type="checkbox" aria-label="Tout sélectionner" checked={allSelected} onChange={() => setSelected(allSelected ? [] : rows.map((r) => r.id))} />
-                </th>
-                <th className="px-1.5 py-1.5">Utilisateur</th>
-                <th className="px-1.5 py-1.5">Mot de passe</th>
-                <th className="px-1.5 py-1.5 text-right">Prix</th>
-                <th className="px-1.5 py-1.5">Statut</th>
-                <th className="px-2 py-1.5">Imprimé</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#F0F2F5]">
-              {!loadedId && <tr><td colSpan={6} className="py-10 text-center text-[#6B7280]">Choisissez un profil puis « Charger ».</td></tr>}
-              {loadedId && rows.length === 0 && <tr><td colSpan={6} className="py-10 text-center text-[#6B7280]">Aucun ticket pour ce profil.</td></tr>}
-              {rows.map((t) => (
-                <tr key={t.id} className="hover:bg-[#FAFBFC]">
-                  <td className="px-2 py-1"><input type="checkbox" aria-label={`Sélectionner ${t.user}`} checked={selected.includes(t.id)} onChange={() => setSelected((s) => (s.includes(t.id) ? s.filter((x) => x !== t.id) : [...s, t.id]))} /></td>
-                  <td className="px-1.5 py-1 font-mono font-semibold text-[#1A1D26]">{t.user}{t.special && <span className="ml-1.5 rounded bg-teal-50 px-1.5 text-[10px] font-sans font-medium text-teal-600">spécial</span>}</td>
-                  <td className="px-1.5 py-1 font-mono text-[#4B5563]">{t.password}</td>
-                  <td className="px-1.5 py-1 text-right">{profile ? `${profile.price.toLocaleString("fr-FR")} ${currency}` : "—"}</td>
-                  <td className="px-1.5 py-1"><span className={`rounded-full px-2 py-0.5 text-xs font-medium ${stateLabel[t.state].c}`}>{stateLabel[t.state].t}</span></td>
-                  <td className="px-2 py-1 text-[#4B5563]">{t.printed ? "oui" : "non"}</td>
+        <FitWidth width={720}>
+          <div className="max-h-[56vh] overflow-auto">
+            <table className={tableClass}>
+              <thead className="sticky top-0 bg-white">
+                <tr>
+                  <th className={th}><input type="checkbox" aria-label="Tout sélectionner" checked={allSelected} onChange={() => setSelected(allSelected ? [] : rows.map((r) => r.id))} /></th>
+                  {["Utilisateur", "Mot de passe", "Prix", "Statut", "Imprimé", "Créé le"].map((h) => <th key={h} className={th}>{h}</th>)}
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {!loadedId && <tr><td colSpan={7} className="py-6 text-center text-[#6c757d]">Choisissez un profil puis « Charger ».</td></tr>}
+                {loadedId && rows.length === 0 && <tr><td colSpan={7} className="py-6 text-center text-[#6c757d]">Aucun ticket pour ce profil.</td></tr>}
+                {rows.map((t) => (
+                  <tr key={t.id} className="hover:bg-[#f8f9fa]">
+                    <td className={td}><input type="checkbox" aria-label={`Sélectionner ${t.user}`} checked={selected.includes(t.id)} onChange={() => setSelected((s) => (s.includes(t.id) ? s.filter((x) => x !== t.id) : [...s, t.id]))} /></td>
+                    <td className={`${td} font-mono font-bold`}>{t.user}</td>
+                    <td className={`${td} font-mono`}>{t.password}</td>
+                    <td className={td}>{profile ? `${profile.price.toLocaleString("fr-FR")} ${currency}` : "—"}</td>
+                    <td className={td}><span className={`rounded px-1.5 py-0.5 text-[11px] font-bold ${STATE[t.state].c}`}>{STATE[t.state].t}</span></td>
+                    <td className={td}>{t.printed ? "oui" : "non"}</td>
+                    <td className={td}>{createdAt(t.lotId)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </FitWidth>
 
-        <div className="flex justify-end border-t border-[#E5E7EB] px-3 py-2">
-          <button onClick={() => run("selection")} disabled={!selected.length} className={`flex h-10 items-center gap-2 rounded-lg border px-3 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-40 ${confirm === "selection" ? "border-red-500 bg-red-500 text-white" : "border-red-300 text-red-500 hover:bg-red-50"}`}>
-            <Trash2 className="h-4 w-4" /> {confirm === "selection" ? `Confirmer (${selected.length})` : "Supprimer la sélection"}
-          </button>
+        <div className="flex justify-end border-t border-[#dee2e6] p-2.5">
+          <Btn variant="o-danger" disabled={!selected.length} onClick={() => { if (confirm(`Supprimer ${selected.length} ticket(s) ?`)) { deleteTickets(selected); setSelected([]); } }}><Trash2 className="h-3.5 w-3.5" /> Supprimer la sélection</Btn>
         </div>
-      </div>
+      </Card>
     </div>
   );
 }

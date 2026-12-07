@@ -32,7 +32,7 @@ export function addRequest(r: Omit<ServiceRequest, "id" | "at">): ServiceRequest
   return full;
 }
 
-export function MyRequestsButton() {
+export function MyRequestsButton({ label = "Mes tickets" }: { label?: string } = {}) {
   const [open, setOpen] = useState(false);
   const [list, setList] = useState<ServiceRequest[]>([]);
   const [num, setNum] = useState("");
@@ -50,7 +50,7 @@ export function MyRequestsButton() {
   return (
     <>
       <button type="button" onClick={() => { setList(read()); setOpen(true); }} className="inline-flex items-center gap-2 rounded-lg border border-[#334155] bg-[#1E293B] px-4 py-2 text-sm font-medium text-white hover:bg-[#334155]">
-        <Ticket className="h-4 w-4" /> Mes tickets
+        <Ticket className="h-4 w-4" /> {label}
       </button>
       {open && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 p-4" onClick={() => setOpen(false)}>

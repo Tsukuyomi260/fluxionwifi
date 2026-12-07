@@ -1,9 +1,10 @@
 "use client";
 
 import { Globe as GlobeMark, Rocket as RocketMark, Zap as ZapMark } from "lucide-react";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
-import { Check, Info, Lock, Plus, X } from "lucide-react";
+import { Check, Info, Lock, MessageCircle, Plus, RotateCcw, X } from "lucide-react";
+import { SUPPORT_WHATSAPP } from "@/lib/support";
 
 type Mode = "manuel" | "radius" | "mikhmon" | "fai";
 
@@ -50,6 +51,16 @@ const TIERS: { key: StepDef["tier"]; label: string; hint: string }[] = [
 
 const ROUTERS_COUNT = 8;
 
+const helpLink = (step: string) => `${SUPPORT_WHATSAPP}?text=${encodeURIComponent(`Bonjour, j'ai besoin d'aide pour : ${step}.`)}`;
+
+function HelpButton({ step }: { step: string }) {
+  return (
+    <a href={helpLink(step)} target="_blank" rel="noopener noreferrer" className={`${btn} inline-flex items-center gap-1.5`}>
+      <MessageCircle className="h-4 w-4 text-emerald-300" /> Écrire au support
+    </a>
+  );
+}
+
 const btn = "rounded-lg border border-white/10 bg-white/5 px-3.5 py-2 text-[13px] font-bold text-slate-200 hover:bg-white/10";
 const btnPrimary = "rounded-lg bg-gradient-to-r from-violet-500 to-fuchsia-500 px-3.5 py-2 text-[13px] font-bold text-white hover:brightness-110";
 
@@ -60,13 +71,10 @@ export default function IntegrationPage() {
     choix: true, souscription: true, coordinateur: true, versions: false, routeur: true, walled: false,
     profils: true, config: true, agregateur: true, publication: true,
   });
-  const [guided, setGuided] = useState(false);
   const [note, setNote] = useState<string | null>(null);
-  const refs = useRef<Partial<Record<StepId, HTMLDivElement | null>>>({});
 
   const doneCount = STEPS.filter((s) => done[s.id]).length;
   const progress = Math.round((doneCount / STEPS.length) * 100);
-  const nextStep = STEPS.find((s) => !done[s.id]);
   const walledLocked = !done.versions;
 
   function say(m: string) {
@@ -78,12 +86,6 @@ export default function IntegrationPage() {
     setDone((d) => ({ ...d, [id]: v }));
   }
 
-  function guideMe() {
-    setGuided(true);
-    if (nextStep) refs.current[nextStep.id]?.scrollIntoView({ behavior: "smooth", block: "center" });
-    else say("Toutes les étapes sont faites.");
-  }
-
   function reset() {
     setDone({ choix: false, souscription: false, coordinateur: false, versions: false, routeur: false, walled: false, profils: false, config: false, agregateur: false, publication: false });
     setMode("radius");
@@ -93,7 +95,7 @@ export default function IntegrationPage() {
   const C = 2 * Math.PI * R;
 
   const card = (id: StepId, extra = "") =>
-    `rounded-2xl border p-5 ${done[id] ? "border-emerald-500/20 bg-emerald-500/5" : "border-white/10 bg-white/[0.03]"} ${guided && nextStep?.id === id ? "border-violet-400 ring-2 ring-violet-400/50" : ""} ${extra}`;
+    `rounded-2xl border p-5 ${done[id] ? "border-emerald-500/20 bg-emerald-500/5" : "border-white/10 bg-white/[0.03]"} ${extra}`;
 
   function Head({ id, title, info }: { id: StepId; title: string; info?: string }) {
     return (
@@ -111,8 +113,6 @@ export default function IntegrationPage() {
       </div>
     );
   }
-
-  const setRef = (id: StepId) => (el: HTMLDivElement | null) => { refs.current[id] = el; };
 
   return (
     <div className="-m-4 flex min-h-[calc(100vh-4rem)] flex-col bg-gradient-to-br from-[#0E1022] via-[#10122B] to-[#0B0D1E] text-white lg:-m-6 lg:flex-row">
@@ -148,16 +148,27 @@ export default function IntegrationPage() {
           </div>
         </div>
 
-        <div className="mt-5 space-y-2.5">
-          <button onClick={guideMe} className="h-11 w-full rounded-xl border border-white/10 bg-white/5 text-[14px] font-bold text-slate-200 hover:bg-white/10">Guide-moi pas à pas</button>
-          <button onClick={() => setGuided(false)} className={`h-11 w-full rounded-xl border text-[14px] font-bold ${!guided ? "border-violet-400 bg-violet-500/20 text-white" : "border-white/10 bg-white/5 text-slate-200 hover:bg-white/10"}`}>Je suis à l&apos;aise</button>
-        </div>
+        <a href={helpLink("mon intégration")} target="_blank" rel="noopener noreferrer" className="mt-5 flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 text-[14px] font-bold text-white hover:bg-emerald-500">
+          <MessageCircle className="h-4 w-4" /> Support FLUXIONWIFI
+        </a>
+        <p className="mt-2 text-xs leading-relaxed text-slate-400">Bloqué à une étape ? Les cartes concernées ont leur bouton « Écrire au support » : le message est déjà rédigé, vous n&apos;avez qu&apos;à l&apos;envoyer.</p>
       </aside>
 
       {/* Contenu */}
       <section className="flex min-w-0 flex-1 flex-col">
         <div className="flex-1 space-y-8 overflow-y-auto p-5 lg:p-6">
           {note && <p className="rounded-lg bg-violet-500/20 px-3 py-2 text-sm text-violet-100">{note}</p>}
+
+          <div className="rounded-2xl border border-emerald-500/20 bg-emerald-500/5 p-5">
+            <div className="flex items-center gap-3">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-500"><RotateCcw className="h-5 w-5" /></span>
+              <h3 className="text-[16px] font-extrabold">Commande unique</h3>
+              <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold tracking-wider text-emerald-300">PRÊTE</span>
+            </div>
+            <p className="mt-3 text-[13px] leading-relaxed text-slate-300">Nouveau routeur, ou routeur remis à zéro ? Une seule commande à coller : elle repose l&apos;agent, qui réinstalle tout le reste seul.</p>
+            <p className="mt-1 text-[12px] leading-relaxed text-slate-400">Un routeur de plus ? Collez la même commande dessus : il est reconnu, prend le mode de votre premier routeur (interopérabilité comprise) et reçoit Walled Garden, coordinateur et portail publié, sans autre étape.</p>
+            <Link href="/vpn" className={`${btn} mt-4 inline-block`}>Ajouter un routeur</Link>
+          </div>
 
           {TIERS.map((tier) => {
             const list = STEPS.filter((s) => s.tier === tier.key);
@@ -173,7 +184,7 @@ export default function IntegrationPage() {
                 <div className="grid gap-4 lg:grid-cols-2">
                   {tier.key === "preparer" && (
                     <>
-                      <div ref={setRef("choix")} className={card("choix", "lg:col-span-2")}>
+                      <div className={card("choix", "lg:col-span-2")}>
                         <Head id="choix" title="Choix de l'intégration" info="Où naissent vos tickets ? Ce choix se change à tout moment." />
                         <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                           {MODES.map((m) => (
@@ -196,27 +207,27 @@ export default function IntegrationPage() {
                         </div>
                       </div>
 
-                      <div ref={setRef("souscription")} className={card("souscription")}>
+                      <div className={card("souscription")}>
                         <Head id="souscription" title="Souscription" info="Abonnement à la plateforme." />
                         <div className="mt-4 flex gap-2">
                           <Link href="/finance/billing" onClick={() => mark("souscription")} className={btn}>Ouvrir la page</Link>
                         </div>
                       </div>
 
-                      <div ref={setRef("coordinateur")} className={card("coordinateur")}>
+                      <div className={card("coordinateur")}>
                         <Head id="coordinateur" title="Le Coordinateur" info="Petit programme installé sur le routeur." />
                         <div className="mt-4 flex flex-wrap gap-2">
-                          <Link href="/portal" className={btn}>Revoir la commande d&apos;installation</Link>
-                          <Link href="/console/mode" className={btn}>Changer de méthode</Link>
+                          <Link href="/console/mode" className={btn}>Voir la commande unique</Link>
+                          <HelpButton step="le Coordinateur" />
                         </div>
                       </div>
 
-                      <div ref={setRef("versions")} className={`${card("versions", "lg:col-span-2")} ${!done.versions ? "border-cyan-400/60" : ""}`}>
+                      <div className={`${card("versions", "lg:col-span-2")} ${!done.versions ? "border-cyan-400/60" : ""}`}>
                         <Head id="versions" title="Version de RouterOS" info="Le script livré dépend de la version." />
                         <p className="mt-3 text-[13px] leading-relaxed text-slate-300">RouterOS v7 enregistré, mais 2 routeur(s) annoncent v6 : les scripts livrés ne conviendront pas à ceux-là.</p>
                         <p className="mt-1 text-[12px] italic text-slate-500">La syntaxe des scripts diffère entre v6 et v7 : sans cette version, le script livré peut être refusé par votre routeur.</p>
                         <div className="mt-4 flex flex-wrap gap-2">
-                          <button onClick={guideMe} className={btnPrimary}>Guide-moi</button>
+                          <HelpButton step="la version de RouterOS" />
                           <button onClick={() => mark("versions", !done.versions)} className={btn}>{done.versions ? "Annuler" : "J'ai fait cette étape"}</button>
                           <Link href="/vpn" className={btn}>Ouvrir la page</Link>
                         </div>
@@ -226,7 +237,7 @@ export default function IntegrationPage() {
 
                   {tier.key === "poser" && (
                     <>
-                      <div ref={setRef("routeur")} className={card("routeur")}>
+                      <div className={card("routeur")}>
                         <Head id="routeur" title="Intégration du routeur — RADIUS" info="Routeurs reliés au serveur RADIUS." />
                         <p className="mt-3 text-[13px] leading-relaxed text-slate-300">
                           {ROUTERS_COUNT} routeur(s) sur le RADIUS FLUXIONWIFI. L&apos;interopérabilité en accepte plusieurs : chaque routeur ajouté partage le même stock de tickets et les mêmes profils.
@@ -236,7 +247,7 @@ export default function IntegrationPage() {
                         </div>
                       </div>
 
-                      <div ref={setRef("walled")} className={`${card("walled")} ${walledLocked ? "opacity-70" : ""}`}>
+                      <div className={`${card("walled")} ${walledLocked ? "opacity-70" : ""}`}>
                         <div className="flex items-center gap-3">
                           <span className={`flex h-9 w-9 items-center justify-center rounded-xl ${done.walled ? "bg-emerald-500" : "bg-white/10"}`}>
                             {done.walled ? <Check className="h-5 w-5" /> : <Lock className="h-4 w-4 text-amber-400" />}
@@ -255,7 +266,7 @@ export default function IntegrationPage() {
                         )}
                       </div>
 
-                      <div ref={setRef("profils")} className={card("profils")}>
+                      <div className={card("profils")}>
                         <Head id="profils" title="Création des profils" info="Forfaits, durées et prix." />
                         <div className="mt-4"><Link href="/console/profiles" className={btn}>Ouvrir la console</Link></div>
                       </div>
@@ -264,17 +275,17 @@ export default function IntegrationPage() {
 
                   {tier.key === "publier" && (
                     <>
-                      <div ref={setRef("config")} className={card("config")}>
+                      <div className={card("config")}>
                         <Head id="config" title="Configuration du portail" info="Nom, couleurs, modèle." />
                         <div className="mt-4"><Link href="/portal" className={btn}>Ouvrir la page</Link></div>
                       </div>
 
-                      <div ref={setRef("agregateur")} className={card("agregateur")}>
+                      <div className={card("agregateur")}>
                         <Head id="agregateur" title="Choix de l'agrégateur de paiement" info="FlexPay, Moneroo, FedaPay…" />
                         <div className="mt-4"><Link href="/portal" className={btn}>Ouvrir la page</Link></div>
                       </div>
 
-                      <div ref={setRef("publication")} className={card("publication")}>
+                      <div className={card("publication")}>
                         <Head id="publication" title="Publication du portail captif" info="À refaire après chaque modification." />
                         <p className="mt-3 text-[13px] leading-relaxed text-slate-300">
                           Republiez après toute modification des tarifs, des couleurs ou du modèle — sans quoi vos clients continuent de voir l&apos;ancienne version. Vous pouvez aussi publier VOTRE propre portail à la place du modèle.

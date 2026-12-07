@@ -28,6 +28,11 @@ import {
   Terminal,
   Wrench,
   Gauge,
+  AppWindow,
+  ArrowRightLeft,
+  BookOpen,
+  PlugZap,
+  RadioTower,
 } from "lucide-react";
 import {
   DEMO_HISTORY,
@@ -379,9 +384,21 @@ export function RoutersVpnTab({
                       </button>
                     ) : (
                       <>
-                        <button onClick={() => setMenu(menu === r.id ? null : r.id)} className="rounded p-1.5 text-slate-500 hover:bg-slate-100" aria-label="Actions">
-                          <MoreVertical className="h-4 w-4" />
-                        </button>
+                        <div className="flex gap-1">
+                          {[
+                            { title: "Ouvrir MikHmon — uniquement ce routeur", icon: Gauge, cls: "border-emerald-500 text-emerald-600", run: () => toast.show(`MikHmon de ${r.name} : disponible avec le serveur.`) },
+                            { title: "WinBox en ligne — la page WebFig du routeur, par le tunnel", icon: AppWindow, cls: "border-slate-700 text-slate-700", run: () => toast.show(`WinBox en ligne : ${SERVER.endpoint}:${r.winboxPort} (avec le serveur).`) },
+                            { title: "Antennes du réseau LAN (NanoStation, NCLink, UBNT…)", icon: RadioTower, cls: "border-blue-500 text-blue-600", run: () => setSheet(r) },
+                            { title: "Ajouter ce routeur à MikHmon VPN en un clic", icon: PlugZap, cls: "border-violet-500 text-violet-600", run: () => toast.show(`${r.name} : ajout à MikHmon VPN demandé.`) },
+                          ].map((a) => (
+                            <button key={a.title} type="button" title={a.title} aria-label={a.title} onClick={a.run} className={`flex h-8 w-8 items-center justify-center rounded-[3px] border bg-white hover:bg-slate-50 ${a.cls}`}>
+                              <a.icon className="h-4 w-4" />
+                            </button>
+                          ))}
+                          <button type="button" title="Autres actions" onClick={() => setMenu(menu === r.id ? null : r.id)} className="flex h-8 w-7 items-center justify-center rounded-[3px] border border-slate-300 text-slate-500 hover:bg-slate-100" aria-label="Autres actions">
+                            <MoreVertical className="h-4 w-4" />
+                          </button>
+                        </div>
                         {menu === r.id && (
                           <div className="absolute right-3 top-12 z-20 w-72 rounded-[3px] border border-slate-200 bg-white py-1 text-sm shadow-lg">
                             {[
@@ -397,14 +414,12 @@ export function RoutersVpnTab({
                                 <Copy className="h-4 w-4 text-slate-400" /> {a.label}
                               </button>
                             ))}
-                            {onDelete && (
-                              <button
-                                className="flex w-full items-center gap-2 px-3 py-2 text-left text-red-600 hover:bg-red-50"
-                                onClick={() => { setMenu(null); onDelete(r.id); }}
-                              >
-                                <AlertTriangle className="h-4 w-4" /> Supprimer
-                              </button>
-                            )}
+                            <button
+                              className="flex w-full items-center gap-2 px-3 py-2 text-left text-red-600 hover:bg-red-50"
+                              onClick={() => { setMenu(null); if (onDelete) onDelete(r.id); else toast.show("Routeur d'exemple : la suppression s'applique à vos propres routeurs."); }}
+                            >
+                              <AlertTriangle className="h-4 w-4" /> Supprimer
+                            </button>
                           </div>
                         )}
                       </>
@@ -429,6 +444,7 @@ export function RoutersVpnTab({
 
 export function WorkstationsTab({ items }: { items: Workstation[] }) {
   const [conf, setConf] = useState<Record<string, boolean>>({});
+  const [menu, setMenu] = useState<string | null>(null);
   const toast = useToast();
   return (
     <div>
@@ -444,7 +460,7 @@ export function WorkstationsTab({ items }: { items: Workstation[] }) {
             <button className="inline-flex h-9 items-center gap-2 rounded-[3px] px-4 text-[14px] font-medium text-white" style={{ background: TEAL }} onClick={() => toast.show("L'agent FLUXIONWIFI sera disponible au téléchargement avec le backend.")}>
               <Plus className="h-4 w-4" /> Ajouter un ordinateur
             </button>
-            <RefreshCw className="h-4 w-4 text-slate-400" />
+            <button type="button" title="Actualiser" aria-label="Actualiser" onClick={() => toast.show("Liste des postes actualisée.")}><RefreshCw className="h-4 w-4 text-slate-400" /></button>
           </div>
         </div>
         <p className="border-t border-slate-200 px-5 py-2 text-[13px] text-slate-500">
@@ -492,9 +508,30 @@ export function WorkstationsTab({ items }: { items: Workstation[] }) {
                         <button className="inline-flex h-9 items-center gap-2 rounded-[3px] bg-[#5BC0D6] px-4 text-[14px] font-medium text-white disabled:opacity-60" disabled={!w.online} title={w.online ? "" : "Poste hors ligne"}>
                           <Monitor className="h-4 w-4" /> Contrôler
                         </button>
-                        <button className="flex h-9 w-8 items-center justify-center rounded-[3px] border border-slate-300 text-slate-600" aria-label="Plus d'actions">
-                          <MoreVertical className="h-4 w-4" />
-                        </button>
+                        <div className="relative">
+                          <button type="button" title="Autres actions" aria-label="Autres actions" onClick={() => setMenu(menu === w.id ? null : w.id)} className="flex h-9 w-8 items-center justify-center rounded-[3px] border border-slate-300 text-slate-600">
+                            <MoreVertical className="h-4 w-4" />
+                          </button>
+                          {menu === w.id && (
+                            <div className="absolute right-0 top-10 z-20 w-64 rounded-[3px] border border-slate-200 bg-white py-1 text-left text-sm shadow-lg">
+                              {["Copier le lien d'accès direct", "Copier tous les détails", "Renommer", "Passer en prise en main immédiate", "Retirer"].map((label, i) => (
+                                <button
+                                  key={label}
+                                  type="button"
+                                  className={`block w-full px-3 py-2 text-left hover:bg-slate-50 ${i === 4 ? "text-red-600" : ""}`}
+                                  onClick={() => {
+                                    setMenu(null);
+                                    if (i === 1) { copy(`Poste : ${w.name}\nSystème : ${w.system}`); toast.show("Détails copiés."); }
+                                    else if (i === 3) { setConf((c) => ({ ...c, [w.id]: false })); toast.show("Prise en main immédiate : sans confirmation."); }
+                                    else toast.show(`« ${label} » sera actif avec le serveur.`);
+                                  }}
+                                >
+                                  {label}
+                                </button>
+                              ))}
+                            </div>
+                          )}
+                        </div>
                       </div>
                     </td>
                   </tr>
@@ -550,9 +587,13 @@ export function SubscriptionTab({ active, used }: { active: number; used: number
       </Card>
 
       <Card className="mb-5">
-        <p className="flex items-center gap-2 border-b border-slate-200 px-5 py-4 text-lg text-slate-700">
-          <Layers className="h-5 w-5" /> Packs actifs
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-5 py-3">
+          <p className="flex items-center gap-2 text-lg text-slate-700"><Layers className="h-5 w-5" /> Packs actifs</p>
+          <div className="flex gap-2">
+            <button type="button" title="Changer le nombre d'espaces VPN, à valeur égale" onClick={() => toast.show("La conversion des espaces VPN sera active avec le paiement.")} className="inline-flex h-8 items-center gap-1.5 rounded-[3px] border border-blue-500 px-3 text-[13px] text-blue-600"><ArrowRightLeft className="h-3.5 w-3.5" /> Convertir</button>
+            <button type="button" title="Changer le nombre d'espaces antennes, à valeur égale" onClick={() => toast.show("La conversion des espaces antennes sera active avec le paiement.")} className="inline-flex h-8 items-center gap-1.5 rounded-[3px] border border-red-400 px-3 text-[13px] text-red-600"><ArrowRightLeft className="h-3.5 w-3.5" /> Antennes</button>
+          </div>
+        </div>
         <div className="grid gap-3 p-5 sm:grid-cols-2 xl:grid-cols-3">
           {DEMO_PACKS.map((p, i) => (
             <div key={i} className="relative rounded-[3px] border border-slate-200 p-3">
@@ -665,7 +706,7 @@ export function AffiliationTab() {
             <a href="/affiliation" className="inline-flex h-10 items-center gap-2 rounded-[3px] px-5 text-[15px] text-white" style={{ background: TEAL }}>
               <ExternalLink className="h-4 w-4" /> Gérer mes retraits (Espace Affiliation)
             </a>
-            <button className="inline-flex h-10 items-center gap-2 rounded-[3px] border border-slate-400 px-5 text-[15px] text-slate-700 hover:bg-slate-50">
+            <button onClick={() => window.location.reload()} className="inline-flex h-10 items-center gap-2 rounded-[3px] border border-slate-400 px-5 text-[15px] text-slate-700 hover:bg-slate-50">
               <RefreshCw className="h-4 w-4" /> Actualiser
             </button>
           </div>
@@ -708,6 +749,11 @@ export function HelpTab() {
           </p>
         </div>
       </Card>
+      <p className="mt-4 text-center">
+        <a href="/tutorials" className="inline-flex items-center gap-2 text-[14px] hover:underline" style={{ color: TEAL }}>
+          <BookOpen className="h-4 w-4" /> Consulter le guide complet FLUXION VPN
+        </a>
+      </p>
     </div>
   );
 }

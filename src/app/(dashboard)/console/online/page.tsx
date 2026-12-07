@@ -5,10 +5,12 @@ import {
   AlertTriangle, CalendarDays, Clock, Copy, Database, Download, History, IdCard, LogOut, MessageSquare, Printer, RefreshCw, Router, Share2, Ticket, X,
 } from "lucide-react";
 import { FitWidth } from "@/components/console/fit";
+import { Switch } from "@/components/console/lte";
 import { Card, Title, btn, field } from "@/components/console/ui";
 import { DEMO_SESSIONS, hm, size, type DemoSession } from "@/lib/console-demo";
 
-const soon = (s: DemoSession) => s.leftMin < 60 || s.validityLeftMin < 60;
+const soon = (s: DemoSession) => s.leftMin < 60 || s.validityLeftMin < 60 || (s.quotaMb > 0 && s.usedMb / s.quotaMb > 0.9);
+const kbps = (r: string) => parseFloat(r) * (r.includes("Mb") ? 1000 : 1);
 const quotaPct = (s: DemoSession) => (s.quotaMb ? Math.min(100, (s.usedMb / s.quotaMb) * 100) : 0);
 
 function Modal({ onClose, width, children }: { onClose: () => void; width: string; children: React.ReactNode }) {
@@ -138,7 +140,14 @@ export default function OnlineTicketsPage() {
     .filter((s) => profile === "all" || s.profile === profile)
     .filter((s) => router === "all" || s.router === router)
     .filter((s) => state === "all" || (state === "soon" ? soon(s) : state === "watch" ? soon(s) || quotaPct(s) >= 90 : state === "out" ? s.leftMin <= 0 : false))
-    .sort((a, b) => (sort === "long" ? b.connectedMin - a.connectedMin : sort === "data" ? b.usedMb - a.usedMb : a.leftMin - b.leftMin));
+    .sort((a, b) => {
+      if (sort === "recent") return a.connectedMin - b.connectedMin;
+      if (sort === "data") return b.usedMb - a.usedMb;
+      if (sort === "rate") return kbps(b.rate) - kbps(a.rate);
+      if (sort === "end") return a.leftMin - b.leftMin;
+      if (sort === "code") return a.code.localeCompare(b.code);
+      return b.connectedMin - a.connectedMin;
+    });
 
   function disconnect(codes: string[]) {
     if (!confirm(`Déconnecter ${codes.length} session(s) ? Le ticket reste valable.`)) return;
@@ -181,8 +190,8 @@ export default function OnlineTicketsPage() {
           <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" /> Tickets connectés en ce moment
           <div className="ml-auto flex items-center gap-3 text-xs font-medium text-[#6B7280]">
             <span>Mis à jour à {updated || "—"}</span>
-            <label className="flex cursor-pointer items-center gap-1.5"><input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} className="h-4 w-4 accent-[#2B7FFF]" /> Auto 30 s</label>
-            <button onClick={refresh} className="inline-flex items-center gap-1.5 rounded-lg border border-[#D1D5DB] px-2.5 py-1.5 text-[#374151] hover:bg-[#F3F4F6]"><RefreshCw className={`h-3.5 w-3.5 ${spinning ? "animate-spin" : ""}`} /> Actualiser</button>
+            <Switch checked={auto} onChange={setAuto} label={<span className="text-xs">Auto 30 s</span>} />
+            <button onClick={refresh} title="Actualiser" aria-label="Actualiser" className="rounded p-1.5 text-[#6c757d] hover:bg-[#f4f6f9]"><RefreshCw className={`h-4 w-4 ${spinning ? "animate-spin" : ""}`} /></button>
           </div>
         </div>
       }>
@@ -200,13 +209,16 @@ export default function OnlineTicketsPage() {
             <option value="all">Toutes les sessions</option>
             <option value="watch">À surveiller seulement</option>
             <option value="multi">Tickets sur plusieurs appareils</option>
-            <option value="soon">Bientôt finis (moins d&apos;1 h)</option>
+            <option value="soon">Bientôt finis (&lt; 1 h ou &lt; 10 %)</option>
             <option value="out">Épuisés encore connectés</option>
           </select>
           <select aria-label="Tri" value={sort} onChange={(e) => setSort(e.target.value)} className={field}>
             <option value="long">Connectés depuis le plus longtemps</option>
-            <option value="end">Bientôt terminés d&apos;abord</option>
-            <option value="data">Plus grosse consommation</option>
+            <option value="recent">Connexions les plus récentes</option>
+            <option value="data">Plus gros consommateurs</option>
+            <option value="rate">Débit actuel</option>
+            <option value="end">Reste le plus faible</option>
+            <option value="code">Code (A→Z)</option>
           </select>
         </div>
         <div className="mt-2 flex flex-wrap gap-2">

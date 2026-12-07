@@ -14,6 +14,7 @@ import {
   Mail,
   MessageCircle,
   Pencil,
+  Receipt,
   Save,
   Send,
   Trash2,
@@ -24,6 +25,7 @@ import {
   X,
 } from "lucide-react";
 import { usePartners } from "./use-partners";
+import { ExpensesModal } from "./expenses-modal";
 import { formatCdf, formatDate } from "@/lib/reseller-data";
 import type { Partner } from "@/lib/partners-data";
 
@@ -40,6 +42,9 @@ type Sub =
 const input =
   "h-11 w-full rounded-lg border border-[#374151] bg-[#1F2937] px-3.5 text-sm text-white placeholder:text-slate-500 focus:border-amber-400 focus:outline-none focus:ring-2 focus:ring-amber-400/20";
 const label = "mb-1.5 block text-sm text-slate-300";
+
+/** Un plafond à 0 signifie « illimité ». */
+const isOver = (p: { creditLimit: number; creditUsed: number }) => p.creditLimit > 0 && p.creditUsed >= p.creditLimit;
 
 function SubModal({ title, onClose, children, danger = false }: { title: ReactNode; onClose: () => void; children: ReactNode; danger?: boolean }) {
   return (
@@ -65,6 +70,7 @@ export function PartnersManager({ onClose }: { onClose: () => void }) {
   const store = usePartners();
   const [tab, setTab] = useState<Tab>("partners");
   const [sub, setSub] = useState<Sub>(null);
+  const [expenses, setExpenses] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
   const [form, setForm] = useState({ name: "", password: "", creditLimit: 0, commission: 0 });
   const [edit, setEdit] = useState({ name: "", password: "", creditLimit: 0, commission: 0 });
@@ -118,10 +124,14 @@ export function PartnersManager({ onClose }: { onClose: () => void }) {
           </button>
         </div>
 
+        {expenses && <ExpensesModal partners={store.partners} onClose={() => setExpenses(false)} />}
         <div className="space-y-4 overflow-y-auto p-4">
           <div className="space-y-1 rounded-xl border border-[#374151] bg-[#1B2440] p-2 sm:flex sm:space-y-0 sm:gap-1">
             {tabBtn("partners", "Partenaires", <Users className="h-4 w-4" />)}
             {tabBtn("withdrawals", "Retraits", <Banknote className="h-4 w-4" />)}
+            <button type="button" onClick={() => setExpenses(true)} className="flex h-11 w-full items-center justify-center gap-2 rounded-lg text-sm font-medium text-slate-300 hover:bg-white/5">
+              <Receipt className="h-4 w-4" /> Dépenses
+            </button>
             {tabBtn("add", "Ajouter", <UserPlus className="h-4 w-4" />)}
           </div>
 
@@ -136,8 +146,8 @@ export function PartnersManager({ onClose }: { onClose: () => void }) {
                     <p className="flex items-center gap-2 font-bold text-amber-300">
                       <User className="h-4 w-4" /> {p.name}
                     </p>
-                    <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${p.status === "active" ? "bg-emerald-500/15 text-emerald-400" : "bg-red-500/15 text-red-400"}`}>
-                      {p.status === "active" ? "Actif" : "Bloqué"}
+                    <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${p.status !== "active" ? "bg-red-500/15 text-red-400" : isOver(p) ? "bg-amber-500/15 text-amber-300" : "bg-emerald-500/15 text-emerald-400"}`}>
+                      {p.status !== "active" ? "Bloqué" : isOver(p) ? "Limite atteinte" : "Actif"}
                     </span>
                   </div>
                   {p.name !== p.loginId && <p className="-mt-2 mb-3 font-mono text-xs text-slate-400">{p.loginId}</p>}
@@ -145,9 +155,11 @@ export function PartnersManager({ onClose }: { onClose: () => void }) {
                   <div className="grid grid-cols-2 gap-2">
                     {[
                       { l: "Crédit utilisé", v: formatCdf(p.creditUsed), c: "text-amber-300" },
-                      { l: "Limite de crédit", v: formatCdf(p.creditLimit), c: "text-white" },
+                      { l: "Limite de crédit", v: p.creditLimit > 0 ? formatCdf(p.creditLimit) : "Illimitée", c: "text-white" },
                       { l: "Commission", v: `${p.commission}%`, c: "text-emerald-400" },
-                      { l: "Disponible", v: formatCdf(p.creditLimit - p.creditUsed), c: "text-white" },
+                      isOver(p)
+                        ? { l: "Dépassement", v: `+${formatCdf(p.creditUsed - p.creditLimit)}`, c: "text-red-400" }
+                        : { l: "Disponible", v: p.creditLimit > 0 ? formatCdf(p.creditLimit - p.creditUsed) : "Illimité", c: "text-white" },
                     ].map((b) => (
                       <div key={b.l} className="rounded-lg bg-[#0F172A] px-2 py-2.5 text-center">
                         <p className="text-[11px] text-slate-400">{b.l}</p>
@@ -160,9 +172,11 @@ export function PartnersManager({ onClose }: { onClose: () => void }) {
                     <button onClick={() => setSub({ type: "link", id: p.id })} className="flex h-9 items-center justify-center gap-1.5 rounded-lg bg-emerald-500/15 text-emerald-400 hover:bg-emerald-500/25">
                       <Link2 className="h-3.5 w-3.5" /> Lien
                     </button>
-                    <button onClick={() => setSub({ type: "settle", id: p.id })} disabled={p.creditUsed <= 0} className="flex h-9 items-center justify-center gap-1.5 rounded-lg bg-amber-500/15 text-amber-300 hover:bg-amber-500/25 disabled:cursor-not-allowed disabled:opacity-40">
-                      <HandCoins className="h-3.5 w-3.5" /> Solder
-                    </button>
+                    {p.creditUsed > 0 && (
+                      <button onClick={() => setSub({ type: "settle", id: p.id })} className="flex h-9 items-center justify-center gap-1.5 rounded-lg bg-amber-500/15 text-amber-300 hover:bg-amber-500/25">
+                        <HandCoins className="h-3.5 w-3.5" /> Solder
+                      </button>
+                    )}
                     <button onClick={() => setSub({ type: "journal", id: p.id })} className="flex h-9 items-center justify-center gap-1.5 rounded-lg bg-white text-[#1F2937] hover:bg-slate-200">
                       <List className="h-3.5 w-3.5" /> Journal
                     </button>

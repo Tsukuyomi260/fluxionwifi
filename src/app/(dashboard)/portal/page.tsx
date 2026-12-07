@@ -3,7 +3,7 @@
 import { ExistingPortal } from "@/components/portal/existing-portal";
 
 import { PortalExtraTab, type ExtraTab } from "@/components/portal/portal-extra-tabs";
-import { useState } from "react";
+import { useState, useRef } from "react";
 import Link from "next/link";
 import {
   Wifi,
@@ -48,7 +48,7 @@ type PortalTab =
   | "verification"
   | "lier";
 
-type PreviewTab = "login" | "paiement" | "mikhmon" | "tarifs";
+type PreviewTab = "login" | "paiement" | "mikhmon" | "tarifs" | "mikhmon";
 
 interface ThemePreset {
   id: string;
@@ -147,6 +147,19 @@ export default function PortalPage() {
     setTimeout(() => setSavedSuccess(false), 2500);
   };
 
+  const phone = useRef<HTMLDivElement>(null);
+
+  // Page de connexion MikroTik minimale reprenant le nom, le contact et la couleur choisis.
+  const downloadTemplate = () => {
+    const esc = (v: string) => v.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+    const html = `<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(networkName)}</title><body style="font-family:sans-serif;text-align:center;padding:24px"><h1>${esc(networkName)}</h1><p>${esc(contactPhone)}</p><form action="$(link-login-only)" method="post"><input name="username" placeholder="Code ticket"><input type="hidden" name="password" value=""><button style="background:${esc(color1)}">Se connecter</button></form></body></html>`;
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([html], { type: "text/html" }));
+    a.download = "login.html";
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
+
   const applyTheme = (theme: ThemePreset) => {
     setSelectedTheme(theme);
     setColor1(theme.color1);
@@ -184,7 +197,7 @@ export default function PortalPage() {
             className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#2B7FFF] hover:bg-blue-600 text-white text-xs font-bold transition-all shadow-md shadow-[#2B7FFF]/25"
           >
             <Save className="h-3.5 w-3.5" />
-            Enregistrer les modifications
+            Enregistrer la configuration
           </button>
         </div>
       </div>
@@ -670,7 +683,7 @@ export default function PortalPage() {
                     : "bg-[#1E293B] text-gray-400 hover:text-white"
                 }`}
               >
-                Login
+                Classique
               </button>
               <button
                 onClick={() => setPreviewTab("paiement")}
@@ -681,6 +694,16 @@ export default function PortalPage() {
                 }`}
               >
                 Paiement
+              </button>
+              <button
+                onClick={() => setPreviewTab("mikhmon")}
+                className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition-all ${
+                  previewTab === "mikhmon"
+                    ? "bg-[#2B7FFF] text-white"
+                    : "bg-[#1E293B] text-gray-400 hover:text-white"
+                }`}
+              >
+                Mikhmon
               </button>
               <button
                 onClick={() => setPreviewTab("tarifs")}
@@ -694,13 +717,19 @@ export default function PortalPage() {
               </button>
 
               <button
-                title="Télécharger le fichier template HTML"
+                type="button"
+                onClick={downloadTemplate}
+                title="Télécharger un portail"
+                aria-label="Télécharger un portail"
                 className="p-1 rounded-md bg-amber-500 hover:bg-amber-600 text-black ml-1 transition-colors"
               >
                 <Download className="h-3.5 w-3.5" />
               </button>
               <button
-                title="Plein écran"
+                type="button"
+                onClick={() => phone.current?.requestFullscreen()}
+                title="Aperçu plein écran"
+                aria-label="Aperçu plein écran"
                 className="p-1 rounded-md bg-amber-500 hover:bg-amber-600 text-black transition-colors"
               >
                 <Maximize2 className="h-3.5 w-3.5" />
@@ -709,7 +738,7 @@ export default function PortalPage() {
           </div>
 
           {/* Smartphone Simulator */}
-          <div className="mx-auto w-full max-w-[340px] rounded-[36px] border-4 border-gray-800 bg-black p-3 shadow-2xl relative">
+          <div ref={phone} className="mx-auto w-full max-w-[340px] rounded-[36px] border-4 border-gray-800 bg-black p-3 shadow-2xl relative">
             {/* Notch */}
             <div className="absolute top-4 left-1/2 -translate-x-1/2 h-3.5 w-24 bg-gray-900 rounded-full z-20" />
 
@@ -752,6 +781,14 @@ export default function PortalPage() {
                     <p className="text-[10px] text-white/70">
                       Pas de ticket ? Achetez en ligne par Mobile Money
                     </p>
+                  </div>
+                )}
+
+                {previewTab === "mikhmon" && (
+                  <div className="bg-black/40 backdrop-blur-md rounded-2xl p-4 border border-white/10 space-y-2">
+                    <input disabled placeholder="Utilisateur" className="w-full rounded-xl bg-white/20 border border-white/20 px-3 py-2 text-xs text-white placeholder:text-white/60" />
+                    <input disabled placeholder="Mot de passe" className="w-full rounded-xl bg-white/20 border border-white/20 px-3 py-2 text-xs text-white placeholder:text-white/60" />
+                    <button disabled style={{ backgroundColor: color1 }} className="w-full py-2 rounded-xl text-xs font-black text-black shadow-lg">Connexion</button>
                   </div>
                 )}
 

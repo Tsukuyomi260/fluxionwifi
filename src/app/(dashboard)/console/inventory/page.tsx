@@ -1,397 +1,430 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { BarChart3, Download, FileText, Package, Receipt, RefreshCw, Timer, Users, Layers, Compass } from "lucide-react";
-import { useConsoleStore } from "@/components/console/console-store";
+import { BarChart3, ChevronLeft, ChevronRight, Compass, FileDown, FileSpreadsheet, FileText, Hourglass, Layers, List, Package, RefreshCw, TriangleAlert, Users, X } from "lucide-react";
+import { useConsoleStore, type ConsoleTicket } from "@/components/console/console-store";
 import { FitWidth } from "@/components/console/fit";
+import { Btn, Card, PageTitle, Tabs, downloadCsv, inputSm, tableClass, td, th } from "@/components/console/lte";
 import { useCurrency } from "@/hooks/use-currency";
+import { DEMO_CONSOLE_ROUTERS, DEMO_SESSIONS, hm, size } from "@/lib/console-demo";
+import { INITIAL_PARTNERS } from "@/lib/partners-data";
 
 type Tab = "stock" | "report" | "sales" | "lots" | "expiry" | "sellers" | "gaps";
-type TicketFilter = "all" | "neuf" | "actif" | "epuise" | "printed";
 type Range = "day" | "month" | "year" | "period";
+type Which = "all" | "used" | "unused";
 
-const tabs: { key: Tab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
-  { key: "stock", label: "Stock & cycle de vie", icon: Package },
-  { key: "report", label: "Rapport de ventes", icon: Receipt },
-  { key: "sales", label: "Ventes", icon: BarChart3 },
-  { key: "lots", label: "Lots", icon: Layers },
-  { key: "expiry", label: "Expirations", icon: Timer },
-  { key: "sellers", label: "Vendeurs", icon: Users },
-  { key: "gaps", label: "Écarts", icon: Timer },
+const TABS = [
+  { key: "stock" as Tab, label: "Stock & cycle de vie", icon: Package },
+  { key: "report" as Tab, label: "Rapport de ventes", icon: FileText },
+  { key: "sales" as Tab, label: "Ventes", icon: BarChart3 },
+  { key: "lots" as Tab, label: "Lots", icon: Layers },
+  { key: "expiry" as Tab, label: "Expirations", icon: Hourglass },
+  { key: "sellers" as Tab, label: "Vendeurs", icon: Users },
+  { key: "gaps" as Tab, label: "Écarts", icon: TriangleAlert },
 ];
 
-const field = "h-9 rounded-lg border border-[#D1D5DB] bg-white px-3 text-sm text-[#1A1D26] focus:border-[#2B7FFF] focus:outline-none";
+const HELP = [
+  ["Report › Selling Report", "Rapport de ventes", "jour, mois, année ; IP, MAC, validité"],
+  ["Dashboard › Income", "Rapport de ventes", "total du jour ou du mois"],
+  ["Users › Comment (vc-… / up-…)", "Lots", "un lot = une génération"],
+  ["Users › Print by comment", "Lots", "ouvrir dans Stock puis imprimer"],
+  ["Log › User log", "clic sur un code", "sessions, MAC, IP, refus"],
+  ["Hotspot › Expire monitor", "Expirations", "expire dans 24 h / 7 jours"],
+  ["Users (par profil)", "Stock & cycle de vie", "tickets RADIUS et MikHmon"],
+  ["Uptime · Bytes in/out · Validity", "Consommé · Reçu/Envoyé · Validité", ""],
+];
 
-const fmtDate = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
-const fmtTime = (iso: string) => iso.slice(11, 16);
+const fr = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
+const day0 = (iso: string) => Date.parse(`${iso.slice(0, 10)}T00:00:00Z`);
+
+function Box({ value, label, color }: { value: React.ReactNode; label: string; color: string }) {
+  return (
+    <div className="rounded bg-white p-3 shadow-sm" style={{ borderTop: `2px solid ${color}` }}>
+      <p className="text-[20px] font-bold leading-tight">{value}</p>
+      <p className="text-[11px] text-[#6c757d]">{label}</p>
+    </div>
+  );
+}
 
 export default function InventoryPage() {
   const { profiles, tickets, lots, sales } = useConsoleStore();
   const { currency } = useCurrency();
   const [tab, setTab] = useState<Tab>("stock");
   const [period, setPeriod] = useState("30");
-  const [ticketFilter, setTicketFilter] = useState<TicketFilter>("all");
-  const [help, setHelp] = useState(true);
-  const [spin, setSpin] = useState(false);
-
-  // Rapport de ventes
-  const [range, setRange] = useState<Range>("day");
-  const [day, setDay] = useState("2026-11-18");
   const [from, setFrom] = useState("2026-11-01");
   const [to, setTo] = useState("2026-11-30");
+  const [which, setWhich] = useState<Which>("all");
+  const [help, setHelp] = useState(true);
+  const [spin, setSpin] = useState(false);
+  // rapport
+  const [range, setRange] = useState<Range>("day");
+  const [day, setDay] = useState("2026-11-18");
   const [pf, setPf] = useState("");
   const [q, setQ] = useState("");
+  // lots et expirations
+  const [origin, setOrigin] = useState("all");
+  const [lotQ, setLotQ] = useState("");
+  const [freshOnly, setFreshOnly] = useState(false);
+  const [window_, setWindow] = useState("168");
+  const [codes, setCodes] = useState<string | null>(null);
 
   const nameOf = (id: string) => profiles.find((p) => p.id === id)?.name ?? "—";
   const money = (n: number) => `${n.toLocaleString("fr-FR")} ${currency}`;
+  const keep = (t: ConsoleTicket) => which === "all" || (which === "used" ? t.state !== "neuf" : t.state === "neuf");
+  const shownTickets = tickets.filter(keep);
+  const routerOf = (i: number) => DEMO_CONSOLE_ROUTERS[i % DEMO_CONSOLE_ROUTERS.length].name;
 
-  const kpi = useMemo(() => {
-    const neuf = tickets.filter((t) => t.state === "neuf").length;
-    const actif = tickets.filter((t) => t.state === "actif").length;
-    const epuise = tickets.filter((t) => t.state === "epuise").length;
-    const total = sales.reduce((s, r) => s + r.price, 0);
-    return { all: tickets.length, neuf, actif, epuise, total, count: sales.length };
-  }, [tickets, sales]);
+  // La date de référence des données d'exemple est celle de la vente la plus récente.
+  const periodSales = useMemo(() => {
+    if (period === "all") return sales;
+    if (period === "dates") return sales.filter((r) => r.at.slice(0, 10) >= from && r.at.slice(0, 10) <= to);
+    const last = sales.reduce((m, r) => (r.at > m ? r.at : m), "");
+    return sales.filter((r) => day0(r.at) > day0(last) - Number(period) * 86_400_000);
+  }, [sales, period, from, to]);
+  const total = periodSales.reduce((s, r) => s + r.price, 0);
 
-  const filtered = useMemo(() => {
-    const term = q.trim().toLowerCase();
-    return sales.filter((r) => {
-      const d = r.at.slice(0, 10);
-      if (range === "day" && d !== day) return false;
-      if (range === "month" && d.slice(0, 7) !== day.slice(0, 7)) return false;
-      if (range === "year" && d.slice(0, 4) !== day.slice(0, 4)) return false;
-      if (range === "period" && (d < from || d > to)) return false;
-      if (pf && r.profileId !== pf) return false;
-      if (term && !`${r.user} ${r.ip} ${r.mac}`.toLowerCase().includes(term)) return false;
-      return true;
-    });
-  }, [sales, range, day, from, to, pf, q]);
+  const report = sales.filter((r) => {
+    const d = r.at.slice(0, 10);
+    if (range === "day" && d !== day) return false;
+    if (range === "month" && d.slice(0, 7) !== day.slice(0, 7)) return false;
+    if (range === "year" && d.slice(0, 4) !== day.slice(0, 4)) return false;
+    if (range === "period" && (d < from || d > to)) return false;
+    if (pf && r.profileId !== pf) return false;
+    return `${r.user} ${r.mac} ${r.ip} ${r.seller}`.toLowerCase().includes(q.toLowerCase());
+  });
 
-  const filteredTotal = filtered.reduce((s, r) => s + r.price, 0);
+  function shift(delta: number) {
+    const d = new Date(`${day}T12:00:00Z`);
+    if (range === "month") d.setUTCMonth(d.getUTCMonth() + delta);
+    else if (range === "year") d.setUTCFullYear(d.getUTCFullYear() + delta);
+    else d.setUTCDate(d.getUTCDate() + delta);
+    setDay(d.toISOString().slice(0, 10));
+  }
+
+  function group(key: (r: (typeof sales)[number]) => string) {
+    const m = new Map<string, { n: number; total: number }>();
+    periodSales.forEach((r) => m.set(key(r), { n: (m.get(key(r))?.n ?? 0) + 1, total: (m.get(key(r))?.total ?? 0) + r.price }));
+    return [...m.entries()].sort((a, b) => b[1].total - a[1].total);
+  }
+
+  const days = group((r) => r.at.slice(0, 10)).sort((a, b) => a[0].localeCompare(b[0]));
+  const maxDay = Math.max(1, ...days.map((d) => d[1].total));
 
   function exportCsv() {
-    const head = ["N°", "Date", "Heure", "Utilisateur", "Profil", "Prix", "IP", "MAC", "Validité", "Vendeur"];
-    const rows = filtered.map((r) => [r.id, fmtDate(r.at), fmtTime(r.at), r.user, nameOf(r.profileId), r.price, r.ip, r.mac, r.validity, r.seller]);
-    const csv = [head, ...rows].map((l) => l.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(";")).join("\n");
-    const url = URL.createObjectURL(new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" }));
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "rapport-ventes.csv";
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadCsv("rapport-ventes.csv", [
+      ["N°", "Date", "Heure", "Utilisateur", "Profil", "Prix", "IP", "MAC", "Validité", "Vendeur"],
+      ...(tab === "report" ? report : periodSales).map((r) => [r.id, fr(r.at), r.at.slice(11, 16), r.user, nameOf(r.profileId), r.price, r.ip, r.mac, r.validity, r.seller]),
+    ]);
   }
 
-  const byProfile = useMemo(() => {
-    const m = new Map<string, { n: number; total: number }>();
-    sales.forEach((r) => m.set(r.profileId, { n: (m.get(r.profileId)?.n ?? 0) + 1, total: (m.get(r.profileId)?.total ?? 0) + r.price }));
-    return [...m.entries()].sort((a, b) => b[1].total - a[1].total);
-  }, [sales]);
-  const bySeller = useMemo(() => {
-    const m = new Map<string, { n: number; total: number }>();
-    sales.forEach((r) => m.set(r.seller, { n: (m.get(r.seller)?.n ?? 0) + 1, total: (m.get(r.seller)?.total ?? 0) + r.price }));
-    return [...m.entries()].sort((a, b) => b[1].total - a[1].total);
-  }, [sales]);
-  const byHour = useMemo(() => {
-    const h = Array.from({ length: 24 }, () => 0);
-    sales.forEach((r) => (h[Number(r.at.slice(11, 13))] += r.price));
-    return h;
-  }, [sales]);
-  const maxHour = Math.max(1, ...byHour);
+  const summary = (title: string, label: string, rows: [string, { n: number; total: number }][]) => (
+    <div>
+      <h6 className="mb-1 text-sm font-bold">{title}</h6>
+      <div className="max-h-56 overflow-auto rounded border border-[#dee2e6]">
+        <table className={tableClass}>
+          <thead><tr><th className={th}>{label}</th><th className={`${th} text-right`}>Ventes</th><th className={`${th} text-right`}>Montant</th></tr></thead>
+          <tbody>{rows.map(([k, v]) => <tr key={k}><td className={td}>{k}</td><td className={`${td} text-right`}>{v.n}</td><td className={`${td} text-right`}>{money(v.total)}</td></tr>)}</tbody>
+        </table>
+      </div>
+    </div>
+  );
 
-  // La date de référence est celle de la vente la plus récente (données d'exemple).
-  const periodSales = useMemo(() => {
-    const last = sales.reduce((m, r) => (r.at > m ? r.at : m), "");
-    if (!last) return sales;
-    const min = new Date(Date.parse(`${last.slice(0, 10)}T00:00:00Z`) - Number(period) * 86_400_000).toISOString().slice(0, 10);
-    return sales.filter((r) => r.at.slice(0, 10) > min);
-  }, [sales, period]);
-  const periodTotal = periodSales.reduce((x, r) => x + r.price, 0);
+  const code = (c: string) => <span className="font-mono font-bold text-[#28a745] underline">{c}</span>;
 
-  function refresh() {
-    setSpin(true);
-    setTimeout(() => setSpin(false), 700);
-  }
-
-  const kpiBoxes = [
-    { v: kpi.all, l: "Tickets dans RADIUS", c: "border-t-emerald-600" },
-    { v: kpi.neuf, l: "Jamais utilisés", c: "border-t-emerald-600" },
-    { v: kpi.actif, l: "Sessions actives", c: "border-t-cyan-600" },
-    { v: kpi.epuise, l: "Épuisés", c: "border-t-red-500" },
-    { v: periodSales.length, l: `Ventes (${period} derniers jours)`, c: "border-t-violet-500" },
-  ];
+  const gapTable = (title: string, rows: typeof sales) => (
+    <div className="mb-3 rounded border border-[#ffc107]">
+      <p className="border-b border-[#ffeeba] px-3 py-2 text-[13px] font-bold">{title} <span className="rounded bg-[#ffc107] px-1.5 text-[11px]">{rows.length}</span></p>
+      <div className="max-h-56 overflow-auto">
+        <table className={tableClass}>
+          <thead><tr>{["Vendu le", "Ticket", "Profil", "Vendeur"].map((h) => <th key={h} className={th}>{h}</th>)}</tr></thead>
+          <tbody>
+            {rows.map((r) => <tr key={r.id}><td className={td}>{fr(r.at)} {r.at.slice(11, 16)}</td><td className={td}>{code(r.user)}</td><td className={td}>{nameOf(r.profileId)}</td><td className={td}>{r.seller}</td></tr>)}
+            {rows.length === 0 && <tr><td colSpan={4} className="py-4 text-center text-[#6c757d]">Rien à signaler.</td></tr>}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
 
   return (
-    <div className="space-y-4">
-      <h1 className="text-2xl font-bold text-[#1A1D26]">Inventaire</h1>
+    <div className="space-y-3">
+      <PageTitle>Inventaire</PageTitle>
 
-      <div className="flex flex-wrap items-center gap-2 text-sm">
-        <span className="font-semibold text-[#374151]">Période des ventes :</span>
-        <select className={field} value={period} onChange={(e) => setPeriod(e.target.value)} aria-label="Période des ventes">
+      <div className="flex flex-wrap items-center gap-2 text-[13px]">
+        <b>Période des ventes :</b>
+        <select className={inputSm} value={period} onChange={(e) => setPeriod(e.target.value)} aria-label="Période des ventes">
           <option value="7">7 derniers jours</option>
           <option value="30">30 derniers jours</option>
           <option value="90">90 derniers jours</option>
+          <option value="all">Depuis le début</option>
+          <option value="dates">Dates précises…</option>
         </select>
-        <span className="font-semibold text-[#374151]">Tickets :</span>
-        <select className={field} value={ticketFilter} onChange={(e) => setTicketFilter(e.target.value as TicketFilter)} aria-label="Tickets">
+        {period === "dates" && <><input type="date" aria-label="Du" className={inputSm} value={from} onChange={(e) => setFrom(e.target.value)} /><input type="date" aria-label="Au" className={inputSm} value={to} onChange={(e) => setTo(e.target.value)} /></>}
+        <b>Tickets :</b>
+        <select className={inputSm} value={which} onChange={(e) => setWhich(e.target.value as Which)} aria-label="Tickets">
           <option value="all">Tous</option>
-          <option value="neuf">Jamais utilisés</option>
-          <option value="actif">Actifs</option>
-          <option value="epuise">Épuisés</option>
-          <option value="printed">Imprimés</option>
+          <option value="used">Déjà connectés</option>
+          <option value="unused">Jamais connectés</option>
         </select>
-        <button onClick={refresh} className="flex h-9 items-center gap-1.5 rounded-lg bg-emerald-600 px-3 font-medium text-white hover:bg-emerald-700"><RefreshCw className={`h-4 w-4 ${spin ? "animate-spin" : ""}`} /> Actualiser</button>
-        <button onClick={exportCsv} className="flex h-9 items-center gap-1.5 rounded-lg border border-[#D1D5DB] bg-white px-3 font-medium text-[#374151] hover:bg-[#F3F4F6]"><Download className="h-4 w-4" /> Exporter (CSV)</button>
-        <button onClick={() => window.print()} className="flex h-9 items-center gap-1.5 rounded-lg border border-[#D1D5DB] bg-white px-3 font-medium text-[#374151] hover:bg-[#F3F4F6]"><FileText className="h-4 w-4" /> Imprimer / PDF</button>
+        <Btn variant="success" onClick={() => { setSpin(true); setTimeout(() => setSpin(false), 700); }}><RefreshCw className={`h-3.5 w-3.5 ${spin ? "animate-spin" : ""}`} /> Actualiser</Btn>
+        <Btn variant="o-secondary" onClick={exportCsv}><FileSpreadsheet className="h-3.5 w-3.5" /> Exporter (CSV)</Btn>
+        <Btn variant="o-secondary" onClick={() => window.print()}><FileDown className="h-3.5 w-3.5" /> Imprimer / PDF</Btn>
+        {!help && <Btn variant="o-purple" onClick={() => setHelp(true)}><Compass className="h-3.5 w-3.5" /> Repères MikHmon</Btn>}
       </div>
 
-      <div className="grid grid-cols-3 gap-2 lg:grid-cols-5">
-        {kpiBoxes.map((b) => (
-          <div key={b.l} className={`rounded-lg border border-[#E5E7EB] border-t-[3px] bg-white p-3 ${b.c}`}>
-            <p className="text-xl font-bold text-[#1A1D26]">{b.v}</p>
-            <p className="text-[11px] leading-tight text-[#6B7280]">{b.l}</p>
-          </div>
-        ))}
-        <div className="rounded-lg border border-[#E5E7EB] border-t-[3px] border-t-violet-500 bg-white p-3">
-          <p className="text-xl font-bold text-[#1A1D26]">{money(periodTotal)}</p>
-          <p className="text-[11px] text-[#6B7280]">Montant des ventes</p>
-        </div>
+      <div className="grid grid-cols-3 gap-2 lg:grid-cols-6">
+        <Box value={shownTickets.length} label="Tickets dans RADIUS" color="#28a745" />
+        <Box value={shownTickets.filter((t) => t.state === "neuf").length} label="Jamais utilisés" color="#28a745" />
+        <Box value={shownTickets.filter((t) => t.state === "actif").length} label="Sessions actives" color="#17a2b8" />
+        <Box value={shownTickets.filter((t) => t.state === "epuise").length} label="Épuisés" color="#dc3545" />
+        <Box value={periodSales.length} label={period === "all" ? "Ventes (depuis le début)" : period === "dates" ? "Ventes (dates choisies)" : `Ventes (${period} derniers jours)`} color="#6f42c1" />
+        <Box value={money(total)} label="Montant des ventes" color="#6f42c1" />
       </div>
 
       {help && (
-        <div className="rounded-lg border border-violet-200 bg-violet-50 p-3 text-[11px] text-[#374151]">
+        <div className="rounded border border-[#d6c8f5] bg-[#f3f0ff] p-3 text-[11px]">
           <div className="flex items-center justify-between gap-3">
-            <p className="flex items-center gap-1.5 text-xs font-bold text-violet-800"><Compass className="h-3.5 w-3.5" /> Vous venez de MikHmon ? Voici où retrouver vos écrans.</p>
-            <button onClick={() => setHelp(false)} className="font-semibold text-violet-700 underline">Masquer</button>
+            <p className="flex items-center gap-1.5 text-xs font-bold text-[#4c2889]"><Compass className="h-3.5 w-3.5" /> Vous venez de MikHmon ? Voici où retrouver vos écrans.</p>
+            <button type="button" onClick={() => setHelp(false)} className="text-[#007bff]">Masquer</button>
           </div>
-          <div className="mt-2 grid gap-x-6 gap-y-1 sm:grid-cols-2">
-            {[
-              ["Report › Selling Report", "Rapport de ventes", "jour, mois, année ; IP, MAC, validité"],
-              ["Dashboard › Income", "Rapport de ventes", "total du jour ou du mois"],
-              ["Users › Comment (vc-… / up-…)", "Lots", "un lot = une génération"],
-              ["Users › Print by comment", "Lots", "ouvrir dans Stock puis imprimer"],
-              ["Log › User log", "clic sur un code", "sessions, MAC, IP, refus"],
-              ["Hotspot › Expire monitor", "Expirations", "expire dans 24 h / 7 jours"],
-              ["Users (par profil)", "Stock & cycle de vie", "tickets RADIUS et MikHmon"],
-              ["Uptime · Bytes in/out · Validity", "Consommé · Reçu/Envoyé · Validité", ""],
-            ].map(([from_, to_, tail]) => (
-              <p key={from_}><span className="font-mono">{from_}</span> → <b>{to_}</b> <span className="text-[#6B7280]">{tail}</span></p>
-            ))}
+          <div className="mt-2 grid gap-x-6 gap-y-1 sm:grid-cols-2 xl:grid-cols-4">
+            {HELP.map(([a, b, c]) => <p key={a}><span className="font-mono">{a}</span> → <b>{b}</b> <span className="text-[#6c757d]">{c}</span></p>)}
           </div>
         </div>
       )}
 
-      <div className="flex gap-1 overflow-x-auto border-b border-[#E5E7EB]">
-        {tabs.map((t) => (
-          <button
-            key={t.key}
-            onClick={() => setTab(t.key)}
-            className={`flex shrink-0 items-center gap-1.5 border-b-2 px-4 py-2.5 text-sm font-medium ${tab === t.key ? "border-[#2B7FFF] text-[#2B7FFF]" : "border-transparent text-[#6B7280] hover:text-[#374151]"}`}
-          >
-            <t.icon className="h-4 w-4" /> {t.label}
-          </button>
-        ))}
+      <div>
+        <Tabs items={TABS} value={tab} onChange={setTab} />
+        <Card bodyClass="p-3">
+          {tab === "stock" && (
+            <>
+              <p className="mb-2 text-[11px] text-[#6c757d]">Cycle de vie par profil. <b>RADIUS</b> = tickets qui peuvent se connecter ; <b>Console</b> = stock créé ici (dont imprimés) ; <b>En ligne</b> = réserve de vente en ligne ; <b>Vendus</b> = depuis le début.</p>
+              <FitWidth width={920}>
+                <table className={`${tableClass} text-xs`}>
+                  <thead><tr>{["Profil", "RADIUS", "Jamais utilisés", "Actifs", "Bridés", "Épuisés", "Console", "Imprimés", "En ligne", "Vendus", "Montant vendu", "Valeur stock console"].map((h, i) => <th key={h} className={`${th} !px-1.5 ${i && i !== 2 ? "text-right" : ""}`}>{h}</th>)}</tr></thead>
+                  <tbody>
+                    {profiles.map((p) => {
+                      const ts = shownTickets.filter((t) => t.profileId === p.id);
+                      const n = (f: (t: ConsoleTicket) => boolean) => ts.filter(f).length;
+                      const fresh = n((t) => t.state === "neuf");
+                      const sold = sales.filter((r) => r.profileId === p.id);
+                      const cons = n((t) => t.special);
+                      const cell = `${td} !px-1.5 text-right`;
+                      return (
+                        <tr key={p.id}>
+                          <td className={`${td} !px-1.5 font-bold`}>{p.name}</td>
+                          <td className={cell}>{ts.length}</td>
+                          <td className={`${td} !px-1.5`}><span className="flex items-center gap-1.5"><span className="w-6 text-right">{fresh}</span><span className="h-1.5 w-16 overflow-hidden rounded bg-[#e9ecef]"><span className="block h-full bg-[#11875b]" style={{ width: `${ts.length ? (fresh / ts.length) * 100 : 0}%` }} /></span></span></td>
+                          <td className={cell}>{n((t) => t.state === "actif")}</td>
+                          <td className={cell}>0</td>
+                          <td className={cell}>{n((t) => t.state === "epuise")}</td>
+                          <td className={cell}>{cons}</td>
+                          <td className={cell}>{n((t) => t.printed)}</td>
+                          <td className={cell}>0</td>
+                          <td className={cell}>{sold.length}</td>
+                          <td className={`${cell} whitespace-nowrap`}>{money(sold.reduce((a, r) => a + r.price, 0))}</td>
+                          <td className={`${cell} whitespace-nowrap`}>{money(cons * p.price)}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </FitWidth>
+            </>
+          )}
+
+          {tab === "report" && (
+            <>
+              <p className="mb-2 text-[11px] text-[#6c757d]">Comme le <b>Selling Report</b> de MikHmon : une ligne par ticket vendu, avec l&apos;adresse IP et la MAC de sa 1re connexion. Cliquez sur un code pour voir son journal.</p>
+              <div className="mb-2 flex flex-wrap items-center gap-2">
+                <div className="inline-flex">
+                  {([["day", "Jour"], ["month", "Mois"], ["year", "Année"], ["period", "Période"]] as [Range, string][]).map(([k, l]) => (
+                    <Btn key={k} variant={range === k ? "secondary" : "o-secondary"} className="rounded-none first:rounded-l last:rounded-r" onClick={() => setRange(k)}>{l}</Btn>
+                  ))}
+                </div>
+                {range === "period" ? (
+                  <><input type="date" aria-label="Du" className={inputSm} value={from} onChange={(e) => setFrom(e.target.value)} /><input type="date" aria-label="Au" className={inputSm} value={to} onChange={(e) => setTo(e.target.value)} /></>
+                ) : (
+                  <>
+                    <Btn variant="o-secondary" size="xs" title="Précédent" aria-label="Précédent" onClick={() => shift(-1)}><ChevronLeft className="h-4 w-4" /></Btn>
+                    <input type="date" aria-label="Date" className={inputSm} value={day} onChange={(e) => setDay(e.target.value)} />
+                    <Btn variant="o-secondary" size="xs" title="Suivant" aria-label="Suivant" onClick={() => shift(1)}><ChevronRight className="h-4 w-4" /></Btn>
+                  </>
+                )}
+                <select aria-label="Profil" className={inputSm} value={pf} onChange={(e) => setPf(e.target.value)}><option value="">Tous les profils</option>{profiles.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
+                <input type="search" className={`${inputSm} min-w-[200px] flex-1`} placeholder="Rechercher : code, MAC, IP, vendeur, lot…" value={q} onChange={(e) => setQ(e.target.value)} />
+              </div>
+              <div className="mb-2 grid max-w-md grid-cols-2 gap-2">
+                <Box value={report.length} label={range === "day" ? `Ventes du ${fr(day)}` : "Ventes sur la période"} color="#28a745" />
+                <Box value={money(report.reduce((s, r) => s + r.price, 0))} label="Montant (Income)" color="#6f42c1" />
+              </div>
+              <div className="overflow-x-auto">
+                <table className={`${tableClass} min-w-[1100px] text-xs`}>
+                  <thead><tr>{["N°", "Date", "Heure", "Utilisateur", "Profil", "Commentaire", "Prix", "Adresse IP", "MAC", "Validité", "Expire le", "Routeur", "Vendeur"].map((h) => <th key={h} className={`${th} !px-1.5`}>{h}</th>)}</tr></thead>
+                  <tbody>
+                    {report.map((r, i) => (
+                      <tr key={r.id}>
+                        {[i + 1, fr(r.at), r.at.slice(11, 19), code(r.user), nameOf(r.profileId), r.comment, money(r.price), r.ip, r.mac, r.validity, fr(new Date(day0(r.at) + 86_400_000).toISOString()), routerOf(i), r.seller].map((v, k) => <td key={k} className={`${td} !px-1.5 whitespace-nowrap`}>{v}</td>)}
+                      </tr>
+                    ))}
+                    {report.length === 0 && <tr><td colSpan={13} className="py-6 text-center text-[#6c757d]">Aucune vente pour ces critères.</td></tr>}
+                  </tbody>
+                </table>
+              </div>
+              <p className="mt-1 text-[11px] text-[#6c757d]">{report.length} ligne(s)</p>
+            </>
+          )}
+
+          {tab === "sales" && (
+            <div className="space-y-4">
+              <p className="text-[11px] text-[#6c757d]">Toutes les ventes de la période (en ligne et revendeurs, chaque ticket compté une fois). <b>{periodSales.length}</b> vente(s) · <b>{money(total)}</b>.</p>
+              <div className="flex h-40 items-end gap-1 border-b border-[#dee2e6]">
+                {days.map(([d, v]) => (
+                  <div key={d} className="flex h-full flex-1 flex-col justify-end" title={`${fr(d)} : ${money(v.total)}`}>
+                    <div className="mx-auto w-full max-w-10 rounded-t bg-[#11875b]/80" style={{ height: `${(v.total / maxDay) * 100}%` }} />
+                    <span className="text-center text-[9px] text-[#6c757d]">{d.slice(8, 10)}/{d.slice(5, 7)}</span>
+                  </div>
+                ))}
+              </div>
+              <div className="grid gap-4 md:grid-cols-2">
+                {summary("Par profil", "Profil", group((r) => nameOf(r.profileId)))}
+                {summary("Par vendeur", "Vendeur", group((r) => r.seller))}
+                {summary("Par canal", "Canal", group((r) => (r.seller === "Moi (admin)" ? "Vente directe" : "Revendeur")))}
+                {summary("Par routeur (routeur de la 1re connexion)", "Routeur", group((r) => routerOf(r.id)))}
+              </div>
+              <div>
+                <h6 className="mb-1 text-sm font-bold">Dernières ventes</h6>
+                <div className="overflow-x-auto">
+                  <table className={`${tableClass} min-w-[640px]`}>
+                    <thead><tr>{["Date", "Ticket", "Profil", "Vendeur", "Prix", "Routeur"].map((h) => <th key={h} className={th}>{h}</th>)}</tr></thead>
+                    <tbody>{periodSales.slice(0, 10).map((r, i) => <tr key={r.id}><td className={td}>{fr(r.at)} {r.at.slice(11, 16)}</td><td className={td}>{code(r.user)}</td><td className={td}>{nameOf(r.profileId)}</td><td className={td}>{r.seller}</td><td className={td}>{money(r.price)}</td><td className={td}>{routerOf(i)}</td></tr>)}</tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {tab === "lots" && (
+            <>
+              <p className="mb-2 text-[11px] text-[#6c757d]">Un <b>lot</b> = les tickets créés ensemble, comme le <b>commentaire</b> (vc-… / up-…) de MikHmon.</p>
+              <div className="mb-2 flex flex-wrap items-center gap-2">
+                <select aria-label="Origine" className={inputSm} value={origin} onChange={(e) => setOrigin(e.target.value)}>
+                  <option value="all">Toutes les origines</option>
+                  <option value="console">Console (imprimés ici)</option>
+                  <option value="radius">RADIUS (créés ensemble)</option>
+                  <option value="unit">RADIUS à l&apos;unité</option>
+                  <option value="mikhmon">MikHmon (commentaire)</option>
+                </select>
+                <select aria-label="Profil" className={inputSm} value={pf} onChange={(e) => setPf(e.target.value)}><option value="">Tous les profils</option>{profiles.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
+                <input type="search" className={inputSm} placeholder="Lot, commentaire, code…" value={lotQ} onChange={(e) => setLotQ(e.target.value)} />
+                <label className="flex items-center gap-1.5 text-xs"><input type="checkbox" checked={freshOnly} onChange={(e) => setFreshOnly(e.target.checked)} /> Seulement les lots avec des tickets neufs</label>
+              </div>
+              <div className="overflow-x-auto">
+                <table className={`${tableClass} min-w-[1000px] text-xs`}>
+                  <thead><tr>{["Lot / commentaire", "Origine", "Profil", "Créé le", "Tickets", "Jamais utilisés", "Utilisés", "Épuisés", "Vendus", "Montant", "Routeur(s)", ""].map((h) => <th key={h} className={`${th} !px-1.5`}>{h}</th>)}</tr></thead>
+                  <tbody>
+                    {lots.map((l, i) => {
+                      const ts = shownTickets.filter((t) => t.lotId === l.id);
+                      const kind = l.count === 1 ? "unit" : "console";
+                      const fresh = ts.filter((t) => t.state === "neuf").length;
+                      if (origin !== "all" && origin !== kind) return null;
+                      if (pf && l.profileId !== pf) return null;
+                      if (freshOnly && !fresh) return null;
+                      if (lotQ && !`${l.id} ${ts.map((t) => t.user).join(" ")}`.toLowerCase().includes(lotQ.toLowerCase())) return null;
+                      const used = ts.length - fresh;
+                      const price = profiles.find((p) => p.id === l.profileId)?.price ?? 0;
+                      const c = `${td} !px-1.5`;
+                      return (
+                        <tr key={l.id}>
+                          <td className={`${c} font-bold`}>{kind === "unit" ? "À l'unité" : l.id}</td>
+                          <td className={c}><span className="rounded bg-[#e9ecef] px-1 text-[10px]">{kind === "unit" ? "À L'UNITÉ" : "CONSOLE"}</span></td>
+                          <td className={c}>{nameOf(l.profileId)}</td>
+                          <td className={c}>{fr(l.createdAt)}</td>
+                          <td className={c}>{ts.length}</td>
+                          <td className={c}><span className="flex items-center gap-1.5">{fresh}<span className="h-1.5 w-12 overflow-hidden rounded bg-[#e9ecef]"><span className="block h-full bg-[#11875b]" style={{ width: `${ts.length ? (fresh / ts.length) * 100 : 0}%` }} /></span></span></td>
+                          <td className={c}>{used}</td>
+                          <td className={c}>{ts.filter((t) => t.state === "epuise").length}</td>
+                          <td className={c}>{used}</td>
+                          <td className={`${c} whitespace-nowrap`}>{money(used * price)}</td>
+                          <td className={c}>{routerOf(i)}</td>
+                          <td className={c}><Btn size="xs" variant="o-secondary" onClick={() => setCodes(l.id)}><List className="h-3 w-3" /> Codes</Btn></td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
+
+          {tab === "expiry" && (
+            <>
+              <p className="mb-2 text-[11px] text-[#6c757d]">Tickets en cours dont la <b>validité</b> se termine bientôt — comme l&apos;<b>Expire monitor</b> de MikHmon.</p>
+              <div className="mb-2 flex flex-wrap gap-2">
+                <select aria-label="Fenêtre" className={inputSm} value={window_} onChange={(e) => setWindow(e.target.value)}>
+                  <option value="24">Expirent dans les 24 heures</option>
+                  <option value="72">Expirent dans les 3 jours</option>
+                  <option value="168">Expirent dans les 7 jours</option>
+                </select>
+                <select aria-label="Profil" className={inputSm} value={pf} onChange={(e) => setPf(e.target.value)}><option value="">Tous les profils</option>{profiles.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
+              </div>
+              <div className="overflow-x-auto">
+                <table className={`${tableClass} min-w-[820px]`}>
+                  <thead><tr>{["Code", "Profil", "1re connexion", "Expire le", "Reste", "Temps consommé", "Données", "État"].map((h) => <th key={h} className={th}>{h}</th>)}</tr></thead>
+                  <tbody>
+                    {DEMO_SESSIONS.filter((s) => s.validityLeftMin <= Number(window_) * 60 && (!pf || s.profile === nameOf(pf))).sort((a, b) => a.validityLeftMin - b.validityLeftMin).map((s) => (
+                      <tr key={s.code}>
+                        <td className={td}>{code(s.code)}</td><td className={td}>{s.profile}</td><td className={td}>{s.firstLogin}</td><td className={`${td} font-bold`}>{s.validUntil}</td>
+                        <td className={td}>{hm(s.validityLeftMin)}</td><td className={td}>{hm(s.usedMin)}</td><td className={td}>{size(s.usedMb)}</td>
+                        <td className={td}><span className="rounded bg-[#28a745] px-1.5 py-0.5 text-[10px] font-bold text-white">en ligne</span></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
+
+          {tab === "sellers" && (
+            <div className="overflow-x-auto">
+              <table className={`${tableClass} min-w-[760px]`}>
+                <thead><tr>{["Vendeur", "Ventes", "Montant", "Commission", "Crédit utilisé / plafond", "Dernière vente"].map((h) => <th key={h} className={th}>{h}</th>)}</tr></thead>
+                <tbody>
+                  {group((r) => r.seller).map(([name, v]) => {
+                    const p = INITIAL_PARTNERS.find((x) => x.name === name);
+                    const last = periodSales.filter((r) => r.seller === name).reduce((m, r) => (r.at > m ? r.at : m), "");
+                    return (
+                      <tr key={name}>
+                        <td className={`${td} font-bold`}>{name}</td><td className={td}>{v.n}</td><td className={td}>{money(v.total)}</td>
+                        <td className={td}>{p ? `${p.commission} %` : "—"}</td><td className={td}>{p ? `${money(p.creditUsed)} / ${money(p.creditLimit)}` : "—"}</td>
+                        <td className={td}>{last ? `${fr(last)} ${last.slice(11, 16)}` : "—"}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {tab === "gaps" && (
+            <>
+              <p className="mb-2 text-[11px] text-[#6c757d]">Contrôles de cohérence entre la base (ventes, stock de la console) et RADIUS.</p>
+              {gapTable("Vendus mais absents de RADIUS", periodSales.filter((r) => !tickets.some((t) => t.user === r.user)))}
+              {gapTable("En stock console mais absents de RADIUS", [])}
+            </>
+          )}
+        </Card>
       </div>
 
-      {/* Stock & cycle de vie */}
-      {tab === "stock" && (
-        <div className="rounded-lg border border-[#E5E7EB] bg-white">
-          <p className="border-b border-[#E5E7EB] px-3 py-2 text-[11px] text-[#6B7280]">Cycle de vie par profil. <b>RADIUS</b> : tickets qui peuvent se connecter ; <b>Console</b> : stock créé ici (dont imprimés) ; <b>En ligne</b> : réserve de vente en ligne ; <b>Vendus</b> : depuis le début.</p>
-          <FitWidth width={900}>
-            <table className="w-full text-xs">
-              <thead className="text-[#1A1D26]">
-                <tr className="border-b-2 border-[#E5E7EB]">
-                  {["Profil", "RADIUS", "Jamais utilisés", "Actifs", "Bridés", "Épuisés", "Console", "Imprimés", "En ligne", "Vendus", "Montant vendu", "Valeur stock console"].map((h, i) => (
-                    <th key={h} className={`px-1.5 py-1.5 align-bottom ${i === 0 || i === 2 ? "text-left" : "text-right"}`}>{h}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#F0F2F5]">
-                {profiles.map((p) => {
-                  const all = tickets.filter((t) => t.profileId === p.id);
-                  const ts = all.filter((t) => ticketFilter === "all" || (ticketFilter === "printed" ? t.printed : t.state === ticketFilter));
-                  const n = (f: (t: (typeof ts)[number]) => boolean) => ts.filter(f).length;
-                  const fresh = n((t) => t.state === "neuf");
-                  const sold = periodSales.filter((r) => r.profileId === p.id);
-                  const cons = n((t) => t.special);
-                  return (
-                    <tr key={p.id}>
-                      <td className="px-1.5 py-1 font-semibold text-[#1A1D26]">{p.name}</td>
-                      <td className="px-1.5 py-1 text-right">{ts.length}</td>
-                      <td className="px-1.5 py-1"><span className="flex items-center gap-1.5"><span className="w-6 text-right">{fresh}</span><span className="h-1.5 w-16 overflow-hidden rounded bg-[#E5E7EB]"><span className="block h-full bg-emerald-600" style={{ width: `${ts.length ? (fresh / ts.length) * 100 : 0}%` }} /></span></span></td>
-                      <td className="px-1.5 py-1 text-right">{n((t) => t.state === "actif")}</td>
-                      <td className="px-1.5 py-1 text-right">0</td>
-                      <td className="px-1.5 py-1 text-right">{n((t) => t.state === "epuise")}</td>
-                      <td className="px-1.5 py-1 text-right">{cons}</td>
-                      <td className="px-1.5 py-1 text-right">{n((t) => t.printed)}</td>
-                      <td className="px-1.5 py-1 text-right">0</td>
-                      <td className="px-1.5 py-1 text-right">{sold.length}</td>
-                      <td className="whitespace-nowrap px-1.5 py-1 text-right">{money(sold.reduce((x, r) => x + r.price, 0))}</td>
-                      <td className="whitespace-nowrap px-1.5 py-1 text-right">{money(cons * p.price)}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </FitWidth>
-        </div>
-      )}
-
-      {/* Rapport de ventes */}
-      {tab === "report" && (
-        <div className="space-y-3 rounded-xl border border-[#E5E7EB] bg-white p-4">
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex overflow-hidden rounded-lg border border-[#D1D5DB] text-sm">
-              {([["day", "Jour"], ["month", "Mois"], ["year", "Année"], ["period", "Période"]] as [Range, string][]).map(([k, l]) => (
-                <button key={k} onClick={() => setRange(k)} className={`px-3.5 py-1.5 ${range === k ? "bg-[#2B7FFF] text-white" : "bg-white text-[#374151] hover:bg-[#F3F4F6]"}`}>{l}</button>
-              ))}
-            </div>
-            {range === "period" ? (
-              <>
-                <input type="date" className={field} value={from} onChange={(e) => setFrom(e.target.value)} aria-label="Du" />
-                <span className="text-[#6B7280]">→</span>
-                <input type="date" className={field} value={to} onChange={(e) => setTo(e.target.value)} aria-label="Au" />
-              </>
-            ) : (
-              <input type="date" className={field} value={day} onChange={(e) => setDay(e.target.value)} aria-label="Date" />
-            )}
-            <select className={field} value={pf} onChange={(e) => setPf(e.target.value)} aria-label="Profil">
-              <option value="">Tous les profils</option>
-              {profiles.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-            </select>
-            <input className={`${field} min-w-[180px] flex-1`} placeholder="Rechercher : code, adresse IP, MAC…" value={q} onChange={(e) => setQ(e.target.value)} />
-          </div>
-
-          <div className="flex flex-wrap items-baseline gap-x-8 gap-y-1">
-            <p><span className="text-2xl font-bold text-[#1A1D26]">{filtered.length}</span> <span className="text-xs text-[#6B7280]">ventes sur la période</span></p>
-            <p><span className="text-2xl font-bold text-[#2B7FFF]">{money(filteredTotal)}</span> <span className="text-xs text-[#6B7280]">montant encaissé</span></p>
-          </div>
-
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[820px] text-sm">
-              <thead className="text-left text-xs text-[#6B7280]">
-                <tr className="border-b border-[#E5E7EB]">
-                  <th className="px-2 py-2">N°</th><th className="px-2 py-2">Date</th><th className="px-2 py-2">Heure</th><th className="px-2 py-2">Utilisateur</th>
-                  <th className="px-2 py-2">Profil</th><th className="px-2 py-2">Commentaire</th><th className="px-2 py-2 text-right">Prix</th><th className="px-2 py-2">Adresse IP</th>
-                  <th className="px-2 py-2">MAC</th><th className="px-2 py-2">Validité</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#F0F2F5]">
-                {filtered.length === 0 && <tr><td colSpan={10} className="py-10 text-center text-[#6B7280]">Aucune vente pour ces critères.</td></tr>}
-                {filtered.map((r) => (
-                  <tr key={r.id} className="hover:bg-[#FAFBFC]">
-                    <td className="px-2 py-2 text-[#6B7280]">{r.id}</td>
-                    <td className="px-2 py-2">{fmtDate(r.at)}</td>
-                    <td className="px-2 py-2">{fmtTime(r.at)}</td>
-                    <td className="px-2 py-2 font-mono text-[#2B7FFF]">{r.user}</td>
-                    <td className="px-2 py-2">{nameOf(r.profileId)}</td>
-                    <td className="px-2 py-2 text-[#6B7280]">{r.comment}</td>
-                    <td className="px-2 py-2 text-right font-semibold">{money(r.price)}</td>
-                    <td className="px-2 py-2 font-mono text-xs">{r.ip}</td>
-                    <td className="px-2 py-2 font-mono text-xs">{r.mac}</td>
-                    <td className="px-2 py-2">{r.validity}</td>
-                  </tr>
-                ))}
-              </tbody>
+      {codes && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4" onClick={() => setCodes(null)}>
+          <div className="max-h-[80vh] w-full max-w-md overflow-auto rounded bg-white" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between border-b border-[#dee2e6] px-4 py-2.5"><b>Codes du lot</b><button type="button" aria-label="Fermer" onClick={() => setCodes(null)}><X className="h-4 w-4" /></button></div>
+            <table className={tableClass}>
+              <thead><tr><th className={th}>Utilisateur</th><th className={th}>Mot de passe</th><th className={th}>Statut</th></tr></thead>
+              <tbody>{tickets.filter((t) => t.lotId === codes).map((t) => <tr key={t.id}><td className={`${td} font-mono`}>{t.user}</td><td className={`${td} font-mono`}>{t.password}</td><td className={td}>{t.state === "epuise" ? "épuisé" : t.state}</td></tr>)}</tbody>
             </table>
           </div>
-        </div>
-      )}
-
-      {/* Ventes */}
-      {tab === "sales" && (
-        <div className="space-y-4">
-          <div className="rounded-xl border border-[#E5E7EB] bg-white p-4">
-            <p className="mb-3 text-sm text-[#6B7280]"><b className="text-[#1A1D26]">{kpi.count}</b> vente(s) · {money(kpi.total)} · répartition par heure</p>
-            <div className="flex h-40 items-end gap-1">
-              {byHour.map((v, h) => (
-                <div key={h} className="group relative flex-1">
-                  <div className="rounded-t bg-emerald-500/80 group-hover:bg-emerald-500" style={{ height: `${(v / maxHour) * 100}%`, minHeight: v ? 3 : 1 }} />
-                  <span className="pointer-events-none absolute -top-6 left-1/2 hidden -translate-x-1/2 whitespace-nowrap rounded bg-[#1F2937] px-1.5 py-0.5 text-[10px] text-white group-hover:block">{h}h : {money(v)}</span>
-                </div>
-              ))}
-            </div>
-            <div className="mt-1 flex justify-between text-[10px] text-[#9CA3AF]"><span>0h</span><span>6h</span><span>12h</span><span>18h</span><span>23h</span></div>
-          </div>
-          <div className="grid gap-4 md:grid-cols-2">
-            {[
-              { title: "Par profil", rows: byProfile.map(([k, v]) => [nameOf(k), v] as const) },
-              { title: "Par vendeur", rows: bySeller.map(([k, v]) => [k, v] as const) },
-            ].map((blk) => (
-              <div key={blk.title} className="rounded-xl border border-[#E5E7EB] bg-white p-4">
-                <h3 className="mb-3 text-sm font-semibold text-[#1A1D26]">{blk.title}</h3>
-                <ul className="space-y-2.5">
-                  {blk.rows.map(([name, v]) => (
-                    <li key={name}>
-                      <div className="flex justify-between text-xs"><span className="truncate text-[#374151]">{name}</span><span className="shrink-0 font-semibold">{v.n} · {money(v.total)}</span></div>
-                      <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-[#F0F2F5]"><div className="h-full rounded-full bg-[#2B7FFF]" style={{ width: `${(v.total / (blk.rows[0]?.[1].total || 1)) * 100}%` }} /></div>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Lots */}
-      {tab === "lots" && (
-        <div className="overflow-x-auto rounded-xl border border-[#E5E7EB] bg-white">
-          <table className="w-full min-w-[600px] text-sm">
-            <thead className="text-left text-xs text-[#6B7280]"><tr className="border-b border-[#E5E7EB]"><th className="px-4 py-2.5">Lot</th><th className="px-3 py-2.5">Profil</th><th className="px-3 py-2.5">Vendeur</th><th className="px-3 py-2.5">Créé le</th><th className="px-3 py-2.5 text-right">Quantité</th><th className="px-3 py-2.5 text-right">Neufs</th><th className="px-4 py-2.5 text-right">Imprimés</th></tr></thead>
-            <tbody className="divide-y divide-[#F0F2F5]">
-              {lots.map((l) => {
-                const ts = tickets.filter((t) => t.lotId === l.id);
-                return (
-                  <tr key={l.id}>
-                    <td className="px-4 py-2.5 font-mono text-xs text-[#6B7280]">{l.id}</td>
-                    <td className="px-3 py-2.5 font-medium">{nameOf(l.profileId)}</td>
-                    <td className="px-3 py-2.5">{l.seller}</td>
-                    <td className="px-3 py-2.5">{fmtDate(l.createdAt)}</td>
-                    <td className="px-3 py-2.5 text-right">{l.count}</td>
-                    <td className="px-3 py-2.5 text-right">{ts.filter((t) => t.state === "neuf").length}</td>
-                    <td className="px-4 py-2.5 text-right">{ts.filter((t) => t.printed).length}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
-
-      {/* Expirations */}
-      {tab === "expiry" && (
-        <div className="overflow-x-auto rounded-xl border border-[#E5E7EB] bg-white">
-          <p className="border-b border-[#E5E7EB] px-4 py-3 text-xs text-[#6B7280]">Tickets actifs et leur validité après le premier login. Les dates d&apos;expiration réelles viendront de RADIUS.</p>
-          <table className="w-full min-w-[480px] text-sm">
-            <thead className="text-left text-xs text-[#6B7280]"><tr className="border-b border-[#E5E7EB]"><th className="px-4 py-2.5">Utilisateur</th><th className="px-3 py-2.5">Profil</th><th className="px-4 py-2.5">Validité</th></tr></thead>
-            <tbody className="divide-y divide-[#F0F2F5]">
-              {tickets.filter((t) => t.state === "actif").slice(0, 30).map((t) => (
-                <tr key={t.id}><td className="px-4 py-2.5 font-mono">{t.user}</td><td className="px-3 py-2.5">{nameOf(t.profileId)}</td><td className="px-4 py-2.5">{profiles.find((p) => p.id === t.profileId)?.validity || "—"}</td></tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-
-      {/* Vendeurs */}
-      {tab === "gaps" && (
-        <div className="rounded-xl border border-[#E5E7EB] bg-white p-5 text-sm text-[#374151]">
-          <p className="font-semibold text-[#1A1D26]">Écarts entre ventes et connexions</p>
-          <p className="mt-1 text-[#6B7280]">Tickets connectés sans vente enregistrée, ou vendus mais jamais utilisés après leur validité.</p>
-          <p className="mt-4 rounded-lg bg-emerald-50 px-3 py-2 text-emerald-700">Aucun écart détecté. Le contrôle comparera la base et les journaux RADIUS une fois le serveur branché.</p>
-        </div>
-      )}
-
-      {tab === "sellers" && (
-        <div className="overflow-x-auto rounded-xl border border-[#E5E7EB] bg-white">
-          <table className="w-full min-w-[480px] text-sm">
-            <thead className="text-left text-xs text-[#6B7280]"><tr className="border-b border-[#E5E7EB]"><th className="px-4 py-2.5">Vendeur</th><th className="px-3 py-2.5 text-right">Ventes</th><th className="px-4 py-2.5 text-right">Montant</th></tr></thead>
-            <tbody className="divide-y divide-[#F0F2F5]">
-              {bySeller.map(([name, v]) => (
-                <tr key={name}><td className="px-4 py-2.5 font-medium">{name}</td><td className="px-3 py-2.5 text-right">{v.n}</td><td className="px-4 py-2.5 text-right font-semibold">{money(v.total)}</td></tr>
-              ))}
-            </tbody>
-          </table>
         </div>
       )}
     </div>

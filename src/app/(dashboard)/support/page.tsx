@@ -1,5 +1,6 @@
 "use client";
 
+import { SUPPORT_PHONE, SUPPORT_WHATSAPP } from "@/lib/support";
 import { useState, useEffect, useRef } from "react";
 import { useSupport } from "@/hooks/use-support";
 import type { SupportStatus, SupportMessage } from "@/lib/supabase/types";
@@ -207,7 +208,7 @@ export default function SupportPage() {
         </a>
 
         <a
-          href="https://wa.me/22960000000"
+          href={SUPPORT_WHATSAPP}
           target="_blank"
           rel="noopener noreferrer"
           className="rounded-2xl border border-[#E8ECF1] bg-white p-5 shadow-[0_1px_3px_rgba(0,0,0,0.04)] hover:border-[#2B7FFF] hover:shadow-md transition-all text-left"
@@ -218,7 +219,7 @@ export default function SupportPage() {
             </div>
             <div>
               <p className="font-semibold text-[#1A1D26] text-sm">WhatsApp</p>
-              <p className="text-xs text-[#9CA3AF]">+229 60 00 00 00</p>
+              <p className="text-xs text-[#9CA3AF]">{SUPPORT_PHONE}</p>
             </div>
           </div>
           <p className="text-xs text-[#6B7280]">Disponible lun-sam, 8h-20h</p>

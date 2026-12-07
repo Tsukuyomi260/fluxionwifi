@@ -16,8 +16,10 @@ import {
   Users,
   Wifi,
   BarChart3,
+  MessageCircle,
 } from "lucide-react";
 import { useUser } from "@/hooks/use-user";
+import { SUPPORT_PHONE, SUPPORT_WHATSAPP } from "@/lib/support";
 import { useCurrency } from "@/hooks/use-currency";
 import { createClient } from "@/lib/supabase/client";
 import { getCountries } from "@/lib/currency";
@@ -68,6 +70,7 @@ export default function AccountPage() {
   }
 
   const tools: { label: string; desc: string; icon: React.ComponentType<{ className?: string }>; href?: string; action?: Modal }[] = [
+    { label: "WhatsApp FLUXIONWIFI", desc: SUPPORT_PHONE, icon: MessageCircle, href: SUPPORT_WHATSAPP },
     { label: "Gérer mon Affiliation", desc: "Parrainage et commissions", icon: Gift, href: "/affiliation" },
     { label: "Trouver un ticket vendu", desc: "Vérifier l'état d'un ticket", icon: Search, action: "verify" },
     { label: "Rapports de Ventes Globales", desc: "Ventes par période et par profil", icon: BarChart3, href: "/console/inventory" },

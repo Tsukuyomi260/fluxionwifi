@@ -4,6 +4,8 @@ import { useState } from "react";
 import { useCurrency } from "@/hooks/use-currency";
 import { useSellers } from "@/hooks/use-sellers";
 import { useTickets } from "@/hooks/use-tickets";
+import { LogoutButton } from "@/components/layout/logout-button";
+import { downloadCsv } from "@/components/console/lte";
 import { PartnersManager } from "@/components/partners/partners-manager";
 import type { Seller, SellerStatus } from "@/lib/supabase/types";
 import {
@@ -24,6 +26,13 @@ import {
   Banknote,
   Database,
 } from "lucide-react";
+
+const SALE_TYPES: Record<string, string> = {
+  brute: "Vente brute",
+  nette: "Vente nette",
+  "brute-connecte": "Vente brute connecté",
+  "nette-connecte": "Vente nette connecté",
+};
 
 export default function SellersPage() {
   const { currency, phonePrefix } = useCurrency();
@@ -82,6 +91,13 @@ export default function SellersPage() {
 
   const filteredAssignments = filterAssignmentsByPeriod();
 
+  function exportRows(list: typeof assignments, name: string) {
+    downloadCsv(name, [
+      ["Date", "Vendeur", "Catégorie", "Montant"],
+      ...list.map((a) => [new Date(a.created_at).toLocaleString("fr-FR"), a.seller?.name ?? "", a.profile?.name ?? "", (a.quantity || 0) * 2000]),
+    ]);
+  }
+
   async function handleAddSeller() {
     if (!addForm.name || !addForm.phone) return;
     setSubmitting(true);
@@ -126,10 +142,11 @@ export default function SellersPage() {
         <div>
           <h1 className="text-xl font-bold text-white">
             Inventaire{" "}
-            <span className="text-orange-400">(Ventes Brutes)</span>{" "}
+            <span className="text-orange-400">({SALE_TYPES[typeVente]})</span>{" "}
             <span className="text-slate-400 text-base">({currency})</span>
           </h1>
         </div>
+        <LogoutButton />
       </div>
 
       {/* Stats cards */}
@@ -232,8 +249,7 @@ export default function SellersPage() {
                 onChange={(e) => setTypeVente(e.target.value)}
                 className="h-9 pl-3 pr-8 rounded-lg bg-amber-500 text-white text-sm appearance-none focus:outline-none min-w-[120px]"
               >
-                <option value="brute">Vente brute</option>
-                <option value="nette">Vente nette</option>
+                {Object.entries(SALE_TYPES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
               </select>
               <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-white/70 pointer-events-none" />
             </div>
@@ -244,21 +260,21 @@ export default function SellersPage() {
       {/* Export buttons + sales table */}
       <div className="rounded-xl border border-[#374151] bg-[#111827] overflow-hidden mb-8">
         <div className="flex items-center justify-end gap-2 px-5 py-3 border-b border-[#374151]">
-          <button className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-4 py-1.5 text-xs font-medium text-white hover:bg-emerald-600 transition-colors">
+          <button type="button" onClick={() => window.print()} className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-4 py-1.5 text-xs font-medium text-white hover:bg-emerald-600 transition-colors">
             <Printer className="h-3.5 w-3.5" />
             Imprimer
           </button>
-          <button className="inline-flex items-center gap-1.5 rounded-lg bg-red-500 px-4 py-1.5 text-xs font-medium text-white hover:bg-red-600 transition-colors">
+          <button type="button" onClick={() => window.print()} className="inline-flex items-center gap-1.5 rounded-lg bg-red-500 px-4 py-1.5 text-xs font-medium text-white hover:bg-red-600 transition-colors">
             <FileText className="h-3.5 w-3.5" />
             PDF
           </button>
-          <button className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-1.5 text-xs font-medium text-white hover:bg-emerald-700 transition-colors">
+          <button type="button" onClick={() => exportRows(filteredAssignments, "ventes.csv")} className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-1.5 text-xs font-medium text-white hover:bg-emerald-700 transition-colors">
             <FileSpreadsheet className="h-3.5 w-3.5" />
             Excel
           </button>
         </div>
 
-        <table className="w-full text-sm">
+        <div className="overflow-x-auto"><table className="w-full text-sm">
           <thead>
             <tr className="border-b border-[#374151]">
               <th className="text-left px-5 py-3 text-xs font-semibold text-orange-400 uppercase">
@@ -326,7 +342,7 @@ export default function SellersPage() {
               ))
             )}
           </tbody>
-        </table>
+        </table></div>
       </div>
 
       {/* Remboursements section */}
@@ -424,8 +440,8 @@ export default function SellersPage() {
                 className="h-9 pl-3 pr-8 rounded-lg bg-[#374151] text-white text-sm appearance-none focus:outline-none min-w-[150px]"
               >
                 <option value="all">Toutes les m&eacute;thodes</option>
-                <option value="manual">Manuel</option>
-                <option value="aggregator">Agr&eacute;gateur</option>
+                <option value="aggregator">Agr&eacute;gateur uniquement</option>
+                <option value="manual">Manuel uniquement</option>
               </select>
               <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-white/70 pointer-events-none" />
             </div>
@@ -454,17 +470,17 @@ export default function SellersPage() {
       {/* Remboursements export + table */}
       <div className="rounded-xl border border-[#374151] bg-[#111827] overflow-hidden mb-6">
         <div className="flex items-center justify-start gap-2 px-5 py-3 border-b border-[#374151]">
-          <button className="inline-flex items-center gap-1.5 rounded-lg bg-red-500 px-4 py-1.5 text-xs font-medium text-white hover:bg-red-600 transition-colors">
+          <button type="button" onClick={() => window.print()} className="inline-flex items-center gap-1.5 rounded-lg bg-red-500 px-4 py-1.5 text-xs font-medium text-white hover:bg-red-600 transition-colors">
             <FileText className="h-3.5 w-3.5" />
             PDF
           </button>
-          <button className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-1.5 text-xs font-medium text-white hover:bg-emerald-700 transition-colors">
+          <button type="button" onClick={() => exportRows(assignments, "remboursements.csv")} className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-1.5 text-xs font-medium text-white hover:bg-emerald-700 transition-colors">
             <FileSpreadsheet className="h-3.5 w-3.5" />
             Excel
           </button>
         </div>
 
-        <table className="w-full text-sm">
+        <div className="overflow-x-auto"><table className="w-full text-sm">
           <thead>
             <tr className="border-b border-[#374151]">
               <th className="text-left px-5 py-3 text-xs font-semibold text-orange-400 uppercase">
@@ -530,7 +546,7 @@ export default function SellersPage() {
               ))
             )}
           </tbody>
-        </table>
+        </table></div>
       </div>
 
       {/* Bouton flottant : Gestion Partenaires (comme EVISIONS CONNECT) */}

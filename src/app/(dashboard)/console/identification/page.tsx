@@ -1,16 +1,18 @@
 "use client";
 
-import { Card, Check, Title, useStored } from "@/components/console/ui";
+import { Contact } from "lucide-react";
+import { Card, PageTitle, Switch } from "@/components/console/lte";
+import { useStored } from "@/components/console/ui";
 
 export default function ConsoleIdentificationPage() {
   const [on, setOn] = useStored("fluxion-identification", false);
   return (
-    <div className="space-y-5">
-      <Title>Identification des clients</Title>
-      <Card title="Identification des clients">
-        <p className="mb-4 text-xs text-[#6B7280]">Chaque changement est enregistré aussitôt.</p>
-        <Check checked={on} onChange={setOn}><b>Activer l&apos;identification des clients</b></Check>
-        <p className="mt-3 rounded-lg border-l-4 border-amber-400 bg-amber-50 px-4 py-3 text-sm text-[#374151]">Une fois activée, les clients doivent être enregistrés depuis la page de vente des tickets avant de pouvoir être servis. La fiche client comprend le nom, le téléphone et les documents.</p>
+    <div>
+      <PageTitle>Identification des clients</PageTitle>
+      <Card outline="#007bff" title={<><Contact className="h-4 w-4" /> Identification des clients</>}>
+        <p className="mb-3 text-xs text-[#6c757d]">Chaque changement est enregistré aussitôt.</p>
+        <Switch checked={on} onChange={setOn} label={<span className="text-xs">Activer l&apos;identification des clients</span>} />
+        <p className="mt-3 text-xs text-[#6c757d]">Lorsque activée, les clients devront être enregistrés depuis la Page de Vente des Tickets (section « Gestion des Clients ») avant de pouvoir être servis. La fiche client comprend nom, téléphone et documents.</p>
       </Card>
     </div>
   );

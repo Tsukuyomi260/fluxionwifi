@@ -2,7 +2,9 @@
 
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { X, MessageCircle, Smartphone, Bot, Headphones } from "lucide-react";
+import { SUPPORT_WHATSAPP } from "@/lib/support";
+import { AssistantPanel } from "./assistant-panel";
+import { X, MessageCircle, Smartphone, Phone, Bot, Headphones } from "lucide-react";
 
 interface QuickAction {
   label: string;
@@ -12,14 +14,15 @@ interface QuickAction {
 }
 
 const actions: QuickAction[] = [
+  { label: "Support WhatsApp", icon: Phone, bg: "bg-emerald-500", href: SUPPORT_WHATSAPP },
   { label: "Application mobile", icon: Smartphone, bg: "bg-amber-500", href: "/console/downloads" },
-  { label: "Agent FLUXION", icon: Bot, bg: "bg-sky-700", href: "/support" },
-  { label: "Discussions & Support", icon: MessageCircle, bg: "bg-violet-500", href: "/support" },
+  { label: "Discussions & Support", icon: MessageCircle, bg: "bg-violet-500" },
   { label: "Ticket d'assistance", icon: Headphones, bg: "bg-red-500", href: "/services" },
 ];
 
 export function QuickActionsFab() {
   const [open, setOpen] = useState(false);
+  const [assistant, setAssistant] = useState(false);
   const router = useRouter();
   const fabRef = useRef<HTMLDivElement>(null);
 
@@ -37,11 +40,14 @@ export function QuickActionsFab() {
 
   const handleAction = (action: QuickAction) => {
     setOpen(false);
-    if (action.href) router.push(action.href);
+    if (action.href?.startsWith("https:")) window.open(action.href, "_blank", "noopener,noreferrer");
+    else if (action.href) router.push(action.href);
+    else setAssistant(true);
   };
 
   return (
     <>
+      {assistant && <AssistantPanel onClose={() => setAssistant(false)} />}
       {/* FAB vertical stack */}
       <div ref={fabRef} className="fixed bottom-20 right-2 lg:bottom-8 lg:right-3 z-40 flex flex-col items-end gap-2">
         {/* Action items */}

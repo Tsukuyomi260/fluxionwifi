@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { LayoutDashboard } from "lucide-react";
@@ -16,8 +17,14 @@ export default function DashboardLayout({
   // La barre "FLUXIONWIFI", la barre du bas et les boutons flottants restent sur le tableau de bord.
   const pathname = usePathname();
   const home = pathname === "/dashboard";
-  // La page de vente a sa propre barre du bas.
-  const ownNav = pathname === "/tickets";
+  // Ces écrans ont leur propre navigation (menu, barre du bas ou bouton de retour).
+  const ownNav = pathname === "/tickets" || pathname.startsWith("/console") || pathname === "/vpn" || pathname === "/finance/balance";
+  const main = useRef<HTMLElement>(null);
+
+  // Chaque page s'ouvre en haut, quelle que soit la position quittée.
+  useEffect(() => {
+    main.current?.scrollTo({ top: 0, behavior: "instant" });
+  }, [pathname]);
 
   return (
     <div className="flex h-screen flex-col overflow-hidden bg-[#F5F7FA]">
@@ -27,7 +34,7 @@ export default function DashboardLayout({
           <Header onMenuToggle={() => {}} />
         </div>
       )}
-      <main className={`flex-1 overflow-y-auto px-4 lg:px-6 scroll-smooth ${home ? "pt-20 pb-20 lg:pt-6 lg:pb-8" : "pt-4 pb-4 lg:pt-6 lg:pb-8"}`}>
+      <main ref={main} className={`flex-1 overflow-y-auto px-4 lg:px-6 ${home ? "pt-20 pb-20 lg:pt-6 lg:pb-8" : "pt-4 pb-4 lg:pt-6 lg:pb-8"}`}>
         {children}
       </main>
       {home ? (

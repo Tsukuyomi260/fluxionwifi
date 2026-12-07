@@ -31,6 +31,9 @@ import {
   ShoppingBag,
 } from "lucide-react";
 import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
+import { useUser } from "@/hooks/use-user";
+import { LogoutButton } from "@/components/layout/logout-button";
 import { useCurrency } from "@/hooks/use-currency";
 import { getCountries } from "@/lib/currency";
 import { useTransactions } from "@/hooks/use-transactions";
@@ -53,6 +56,7 @@ const services = [
 
 export default function BalancePage() {
   const { currency, format } = useCurrency();
+  const { user, displayName } = useUser();
   const { transactions, loading, error, balance, pendingBalance, totalRevenue, totalWithdrawn } = useTransactions();
   const [withdrawAmount, setWithdrawAmount] = useState("1000");
   const [withdrawReason, setWithdrawReason] = useState("");
@@ -73,6 +77,17 @@ export default function BalancePage() {
 
   return (
     <div className="-m-4 lg:-m-6 min-h-full bg-[#1F2937] p-4 lg:p-6 space-y-6">
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="mr-auto">
+          <p className="text-sm font-bold text-white">{displayName}</p>
+          <p className="text-xs text-slate-400">Utilisateur ID : {user?.id.slice(0, 8) ?? "—"}</p>
+        </div>
+        <Link href="/dashboard" className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-white/10 px-3 text-xs font-semibold text-white hover:bg-white/20">
+          <ArrowLeft className="h-3.5 w-3.5" /> Retour
+        </Link>
+        <LogoutButton />
+      </div>
+
       {/* Title */}
       <div className="rounded-2xl bg-[#111827] border border-[#374151] p-6">
         <h1 className="text-center text-lg font-bold text-white tracking-wide uppercase">

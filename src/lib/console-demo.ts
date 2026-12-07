@@ -46,3 +46,22 @@ export const DEMO_SESSIONS: DemoSession[] = [
 
 export const hm = (m: number) => (m >= 1440 ? `${Math.floor(m / 1440)}j${Math.floor((m % 1440) / 60)}h` : m >= 60 ? `${Math.floor(m / 60)}h${m % 60}m` : `${m}m`);
 export const size = (mb: number) => (mb >= 1000 ? `${(mb / 1000).toFixed(1)} Go` : `${Math.round(mb)} Mo`);
+
+export interface DemoRouter {
+  id: string;
+  name: string;
+  ros: string;
+  online: boolean;
+  vpn: boolean;
+  coordinator: boolean;
+  seen: string;
+}
+
+export const DEMO_CONSOLE_ROUTERS: DemoRouter[] = [
+  { id: "c1", name: "FLX-FLU-001-Site-GOMBE", ros: "7.24.5 (stable)", online: true, vpn: true, coordinator: true, seen: "à l'instant" },
+  { id: "c2", name: "FLX-FLU-002-Site-LIMETE", ros: "7.24.6 (long-term)", online: true, vpn: true, coordinator: true, seen: "à l'instant" },
+  { id: "c3", name: "FLX-FLU-003-Site-MATADI", ros: "7.24.6 (long-term)", online: false, vpn: true, coordinator: true, seen: "il y a 1 h" },
+  { id: "c4", name: "FLX-FLU-004-Site-KOLWEZI", ros: "7.20.7 (long-term)", online: true, vpn: true, coordinator: true, seen: "à l'instant" },
+  { id: "c5", name: "FLX-FLU-005-Site-GOMA", ros: "6.49.18 (stable)", online: true, vpn: false, coordinator: false, seen: "il y a 1 min" },
+  { id: "c6", name: "FLX-FLU-006-Site-KISANGANI", ros: "7.23.8 (long-term)", online: true, vpn: false, coordinator: false, seen: "il y a 2 min" },
+];

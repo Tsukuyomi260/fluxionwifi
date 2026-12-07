@@ -1,138 +1,144 @@
 "use client";
 
 import { useState } from "react";
-import { Check, ChevronRight, Copy, Download, Info, KeyRound, RefreshCw, Repeat, Wrench } from "lucide-react";
-import { useRouters } from "@/hooks/use-routers";
+import { ArrowLeftRight, Check, Copy, Download, Info, RefreshCw, Cog } from "lucide-react";
+import { useConsoleStore } from "@/components/console/console-store";
+import { FitWidth } from "@/components/console/fit";
+import { Btn, Card, PageTitle, hint, input, labelClass } from "@/components/console/lte";
+import { RemoteState } from "@/components/console/remote-state";
+import { DEMO_CONSOLE_ROUTERS } from "@/lib/console-demo";
 
 type Mode = "manual" | "radius" | "ondemand";
 
-const modes: { key: Mode; label: string; disabled?: boolean; desc?: string }[] = [
+const MODES: { key: Mode; label: string; disabled?: boolean }[] = [
   { key: "manual", label: "Manuel (import Mikhmon)" },
   { key: "radius", label: "Tickets pré-créés (RADIUS)" },
   { key: "ondemand", label: "Création à la demande (Désactivé)", disabled: true },
 ];
 
-const field = "h-10 w-full rounded-lg border border-[#D1D5DB] bg-white px-3 text-sm focus:border-[#2B7FFF] focus:outline-none focus:ring-2 focus:ring-[#2B7FFF]/20";
-
 export default function ModePage() {
-  const { routers } = useRouters();
+  const { scope } = useConsoleStore();
   const [mode, setMode] = useState<Mode>("radius");
-  const [routerId, setRouterId] = useState("FLX-FLU-001-Site");
+  const [typed, setTyped] = useState<string | null>(null);
   const [interval, setIntervalValue] = useState("30s");
   const [strict, setStrict] = useState(false);
-  const [command, setCommand] = useState("");
-  const [copied, setCopied] = useState(false);
+  const [script, setScript] = useState("");
+  const [copied, setCopied] = useState("");
+  const [spin, setSpin] = useState(false);
+
+  const routerId = typed ?? (scope || DEMO_CONSOLE_ROUTERS[0].name);
+  // Démonstration : le vrai script (récupération + planificateur RouterOS) sera produit par le serveur.
+  const command = script
+    ? `/tool fetch url="https://fluxionwifi.com/api/coordinator/${encodeURIComponent(routerId)}.rsc?interval=${interval}${strict ? "&ssl=strict" : ""}" mode=https dst-path=fluxion-coordinator.rsc; /import fluxion-coordinator.rsc`
+    : "";
 
   function generate() {
-    // Démonstration : le vrai script (récupération + planificateur RouterOS) sera produit par le back-end.
-    setCommand(`/tool fetch url="https://VOTRE-DOMAINE/api/coordinator/${encodeURIComponent(routerId)}.rsc?interval=${interval}${strict ? "&ssl=strict" : ""}" mode=https dst-path=fluxion-coordinator.rsc; /import fluxion-coordinator.rsc`);
+    setScript([
+      `# Coordinateur de mode FLUXIONWIFI - ${routerId}`,
+      "# Démonstration : contenu définitif fourni par le serveur.",
+      `/system scheduler add name=fluxion-coordinator interval=${interval} on-event="/system script run fluxion-coordinator"`,
+    ].join("\n"));
   }
 
-  async function copy() {
-    if (!command) return;
+  async function copy(what: "script" | "command") {
     try {
-      await navigator.clipboard.writeText(command);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1800);
+      await navigator.clipboard.writeText(what === "script" ? script : command);
+      setCopied(what);
+      setTimeout(() => setCopied(""), 1800);
     } catch {
       /* presse-papiers indisponible */
     }
   }
 
-  const card = "overflow-hidden rounded-xl border border-[#E5E7EB] bg-white";
-  const head = "flex items-center justify-between border-b border-[#E5E7EB] px-5 py-3.5 text-base font-semibold text-[#1A1D26]";
+  function download() {
+    const u = URL.createObjectURL(new Blob([script], { type: "text/plain" }));
+    const a = document.createElement("a");
+    a.href = u;
+    a.download = "fluxion-coordinator.rsc";
+    a.click();
+    URL.revokeObjectURL(u);
+  }
 
   const rows: [string, React.ReactNode][] = [
     ["Routeur", <span key="r" className="font-mono">{routerId}</span>],
-    ["Mode désiré (portail)", <span key="m" className="rounded bg-cyan-500 px-2 py-0.5 text-xs font-medium text-white">{modes.find((m) => m.key === mode)?.label}</span>],
-    ["Mode appliqué (routeur)", "—"],
+    ["Mode désiré (portail)", <span key="m" className="rounded bg-[#17a2b8] px-1.5 py-0.5 text-[11px] font-bold text-white">{MODES.find((m) => m.key === mode)?.label}</span>],
+    ["Mode appliqué (routeur)", <span key="a" className="rounded bg-[#6c757d] px-1.5 text-[11px] text-white">—</span>],
     ["Migration en cours", "—"],
     ["Dernière mise à jour", "—"],
     ["Dernière erreur", "—"],
   ];
 
   return (
-    <div className="space-y-5">
-      <h1 className="text-2xl font-bold text-[#1A1D26]">Coordinateur de mode</h1>
+    <div className="space-y-3">
+      <PageTitle>Coordinateur de mode</PageTitle>
 
-      <div className="flex gap-2.5 rounded-xl border border-[#E5E7EB] bg-white p-4 text-sm leading-relaxed text-[#374151]">
-        <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#2B7FFF]" />
-        <p>
-          Le <b>coordinateur</b> est un petit scheduler installé sur le routeur. Il surveille le <b>mode de création des tickets</b> choisi dans le portail et, à chaque changement, télécharge et applique automatiquement l&apos;installation du mode cible : <b>RADIUS</b> (tickets pré-créés) ou <b>Création à la demande</b>. Vous n&apos;avez qu&apos;à l&apos;installer une fois.
-        </p>
-      </div>
+      <p className="flex gap-2 rounded bg-white p-3 text-xs leading-relaxed shadow-sm">
+        <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#17a2b8]" />
+        <span>Le <b>coordinateur</b> est un petit scheduler installé sur le routeur. Il surveille le <b>mode de création des tickets</b> choisi dans le portail et, à chaque changement, télécharge et applique automatiquement l&apos;installation du mode cible — <b>RADIUS</b> (tickets pré-créés) ou <b>Création à la demande</b> — en synchronisant les tickets. Vous n&apos;avez qu&apos;à l&apos;installer une fois.</span>
+      </p>
 
-      <div className={card}>
-        <div className={head}>
-          <span className="flex items-center gap-2"><Wrench className="h-5 w-5 text-[#6B7280]" /> État du coordinateur</span>
-          <RefreshCw className="h-4 w-4 text-[#9CA3AF]" />
-        </div>
-        <dl className="divide-y divide-[#F0F2F5] px-5 text-sm">
-          {rows.map(([k, v]) => (
-            <div key={k} className="flex items-center justify-between gap-3 py-2.5"><dt className="font-semibold text-[#1A1D26]">{k}</dt><dd className="text-[#4B5563]">{v}</dd></div>
+      <Card title={<span className="flex items-center gap-2 text-sm font-bold"><RefreshCw className="h-4 w-4 text-[#28a745]" /> Agir à distance, sans tunnel</span>} bodyClass="px-4 pb-2 pt-1">
+        <p className="py-1 text-[11px] text-[#6c757d]">Le coordinateur lit aussi ses ordres : par lui, la plateforme peut <b>poser ou rétablir un tunnel</b>, <b>exécuter une commande</b> (bouton « Exécuter ») et <b>déconnecter un client</b>, même sans aucun tunnel.</p>
+        <ul className="divide-y divide-[#dee2e6]">
+          {DEMO_CONSOLE_ROUTERS.filter((r) => r.coordinator).map((r) => (
+            <li key={r.id} className="py-1.5"><p className="text-[13px] font-bold">{r.name}</p><RemoteState vpn={r.vpn} coordinator={r.coordinator} /></li>
           ))}
-        </dl>
-        <p className="flex items-center gap-1.5 px-5 pb-4 text-xs text-[#6B7280]"><Info className="h-3.5 w-3.5" /> Aucun rapport du coordinateur pour l&apos;instant. Installez-le puis attendez un cycle.</p>
-      </div>
+        </ul>
+      </Card>
 
-      <div className={card}>
-        <div className={head}><span className="flex items-center gap-2"><Repeat className="h-5 w-5 text-[#6B7280]" /> Changer de mode</span></div>
-        <div className="space-y-3 p-5">
-          <p className="text-xs text-[#6B7280]">Définit le mode désiré du portail. Le coordinateur installé sur le routeur appliquera la migration au prochain cycle.</p>
-          <div className="overflow-hidden rounded-lg border border-[#D1D5DB]">
-            {modes.map((m) => (
-              <button
-                key={m.key}
-                disabled={m.disabled}
-                onClick={() => setMode(m.key)}
-                className={`flex w-full items-center gap-2 border-b border-[#E5E7EB] px-4 py-2.5 text-left text-sm last:border-b-0 ${
-                  mode === m.key ? "bg-[#2B7FFF] text-white" : m.disabled ? "cursor-not-allowed bg-white text-[#9CA3AF]" : "bg-white text-[#374151] hover:bg-[#F3F4F6]"
-                }`}
-              >
-                {mode === m.key && <Check className="h-4 w-4" />} {m.label}
-              </button>
-            ))}
+      <FitWidth width={860}>
+        <div className="grid grid-cols-[1fr_1.35fr] items-start gap-3">
+          <div className="space-y-3">
+            <Card
+              title={<><RefreshCw className="h-4 w-4" /> État du coordinateur</>}
+              tools={<button type="button" title="Actualiser" aria-label="Actualiser" onClick={() => { setSpin(true); setTimeout(() => setSpin(false), 700); }} className="p-1 text-[#6c757d]"><RefreshCw className={`h-4 w-4 ${spin ? "animate-spin" : ""}`} /></button>}
+              bodyClass="px-4 py-1"
+            >
+              <dl className="divide-y divide-[#dee2e6] text-xs">
+                {rows.map(([k, v]) => <div key={k} className="grid grid-cols-2 gap-2 py-2"><dt className="font-bold">{k}</dt><dd>{v}</dd></div>)}
+              </dl>
+              <p className="flex gap-1.5 py-2 text-[11px] text-[#6c757d]"><Info className="h-3.5 w-3.5 shrink-0" /> Aucun rapport du coordinateur pour l&apos;instant. Installez-le puis attendez un cycle.</p>
+            </Card>
+
+            <Card title={<><ArrowLeftRight className="h-4 w-4" /> Changer de mode</>}>
+              <p className={`${hint} !mt-0 mb-2`}>Définit le mode désiré du portail. Le coordinateur installé sur le routeur appliquera la migration au prochain cycle.</p>
+              <div className="flex flex-col">
+                {MODES.map((m) => (
+                  <Btn key={m.key} size="md" disabled={m.disabled} variant={mode === m.key ? "primary" : "light"} className="justify-start rounded-none first:rounded-t last:rounded-b" onClick={() => setMode(m.key)}>
+                    {mode === m.key && <Check className="h-4 w-4" />} {m.label}
+                  </Btn>
+                ))}
+              </div>
+            </Card>
           </div>
+
+          <Card title={<><Download className="h-4 w-4" /> Installer / Mettre à jour le coordinateur</>}>
+            <div className="grid grid-cols-[1.6fr_1fr_auto] items-start gap-2">
+              <label className={labelClass}>Identifiant du routeur
+                <input className={`${input} mt-1 font-normal`} value={routerId} onChange={(e) => setTyped(e.target.value)} />
+                <span className={`${hint} block font-normal`}>Doit correspondre à l&apos;identité du routeur (champ « name »).</span>
+              </label>
+              <label className={labelClass}>Intervalle<input className={`${input} mt-1 font-normal`} value={interval} onChange={(e) => setIntervalValue(e.target.value)} /></label>
+              <label className="mt-8 flex items-center gap-1.5 text-xs font-bold"><input type="checkbox" checked={strict} onChange={(e) => setStrict(e.target.checked)} /> SSL strict</label>
+            </div>
+
+            <div className="mt-2 flex flex-wrap gap-2">
+              <Btn variant="success" onClick={generate}><Cog className="h-3.5 w-3.5" /> Générer le script d&apos;installation</Btn>
+              <Btn variant="o-secondary" disabled={!script} onClick={() => copy("script")}>{copied === "script" ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />} Copier</Btn>
+              <Btn variant="o-secondary" disabled={!script} onClick={download}><Download className="h-3.5 w-3.5" /> Télécharger .rsc</Btn>
+            </div>
+
+            <p className="mb-1 mt-3 text-xs font-bold">Commande terminal (collez dans New Terminal du routeur) :</p>
+            <pre className="min-h-[40px] whitespace-pre-wrap break-all rounded bg-[#212529] p-3 font-mono text-[11px] text-white">{command || "—"}</pre>
+            <Btn variant="o-secondary" className="mt-2" disabled={!command} onClick={() => copy("command")}>{copied === "command" ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />} Copier la commande</Btn>
+            <p className={hint}>Cette commande télécharge l&apos;installeur depuis le cloud et l&apos;importe : le coordinateur et son scheduler sont créés sur le routeur.</p>
+            <details className="mt-3 text-xs">
+              <summary className="cursor-pointer text-[#007bff]">Voir le script d&apos;installation complet</summary>
+              <pre className="mt-2 whitespace-pre-wrap break-all rounded bg-[#212529] p-3 font-mono text-[11px] text-white">{script || "Générez d'abord le script."}</pre>
+            </details>
+          </Card>
         </div>
-      </div>
-
-      <div className={card}>
-        <div className={head}><span className="flex items-center gap-2"><Download className="h-5 w-5 text-[#6B7280]" /> Installer / Mettre à jour le coordinateur</span></div>
-        <div className="space-y-4 p-5">
-          <div className="grid gap-3 sm:grid-cols-[1fr_140px_auto] sm:items-end">
-            <label className="text-sm font-semibold text-[#1A1D26]">
-              Identifiant du routeur
-              {routers.length > 0 ? (
-                <select className={`${field} mt-1.5`} value={routerId} onChange={(e) => setRouterId(e.target.value)}>
-                  {routers.map((r) => <option key={r.id} value={r.name}>{r.name}</option>)}
-                </select>
-              ) : (
-                <input className={`${field} mt-1.5`} value={routerId} onChange={(e) => setRouterId(e.target.value)} />
-              )}
-              <span className="mt-1 block text-[11px] font-normal text-[#6B7280]">Doit correspondre à l&apos;identité du routeur (/system identity).</span>
-            </label>
-            <label className="text-sm font-semibold text-[#1A1D26]">
-              Intervalle
-              <input className={`${field} mt-1.5`} value={interval} onChange={(e) => setIntervalValue(e.target.value)} />
-            </label>
-            <label className="flex items-center gap-1.5 pb-2.5 text-xs font-medium text-[#374151]"><input type="checkbox" checked={strict} onChange={(e) => setStrict(e.target.checked)} /> SSL strict</label>
-          </div>
-
-          <div className="flex flex-wrap gap-2">
-            <button onClick={generate} className="flex h-9 items-center gap-1.5 rounded-lg bg-emerald-500 px-4 text-sm font-medium text-white hover:bg-emerald-600"><KeyRound className="h-4 w-4" /> Générer le script d&apos;installation</button>
-            <button onClick={copy} disabled={!command} className="flex h-9 items-center gap-1.5 rounded-lg border border-[#D1D5DB] px-3 text-sm font-medium text-[#374151] hover:bg-[#F3F4F6] disabled:opacity-40">{copied ? <Check className="h-4 w-4 text-emerald-500" /> : <Copy className="h-4 w-4" />} Copier</button>
-            <button disabled={!command} onClick={() => { const u = URL.createObjectURL(new Blob([command], { type: "text/plain" })); const a = document.createElement("a"); a.href = u; a.download = "fluxion-coordinator.rsc"; a.click(); URL.revokeObjectURL(u); }} className="flex h-9 items-center gap-1.5 rounded-lg border border-[#D1D5DB] px-3 text-sm font-medium text-[#374151] hover:bg-[#F3F4F6] disabled:opacity-40"><Download className="h-4 w-4" /> Télécharger .rsc</button>
-          </div>
-
-          <div>
-            <p className="mb-1.5 text-xs font-semibold text-[#1A1D26]">Commande terminal (collez dans New Terminal du routeur) :</p>
-            <pre className="min-h-[44px] overflow-x-auto whitespace-pre-wrap break-all rounded-lg bg-[#0F172A] p-3 font-mono text-xs text-emerald-300">{command || "—"}</pre>
-          </div>
-
-          <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-700">Démonstration : l&apos;adresse et le contenu du script seront générés par le back-end (planificateur RouterOS authentifié par routeur).</p>
-          <details className="text-xs text-[#6B7280]"><summary className="flex cursor-pointer items-center gap-1"><ChevronRight className="h-3.5 w-3.5" /> Voir le script d&apos;installation complet</summary><p className="mt-2">Le script complet sera disponible une fois le coordinateur branché au serveur.</p></details>
-        </div>
-      </div>
+      </FitWidth>
     </div>
   );
 }

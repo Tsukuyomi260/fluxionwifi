@@ -147,7 +147,8 @@ export function TopologyPanel({
   const [zoom, setZoom] = useState(1);
   const [full, setFull] = useState(false);
   const [legend, setLegend] = useState(false);
-  const [labels, setLabels] = useState(true);
+  const [list, setList] = useState(false);
+  const [wall, setWall] = useState(false);
   const [ago, setAgo] = useState(0);
   const [plan, setPlan] = useState<Record<string, Pos>>({});
   const box = useRef<HTMLDivElement>(null);
@@ -177,6 +178,20 @@ export function TopologyPanel({
     const onFs = () => setFull(document.fullscreenElement === box.current);
     document.addEventListener("fullscreenchange", onFs);
     return () => document.removeEventListener("fullscreenchange", onFs);
+  }, []);
+
+  // Mode mur d'écran : plein écran avec rotation automatique des schémas.
+  useEffect(() => {
+    if (!wall) return;
+    const order: View[] = ["radial", "orbital", "tree", "groups", "force"];
+    const id = setInterval(() => setView((v) => order[(order.indexOf(v) + 1) % order.length]), 8000);
+    return () => clearInterval(id);
+  }, [wall]);
+
+  useEffect(() => {
+    const stop = () => { if (!document.fullscreenElement) setWall(false); };
+    document.addEventListener("fullscreenchange", stop);
+    return () => document.removeEventListener("fullscreenchange", stop);
   }, []);
 
   const { pos, hub, extra } = useMemo(() => layout(view, nodes), [view, nodes]);
@@ -305,7 +320,7 @@ export function TopologyPanel({
                       <g key={a}>
                         <line x1={p.x} y1={p.y} x2={ap.x} y2={ap.y} stroke={c.line} strokeWidth="1" opacity="0.7" />
                         <rect x={ap.x - 5} y={ap.y - 5} width="10" height="10" rx="2" fill={c.ant} stroke={c.off} />
-                        {labels && <text x={ap.x} y={ap.y + 17} textAnchor="middle" fill={c.label} fontSize="7">{a}</text>}
+                        <text x={ap.x} y={ap.y + 17} textAnchor="middle" fill={c.label} fontSize="7">{a}</text>
                       </g>
                     );
                   })}
@@ -339,7 +354,7 @@ export function TopologyPanel({
                       <text x={p.x - 11} y={p.y - 8.5} textAnchor="middle" fill="white" fontSize="7" fontWeight="bold">{r.score}</text>
                     </g>
                   )}
-                  {labels && <text x={p.x} y={p.y + 27} textAnchor="middle" fill={c.label} fontSize="9" fontWeight="600">{r.name.length > 20 ? r.name.slice(0, 18) + "…" : r.name}</text>}
+                  <text x={p.x} y={p.y + 27} textAnchor="middle" fill={c.label} fontSize="9" fontWeight="600">{r.name.length > 20 ? r.name.slice(0, 18) + "…" : r.name}</text>
                 </g>
               );
             })}
@@ -419,15 +434,20 @@ export function TopologyPanel({
         </select>
 
         <div className="grid grid-cols-7 gap-1.5">
-          <button className={ibtn} onClick={() => setLabels((l) => !l)} aria-label="Afficher les noms" title="Afficher / masquer les noms"><List className="h-4 w-4" /></button>
+          <button className={ibtn} onClick={() => setList((l) => !l)} aria-pressed={list} aria-label="Liste des antennes" title="Afficher/masquer la liste de toutes les antennes"><List className="h-4 w-4" /></button>
           <button className={ibtn} onClick={toggleFull} aria-label="Plein écran" title="Plein écran">{full ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}</button>
-          <button className={ibtn} onClick={() => { setView("force"); setPlan({}); }} aria-label="Réorganiser" title="Réorganiser automatiquement"><Wand2 className="h-4 w-4" /></button>
+          <button className={ibtn} onClick={() => { setView("tree"); setPlan({}); }} aria-label="Ranger en branches" title="Ranger le plan en branches (un arbre par site)"><Wand2 className="h-4 w-4" /></button>
           <button className={ibtn} onClick={exportPng} aria-label="Exporter en image" title="Exporter en image"><Camera className="h-4 w-4" /></button>
           <button className={ibtn} onClick={toggleTheme} aria-label={dark ? "Mode clair" : "Mode sombre"} title={dark ? "Mode clair" : "Mode sombre"}>{dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}</button>
-          <button className={ibtn} onClick={() => setView("groups")} aria-label="Vue par groupes" title="Vue par groupes"><Monitor className="h-4 w-4" /></button>
+          <button className={ibtn} onClick={() => { setWall(true); box.current?.requestFullscreen().catch(() => setWall(false)); }} aria-label="Mode mur d'écran" title="Mode mur d'écran — plein écran, rotation automatique des schémas"><Monitor className="h-4 w-4" /></button>
           <button className={ibtn} onClick={refresh} aria-label="Actualiser" title="Actualiser"><RefreshCw className="h-4 w-4" /></button>
         </div>
         <p className="text-right text-[11px] text-slate-400">{agoText}</p>
+        {list && (
+          <ul className="max-h-48 overflow-y-auto rounded-lg border border-slate-200 text-[12px]">
+            {nodes.flatMap((r) => r.antennas.map((a) => <li key={`${r.id}-${a}`} className="flex justify-between gap-2 border-b border-slate-100 px-2 py-1"><span>{a}</span><span className="text-slate-400">{r.name}</span></li>))}
+          </ul>
+        )}
 
         <div className="grid grid-cols-2 gap-2 text-[13px] font-semibold">
           <span className="flex items-center gap-2 rounded-lg bg-emerald-50 px-3 py-2 text-slate-700"><span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />{online} en ligne</span>

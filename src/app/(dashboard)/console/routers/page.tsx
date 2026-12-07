@@ -3,22 +3,21 @@
 import { useState } from "react";
 import { Copy, Eye, List, Lock, Pencil, Plus, RefreshCw, Shuffle, Trash2, X, Zap } from "lucide-react";
 import { useRouters } from "@/hooks/use-routers";
+import { useConsoleStore } from "@/components/console/console-store";
 import { FitWidth } from "@/components/console/fit";
+import { RemoteState } from "@/components/console/remote-state";
 import { Title, field } from "@/components/console/ui";
+import { DEMO_CONSOLE_ROUTERS } from "@/lib/console-demo";
 
-interface Item { id: string; name: string; ros: string; identity: string; online: boolean; traffic: string }
+interface Item { id: string; name: string; ros: string; identity: string; online: boolean; traffic: string; vpn: boolean; coordinator: boolean }
 
-const SPACES = 8; // espaces routeur débloqués (démo)
+const SPACES = 6; // espaces routeur débloqués (démo)
 
 // Routeurs d'exemple affichés tant qu'aucun routeur n'est enregistré.
-const DEMO: Item[] = [
-  { id: "d1", name: "FLX-FLU-001-Site", ros: "7.24.5 (stable)", identity: "Site-GOMBE", online: true, traffic: "Trafic actif · il y a 1 min" },
-  { id: "d2", name: "FLX-FLU-002-Site", ros: "7.24.6 (long-term)", identity: "Site-LIMETE", online: true, traffic: "Trafic actif · il y a 1 min" },
-  { id: "d3", name: "FLX-FLU-003-Site", ros: "7.24.6 (long-term)", identity: "Site-MATADI", online: true, traffic: "Trafic actif · il y a 2 min" },
-  { id: "d4", name: "FLX-FLU-004-Site", ros: "7.20.7 (long-term)", identity: "Site-KOLWEZI", online: false, traffic: "Aucun trafic récent · il y a 5 h" },
-  { id: "d5", name: "FLX-FLU-005-Site", ros: "6.49.18 (stable)", identity: "Site-GOMA", online: true, traffic: "Trafic actif · il y a 1 min" },
-  { id: "d6", name: "FLX-FLU-006-Site", ros: "7.23.8 (long-term)", identity: "Site-KISANGANI", online: true, traffic: "Trafic actif · il y a 3 min" },
-];
+const DEMO: Item[] = DEMO_CONSOLE_ROUTERS.map((r) => ({
+  id: r.id, name: r.name, ros: r.ros, identity: r.name, online: r.online, vpn: r.vpn, coordinator: r.coordinator,
+  traffic: `${r.online ? "Trafic actif" : "Aucun trafic récent"} · ${r.seen}`,
+}));
 
 export default function RoutersPage() {
   const { routers, loading, deleteRouter, updateRouter, refetch } = useRouters();
@@ -27,14 +26,14 @@ export default function RoutersPage() {
   const [group, setGroup] = useState("default");
   const [ros, setRos] = useState<"v7" | "v6">("v7");
   const [commands, setCommands] = useState<string[]>([]);
-  const [view, setView] = useState<Item | null>(null);
+  const { scope, setScope } = useConsoleStore();
   const [edit, setEdit] = useState<{ item: Item; name: string } | null>(null);
   const [note, setNote] = useState<string | null>(null);
 
   const isDemo = routers.length === 0;
   const items: Item[] = isDemo
     ? demo
-    : routers.map((r) => ({ id: r.id, name: r.name, ros: r.model || "RouterOS", identity: r.identity || r.name, online: r.status === "online", traffic: r.status === "online" ? "Trafic actif" : "Aucun trafic récent" }));
+    : routers.map((r) => ({ id: r.id, name: r.name, ros: r.model || "RouterOS", identity: r.identity || r.name, online: r.status === "online", traffic: r.status === "online" ? "Trafic actif" : "Aucun trafic récent", vpn: false, coordinator: false }));
   const full = items.length >= SPACES;
 
   function remove(r: Item) {
@@ -96,9 +95,10 @@ export default function RoutersPage() {
                     <p className="text-[10px] font-semibold text-[#374151]">ROS {r.ros}</p>
                     <p className="font-mono text-[10px] text-[#9CA3AF]">{r.identity}</p>
                     <p className={`text-[10px] ${r.online ? "text-emerald-600" : "text-red-600"}`}>{r.traffic}</p>
+                    <RemoteState vpn={r.vpn} coordinator={r.coordinator} />
                   </div>
                   <div className="flex shrink-0 gap-1.5">
-                    <button onClick={() => setView(r)} className={`${small} border-[#D1D5DB] text-[#4B5563]`}><Eye className="h-3 w-3" /> Voir</button>
+                    <button title="Limiter la console à ce routeur" aria-pressed={scope === r.name} onClick={() => setScope(scope === r.name ? "" : r.name)} className={`${small} ${scope === r.name ? "!bg-[#6c757d] !text-white border-[#6c757d]" : "border-[#6c757d] text-[#4B5563]"}`}><Eye className="h-3 w-3" /> Voir</button>
                     <button onClick={() => setEdit({ item: r, name: r.name })} className={`${small} border-cyan-500 text-cyan-700`}><Pencil className="h-3 w-3" /> Modifier</button>
                     <button aria-label={`Supprimer ${r.name}`} onClick={() => remove(r)} className={`${small} border-red-300 text-red-600`}><Trash2 className="h-3 w-3" /></button>
                   </div>
@@ -136,15 +136,10 @@ export default function RoutersPage() {
         </div>
       </FitWidth>
 
-      {(view || edit) && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4" onClick={() => { setView(null); setEdit(null); }}>
+      {edit && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4" onClick={() => setEdit(null)}>
           <div className="w-full max-w-sm rounded-xl bg-white p-4" onClick={(e) => e.stopPropagation()}>
-            <div className="mb-3 flex items-center justify-between"><b className="text-sm">{view ? view.name : "Modifier le routeur"}</b><button aria-label="Fermer" onClick={() => { setView(null); setEdit(null); }}><X className="h-4 w-4" /></button></div>
-            {view && (
-              <dl className="space-y-1.5 text-xs">
-                {[["Identité", view.identity], ["Version", `ROS ${view.ros}`], ["État", view.online ? "En ligne" : "Hors ligne"], ["Activité", view.traffic]].map(([k, v]) => <div key={k} className="flex justify-between gap-3"><dt className="text-[#6B7280]">{k}</dt><dd className="font-semibold">{v}</dd></div>)}
-              </dl>
-            )}
+            <div className="mb-3 flex items-center justify-between"><b className="text-sm">Modifier le routeur</b><button aria-label="Fermer" onClick={() => setEdit(null)}><X className="h-4 w-4" /></button></div>
             {edit && (
               <form onSubmit={saveEdit} className="space-y-3">
                 <input aria-label="Nom du routeur" value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} className={field} />
