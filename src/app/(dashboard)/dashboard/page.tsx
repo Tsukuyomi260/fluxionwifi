@@ -48,8 +48,7 @@ import {
   Key,
   Flame,
   CheckCircle2,
-  SatelliteDish,
-} from "lucide-react";
+  } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const navTabs = [
@@ -147,15 +146,6 @@ export default function DashboardPage() {
       badgeColor: availableTickets > 0 ? "bg-emerald-500" : "bg-rose-500",
       subtitle: tl ? undefined : `Stock Total : ${availableTickets}`,
       subtitleColor: availableTickets > 0 ? "text-emerald-600 font-semibold" : "text-rose-600",
-    },
-    {
-      name: "Équipements FAI",
-      href: "/equipments",
-      icon: SatelliteDish,
-      iconBg: "bg-sky-50",
-      iconColor: "text-sky-600",
-      subtitle: "Starlink, Konnect, VSAT…",
-      subtitleColor: "text-sky-600",
     },
     {
       name: "Mon Compte",

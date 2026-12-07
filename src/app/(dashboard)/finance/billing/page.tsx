@@ -1,6 +1,7 @@
 "use client";
 
 import { HistoryPanel, RightsPanel } from "@/components/account/billing-widgets";
+import { PromoBanner } from "@/components/account/promo-banner";
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -225,6 +226,13 @@ export default function BillingPage() {
       {/* === TAB: Vue d'ensemble === */}
       {activeTab === "overview" && (
         <div className="space-y-5">
+          <PromoBanner
+            onUse={(code) => {
+              navigator.clipboard?.writeText(code).catch(() => {});
+              setShopNote(`Code ${code} copié. La remise s'appliquera au paiement dès l'activation des paiements.`);
+              setActiveTab("subscribe");
+            }}
+          />
           {/* Balance + plan card */}
           <div className="rounded-2xl bg-gradient-to-br from-[#0B1E4D] via-[#122B66] to-[#1A3A7A] p-6 text-white relative overflow-hidden">
             <div className="absolute -top-16 -right-16 w-48 h-48 rounded-full bg-[#2B7FFF]/15 blur-3xl" />
