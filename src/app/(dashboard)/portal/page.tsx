@@ -1,6 +1,7 @@
 "use client";
 
 import { ExistingPortal } from "@/components/portal/existing-portal";
+import { PortalMedia } from "@/components/portal/portal-media";
 
 import { PortalExtraTab, type ExtraTab } from "@/components/portal/portal-extra-tabs";
 import { useState, useRef } from "react";
@@ -48,7 +49,7 @@ type PortalTab =
   | "verification"
   | "lier";
 
-type PreviewTab = "login" | "paiement" | "mikhmon" | "tarifs" | "mikhmon";
+type PreviewTab = "login" | "paiement" | "mikhmon" | "tarifs";
 
 interface ThemePreset {
   id: string;
@@ -121,7 +122,8 @@ export default function PortalPage() {
   const [networkName, setNetworkName] = useState(
     user?.user_metadata?.full_name ? `Réseau de ${user.user_metadata.full_name}` : "Réseau de FLUXION WiFi"
   );
-  const [contactPhone, setContactPhone] = useState("+229 01 66 00 68 80");
+  const [contactPhone, setContactPhone] = useState("+243 974 179 779");
+  const [adminEmail, setAdminEmail] = useState("");
   const [welcomeMessage, setWelcomeMessage] = useState("Connectez-vous pour profiter d'un accès haut débit illimité.");
   
   // MikroTik state
@@ -135,10 +137,6 @@ export default function PortalPage() {
   const [color2, setColor2] = useState("#0B1E4D"); // Secondaire
   const [color3, setColor3] = useState("#FFFFFF"); // Accent
   const [selectedTheme, setSelectedTheme] = useState<ThemePreset>(themePresets[0]);
-
-  // Payment settings
-  const [aggregator, setAggregator] = useState("fedapay");
-  const [liveMode, setLiveMode] = useState(false);
 
   const [savedSuccess, setSavedSuccess] = useState(false);
 
@@ -457,7 +455,7 @@ export default function PortalPage() {
                   <h4 className="text-xs font-bold uppercase tracking-wider text-gray-400">
                     Modèles de thèmes prédéfinis
                   </h4>
-                  <span className="text-[11px] text-gray-500">7 thèmes disponibles</span>
+                  <span className="text-[11px] text-gray-500">{themePresets.length} thèmes disponibles</span>
                 </div>
 
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
@@ -491,6 +489,8 @@ export default function PortalPage() {
                   ))}
                 </div>
               </div>
+
+              <PortalMedia />
             </div>
           )}
 
@@ -517,15 +517,22 @@ export default function PortalPage() {
 
                 <div>
                   <label className="block text-xs font-semibold text-gray-300 mb-1.5">
-                    Numéro de contact / WhatsApp support
+                    Numéro à contacter
                   </label>
                   <input
                     type="text"
                     value={contactPhone}
                     onChange={(e) => setContactPhone(e.target.value)}
-                    placeholder="+229 01 66 00 68 80"
+                    placeholder="+243 000 000 000"
                     className="w-full rounded-xl bg-[#1E293B] border border-[#334155] px-4 py-2.5 text-xs text-white placeholder:text-gray-500 focus:outline-none focus:border-amber-400"
                   />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-gray-300 mb-1.5" htmlFor="admin-email">
+                    Email de l&apos;administrateur (pour notifications)
+                  </label>
+                  <input id="admin-email" type="email" value={adminEmail} onChange={(e) => setAdminEmail(e.target.value)} placeholder="admin@mondomaine.com" className="w-full rounded-xl bg-[#1E293B] border border-[#334155] px-4 py-2.5 text-xs text-white placeholder:text-gray-500 focus:outline-none focus:border-amber-400" />
                 </div>
 
                 <div>
@@ -547,13 +554,13 @@ export default function PortalPage() {
           {activeTab === "mikrotik" && (
             <div className="space-y-5">
               <h3 className="text-sm font-bold uppercase tracking-wider text-amber-400">
-                Paramètres Routeur MikroTik
+                Connexion MikroTik
               </h3>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-semibold text-gray-300 mb-1.5">
-                    Adresse IP Routeur Hotspot
+                    IP MikroTik
                   </label>
                   <input
                     type="text"
@@ -565,7 +572,7 @@ export default function PortalPage() {
 
                 <div>
                   <label className="block text-xs font-semibold text-gray-300 mb-1.5">
-                    Nom DNS Hotspot
+                    DNS Name
                   </label>
                   <input
                     type="text"
@@ -577,7 +584,7 @@ export default function PortalPage() {
 
                 <div>
                   <label className="block text-xs font-semibold text-gray-300 mb-1.5">
-                    Version RouterOS
+                    Version de RouterOS de vos routeurs
                   </label>
                   <select
                     value={routerosVersion}
@@ -587,6 +594,16 @@ export default function PortalPage() {
                     <option value="v7">RouterOS v7 (Recommandé)</option>
                     <option value="v6">RouterOS v6 (Legacy)</option>
                   </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-gray-300 mb-1.5" htmlFor="mt-user">Username</label>
+                  <input id="mt-user" autoComplete="off" placeholder="admin" className="w-full rounded-xl bg-[#1E293B] border border-[#334155] px-4 py-2.5 text-xs text-white focus:outline-none focus:border-amber-400" />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-gray-300 mb-1.5" htmlFor="mt-pass">Password</label>
+                  <input id="mt-pass" type="password" autoComplete="new-password" className="w-full rounded-xl bg-[#1E293B] border border-[#334155] px-4 py-2.5 text-xs text-white focus:outline-none focus:border-amber-400" />
                 </div>
 
                 <div>
@@ -610,58 +627,7 @@ export default function PortalPage() {
             </div>
           )}
 
-          {/* TAB: PAIEMENT */}
-          {activeTab === "paiement" && (
-            <div className="space-y-5">
-              <h3 className="text-sm font-bold uppercase tracking-wider text-amber-400">
-                Paiement Mobile Money Direct
-              </h3>
-
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-xs font-semibold text-gray-300 mb-1.5">
-                    Agrégateur de paiement
-                  </label>
-                  <select
-                    value={aggregator}
-                    onChange={(e) => setAggregator(e.target.value)}
-                    className="w-full rounded-xl bg-[#1E293B] border border-[#334155] px-4 py-2.5 text-xs text-white focus:outline-none focus:border-amber-400"
-                  >
-                    <option value="fedapay">FedaPay (Bénin, Togo, Côte d&apos;Ivoire, Niger)</option>
-                    <option value="cinetpay">CinetPay (10+ pays UEMOA / CEMAC)</option>
-                    <option value="feexpay">FeexPay (Bénin, Côte d&apos;Ivoire, Togo, Sénégal)</option>
-                    <option value="moneyfusion">Money Fusion (Mali, Sénégal, Guinée)</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-gray-300 mb-1.5">
-                    Clé API Publique (Public Key)
-                  </label>
-                  <input
-                    type="text"
-                    defaultValue="pk_live_feda_xxxxxxxxxxxxxxxxxxxx"
-                    className="w-full rounded-xl bg-[#1E293B] border border-[#334155] px-4 py-2.5 text-xs text-white font-mono focus:outline-none focus:border-amber-400"
-                  />
-                </div>
-
-                <div className="flex items-center gap-3 pt-2">
-                  <input
-                    type="checkbox"
-                    id="live-mode-check"
-                    checked={liveMode}
-                    onChange={(e) => setLiveMode(e.target.checked)}
-                    className="h-4 w-4 rounded accent-amber-400"
-                  />
-                  <label htmlFor="live-mode-check" className="text-xs font-semibold text-amber-300">
-                    Mode Production (Encaisser de vrais paiements Mobile Money)
-                  </label>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {["mode", "tarifs", "integration", "sms", "infos", "fidelite", "verification", "lier"].includes(activeTab) && (
+          {["paiement", "mode", "tarifs", "integration", "sms", "infos", "fidelite", "verification", "lier"].includes(activeTab) && (
             <PortalExtraTab tab={activeTab as ExtraTab} />
           )}
         </div>

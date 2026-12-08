@@ -34,7 +34,7 @@ export default function ConsoleLoyaltyPage() {
             <div key={i} className="grid grid-cols-[1fr_1fr_auto] gap-2">
               <input type="number" min={0} aria-label="Montant cumulé" className={inputSm} value={t.spend} onChange={(e) => edit(i, { spend: Number(e.target.value) })} />
               <input type="number" min={0} aria-label="Valeur maximale" className={inputSm} value={t.max} onChange={(e) => edit(i, { max: Number(e.target.value) })} />
-              <Btn variant="o-danger" title="Retirer" aria-label="Retirer le palier" onClick={() => setEdited(tiers.filter((_, j) => j !== i))}><Trash2 className="h-3.5 w-3.5" /></Btn>
+              <Btn variant="o-danger" title="Retirer ce palier" aria-label="Retirer ce palier" onClick={() => setEdited(tiers.filter((_, j) => j !== i))}><Trash2 className="h-3.5 w-3.5" /></Btn>
             </div>
           ))}
         </div>

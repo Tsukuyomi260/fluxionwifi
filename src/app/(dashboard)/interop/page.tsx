@@ -85,7 +85,7 @@ function timeSince(iso: string) {
 export default function InteropPage() {
   const { routers, loading, addRouter, deleteRouter, online, refetch } =
     useRouters();
-  const { tickets, profiles, loading: ticketsLoading } = useTickets();
+  const { tickets, profiles, loading: ticketsLoading, generate, createProfile, deleteTicket, refetch: refetchTickets } = useTickets();
   const { currency, format: formatPrice } = useCurrency();
   const { sessions, activeSessions, totalBytesIn, totalBytesOut } = useSessions();
   const [group, setGroup] = useState("default");
@@ -100,6 +100,54 @@ export default function InteropPage() {
   const [showAdvancedProfile, setShowAdvancedProfile] = useState(false);
   const [consoFilter, setConsoFilter] = useState("all");
   const [consoSearch, setConsoSearch] = useState("");
+  const [genProfile, setGenProfile] = useState("");
+  const [genQty, setGenQty] = useState(100);
+  const [genPrefix, setGenPrefix] = useState("");
+  const [lastCodes, setLastCodes] = useState<string[]>([]);
+  const [showLast, setShowLast] = useState(false);
+  const [offer, setOffer] = useState({ name: "", price: "", validity: "1", unit: "d", devices: "1", speed: "" });
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  function say(text: string) {
+    setNotice(text);
+    setTimeout(() => setNotice(null), 4000);
+  }
+
+  async function runGenerate() {
+    const profileId = genProfile || profiles[0]?.id;
+    if (!profileId) return say("Créez d'abord un profil.");
+    if (genQty < 1 || genQty > 1000) return say("Quantité : de 1 à 1000.");
+    setBusy(true);
+    const res = await generate(profileId, genQty, genPrefix.trim());
+    setBusy(false);
+    if (res.error) return say(res.error);
+    setLastCodes(((res as { data?: { code: string }[] }).data ?? []).map((t) => t.code));
+    setShowLast(true);
+    say(`${genQty} ticket(s) généré(s).`);
+  }
+
+  async function runCreateProfile() {
+    if (!offer.name.trim()) return say("Saisissez le nom de l'offre.");
+    setBusy(true);
+    const res = await createProfile({
+      name: offer.name.trim(), price: Number(offer.price) || 0, duration: `${offer.validity || 1}${offer.unit}`,
+      speed_limit: offer.speed.trim(), device_limit: Number(offer.devices) || 1, color: "#7C3AED", sort_order: profiles.length, is_active: true,
+    });
+    setBusy(false);
+    if (res.error) return say(res.error);
+    setOffer({ name: "", price: "", validity: "1", unit: "d", devices: "1", speed: "" });
+    say("Profil créé.");
+  }
+
+  async function emptyProfile(profileId: string, name: string) {
+    const ids = tickets.filter((t) => t.profile_id === profileId && t.status === "available").map((t) => t.id);
+    if (ids.length === 0) return say("Aucun ticket disponible à supprimer.");
+    if (!confirm(`Supprimer définitivement ${ids.length} ticket(s) disponible(s) de « ${name} » ?`)) return;
+    for (const id of ids) await deleteTicket(id);
+    say("Stock vidé.");
+  }
+
 
   const maxSlots = 10;
   const occupied = routers.length;
@@ -340,6 +388,7 @@ export default function InteropPage() {
 
         {/* Tab content */}
         <div className="p-6">
+          {notice && <p role="status" className="mb-4 rounded-xl border border-violet-200 bg-violet-50 px-4 py-2 text-sm text-violet-700">{notice}</p>}
           {/* ── Tab 1: Générer des tickets ── */}
           {activeTab === "generate" && (
             <div>
@@ -351,7 +400,7 @@ export default function InteropPage() {
                 <div>
                   <label className="block text-sm font-medium text-[#374151] mb-1.5">Profil / Offre</label>
                   <div className="relative">
-                    <select className="w-full h-10 pl-4 pr-10 rounded-xl border border-[#E5E7EB] bg-white text-sm text-[#1A1D26] appearance-none focus:outline-none focus:border-violet-500">
+                    <select value={genProfile} onChange={(e) => setGenProfile(e.target.value)} className="w-full h-10 pl-4 pr-10 rounded-xl border border-[#E5E7EB] bg-white text-sm text-[#1A1D26] appearance-none focus:outline-none focus:border-violet-500">
                       {profiles.length === 0 && <option>Aucun profil disponible</option>}
                       {profiles.map((p) => (
                         <option key={p.id} value={p.id}>{p.name}</option>
@@ -363,11 +412,11 @@ export default function InteropPage() {
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <label className="block text-sm font-medium text-[#374151] mb-1.5">Quantité</label>
-                    <input type="number" defaultValue={100} className="w-full h-10 px-4 rounded-xl border border-[#E5E7EB] bg-white text-sm text-[#1A1D26] focus:outline-none focus:border-violet-500" />
+                    <input type="number" min={1} max={1000} value={genQty} onChange={(e) => setGenQty(Number(e.target.value))} className="w-full h-10 px-4 rounded-xl border border-[#E5E7EB] bg-white text-sm text-[#1A1D26] focus:outline-none focus:border-violet-500" />
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-[#374151] mb-1.5">Préfixe user <span className="text-[#9CA3AF] font-normal">(opt.)</span></label>
-                    <input type="text" placeholder="wifi, net, ..." className="w-full h-10 px-4 rounded-xl border border-[#E5E7EB] bg-white text-sm text-[#1A1D26] placeholder:text-[#9CA3AF] focus:outline-none focus:border-violet-500" />
+                    <input type="text" value={genPrefix} onChange={(e) => setGenPrefix(e.target.value)} placeholder="wifi, net, ..." className="w-full h-10 px-4 rounded-xl border border-[#E5E7EB] bg-white text-sm text-[#1A1D26] placeholder:text-[#9CA3AF] focus:outline-none focus:border-violet-500" />
                   </div>
                 </div>
                 <div className="flex items-center justify-between rounded-xl border border-[#E5E7EB] px-4 py-3">
@@ -392,9 +441,22 @@ export default function InteropPage() {
                   <span className="text-xs text-[#9CA3AF] ml-auto">Préfixe, suffixe, longueur, méthode, charset...</span>
                 </button>
                 {showAdvancedGen && <AdvancedIdentifiers userEqPass={userEqPass} />}
-                <button className="w-full h-12 rounded-xl bg-violet-600 text-white text-sm font-semibold hover:bg-violet-700 transition-colors flex items-center justify-center gap-2">
+                <button type="button" onClick={runGenerate} disabled={busy} className="w-full h-12 rounded-xl bg-violet-600 text-white text-sm font-semibold hover:bg-violet-700 transition-colors flex items-center justify-center gap-2 disabled:opacity-60">
                   <RocketMark className="inline-block h-3.5 w-3.5 mr-1 align-[-2px]" /> Générer les tickets
                 </button>
+                <button type="button" onClick={() => setShowLast(!showLast)} aria-expanded={showLast} className="flex items-center gap-2 text-sm text-[#6B7280] hover:text-[#1A1D26]">
+                  <span className={`transition-transform ${showLast ? "rotate-90" : ""}`}><ChevronRightMark className="h-4 w-4" /></span>
+                  Derniers tickets générés
+                </button>
+                {showLast && (
+                  lastCodes.length === 0 ? (
+                    <p className="text-xs text-[#9CA3AF]">Aucun ticket généré pendant cette visite.</p>
+                  ) : (
+                    <ul className="grid max-h-48 grid-cols-3 gap-1 overflow-y-auto rounded-xl border border-[#E5E7EB] p-3 font-mono text-xs sm:grid-cols-4">
+                      {lastCodes.map((code) => <li key={code}>{code}</li>)}
+                    </ul>
+                  )
+                )}
               </div>
             </div>
           )}
@@ -410,22 +472,22 @@ export default function InteropPage() {
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <label className="block text-sm font-medium text-[#374151] mb-1.5">Nom de l&apos;offre *</label>
-                    <input type="text" placeholder="Ex: 3H, 1Jour, 5Go..." className="w-full h-10 px-4 rounded-xl border border-[#E5E7EB] bg-white text-sm text-[#1A1D26] placeholder:text-[#9CA3AF] focus:outline-none focus:border-violet-500" />
+                    <input type="text" value={offer.name} onChange={(e) => setOffer({ ...offer, name: e.target.value })} placeholder="Ex: 3H, 1Jour, 5Go..." className="w-full h-10 px-4 rounded-xl border border-[#E5E7EB] bg-white text-sm text-[#1A1D26] placeholder:text-[#9CA3AF] focus:outline-none focus:border-violet-500" />
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-[#374151] mb-1.5">Prix ({currency})</label>
-                    <input type="number" placeholder="Ex: 100" className="w-full h-10 px-4 rounded-xl border border-[#E5E7EB] bg-white text-sm text-[#1A1D26] placeholder:text-[#9CA3AF] focus:outline-none focus:border-violet-500" />
+                    <input type="number" value={offer.price} onChange={(e) => setOffer({ ...offer, price: e.target.value })} placeholder="Ex: 100" className="w-full h-10 px-4 rounded-xl border border-[#E5E7EB] bg-white text-sm text-[#1A1D26] placeholder:text-[#9CA3AF] focus:outline-none focus:border-violet-500" />
                   </div>
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-[#374151] mb-1.5">Durée de validité</label>
                   <div className="grid grid-cols-2 gap-3">
-                    <input type="number" defaultValue={1} className="w-full h-10 px-4 rounded-xl border border-[#E5E7EB] bg-white text-sm text-[#1A1D26] focus:outline-none focus:border-violet-500" />
+                    <input aria-label="Durée de validité" type="number" value={offer.validity} onChange={(e) => setOffer({ ...offer, validity: e.target.value })} className="w-full h-10 px-4 rounded-xl border border-[#E5E7EB] bg-white text-sm text-[#1A1D26] focus:outline-none focus:border-violet-500" />
                     <div className="relative">
-                      <select className="w-full h-10 pl-4 pr-10 rounded-xl border border-[#E5E7EB] bg-white text-sm text-[#1A1D26] appearance-none focus:outline-none focus:border-violet-500">
+                      <select aria-label="Unité de validité" value={offer.unit} onChange={(e) => setOffer({ ...offer, unit: e.target.value })} className="w-full h-10 pl-4 pr-10 rounded-xl border border-[#E5E7EB] bg-white text-sm text-[#1A1D26] appearance-none focus:outline-none focus:border-violet-500">
                         <option value="m">Minute(s)</option>
                         <option value="h">Heure(s)</option>
-                        <option value="d" selected>Jour(s)</option>
+                        <option value="d">Jour(s)</option>
                         <option value="w">Semaine(s)</option>
                       </select>
                       <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#9CA3AF] pointer-events-none" />
@@ -496,16 +558,16 @@ export default function InteropPage() {
                     <div className="grid grid-cols-2 gap-3">
                       <div>
                         <label className="block text-xs font-medium text-[#6B7280] mb-1">Limite appareils</label>
-                        <input type="number" defaultValue={1} className="w-full h-9 px-3 rounded-lg border border-[#E5E7EB] text-sm focus:outline-none focus:border-violet-500" />
+                        <input type="number" value={offer.devices} onChange={(e) => setOffer({ ...offer, devices: e.target.value })} className="w-full h-9 px-3 rounded-lg border border-[#E5E7EB] text-sm focus:outline-none focus:border-violet-500" />
                       </div>
                       <div>
                         <label className="block text-xs font-medium text-[#6B7280] mb-1">Limite débit (Mbps)</label>
-                        <input type="text" placeholder="Ex: 2M/2M" className="w-full h-9 px-3 rounded-lg border border-[#E5E7EB] text-sm focus:outline-none focus:border-violet-500" />
+                        <input type="text" value={offer.speed} onChange={(e) => setOffer({ ...offer, speed: e.target.value })} placeholder="Ex: 2M/2M" className="w-full h-9 px-3 rounded-lg border border-[#E5E7EB] text-sm focus:outline-none focus:border-violet-500" />
                       </div>
                     </div>
                   </div>
                 )}
-                <button className="w-full h-12 rounded-xl bg-violet-600 text-white text-sm font-semibold hover:bg-violet-700 transition-colors flex items-center justify-center gap-2">
+                <button type="button" onClick={runCreateProfile} disabled={busy} className="w-full h-12 rounded-xl bg-violet-600 text-white text-sm font-semibold hover:bg-violet-700 transition-colors flex items-center justify-center gap-2 disabled:opacity-60">
                   <Zap className="h-4 w-4" />
                   Créer le profil
                 </button>
@@ -524,7 +586,7 @@ export default function InteropPage() {
               <div>
                 <div className="flex items-center justify-between mb-4">
                   <h2 className="text-lg font-bold text-[#1A1D26]">Voir le stock</h2>
-                  <button className="inline-flex items-center gap-1.5 text-sm text-violet-600 hover:text-violet-700 font-medium">
+                  <button type="button" onClick={() => { refetchTickets(); say("Stock actualisé."); }} className="inline-flex items-center gap-1.5 text-sm text-violet-600 hover:text-violet-700 font-medium">
                     <RefreshCw className="h-3.5 w-3.5" />
                     Rafraîchir
                   </button>
@@ -551,7 +613,7 @@ export default function InteropPage() {
                       <div key={sp.id} className="rounded-xl border border-[#E5E7EB] p-4 text-center hover:shadow-sm transition-shadow">
                         <p className={`text-2xl font-bold ${sp.count > 0 ? "text-violet-600" : "text-red-500"}`}>{sp.count}</p>
                         <p className="text-xs font-medium text-[#1A1D26] mt-1 truncate">{sp.name}</p>
-                        <button className="mt-2 text-[11px] font-medium text-red-500 hover:text-red-700 transition-colors flex items-center gap-1 mx-auto">
+                        <button type="button" onClick={() => emptyProfile(sp.id, sp.name)} className="mt-2 text-[11px] font-medium text-red-500 hover:text-red-700 transition-colors flex items-center gap-1 mx-auto">
                           <Trash2 className="h-3 w-3" />
                           Vider
                         </button>
@@ -592,7 +654,7 @@ export default function InteropPage() {
                     <div className="text-right">
                       <p className="text-xs text-slate-400"><UserMark className="inline-block h-3.5 w-3.5 mr-1 align-[-2px]" /> Administrateur</p>
                       <p className="text-xs text-slate-400">Mode : Serveur RADIUS</p>
-                      <button className="mt-2 inline-flex items-center gap-1 rounded-lg bg-violet-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-violet-700 transition-colors">
+                      <button type="button" onClick={() => setActiveTab("profiles")} className="mt-2 inline-flex items-center gap-1 rounded-lg bg-violet-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-violet-700 transition-colors">
                         <Settings className="h-3 w-3" />
                         Gérer les profils
                       </button>
@@ -625,10 +687,10 @@ export default function InteropPage() {
                               <span className={`font-semibold ${p.remaining > 0 ? "text-emerald-600" : "text-red-500"}`}>{p.remaining}</span>
                             </td>
                             <td className="px-4 py-3 text-center">
-                              <button className="inline-flex items-center gap-1 rounded-lg bg-violet-50 px-3 py-1.5 text-xs font-medium text-violet-600 hover:bg-violet-100 transition-colors">
+                              <Link href="/console/print" className="inline-flex items-center gap-1 rounded-lg bg-violet-50 px-3 py-1.5 text-xs font-medium text-violet-600 hover:bg-violet-100 transition-colors">
                                 <Printer className="h-3 w-3" />
                                 Imprimer
-                              </button>
+                              </Link>
                             </td>
                           </tr>
                         ))
@@ -667,7 +729,7 @@ export default function InteropPage() {
                   <div className="flex items-center gap-2 text-xs text-[#9CA3AF]">
                     <RefreshCw className="h-3.5 w-3.5" />
                     Auto-refresh 30s
-                    <button className="text-violet-600 font-medium hover:text-violet-700">Rafraîchir</button>
+                    <button type="button" onClick={() => { refetchTickets(); say("Consommation actualisée."); }} className="text-violet-600 font-medium hover:text-violet-700">Rafraîchir</button>
                   </div>
                 </div>
                 <p className="text-sm text-[#6B7280] mb-4">Vue agrégée sur l&apos;ensemble des routeurs du groupe. Cumul temps réel de toutes les sessions.</p>

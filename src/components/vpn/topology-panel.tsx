@@ -369,7 +369,7 @@ export function TopologyPanel({
 
           <div className="absolute bottom-3 right-3 flex flex-col gap-1.5">
             <button onClick={() => setZoom((z) => Math.min(2.5, +(z + 0.25).toFixed(2)))} className={ibtn} aria-label="Zoom avant"><Plus className="h-4 w-4" /></button>
-            <button onClick={() => setZoom((z) => Math.max(0.5, +(z - 0.25).toFixed(2)))} className={ibtn} aria-label="Zoom arrière"><Minus className="h-4 w-4" /></button>
+            <button onClick={() => setZoom((z) => Math.max(0.5, +(z - 0.25).toFixed(2)))} className={ibtn} aria-label="Dézoomer" title="Dézoomer"><Minus className="h-4 w-4" /></button>
             <button onClick={() => { setZoom(1); setPlan({}); try { localStorage.removeItem(PLAN_KEY); } catch { /* indisponible */ } }} className={ibtn} aria-label="Recentrer"><Scan className="h-4 w-4" /></button>
           </div>
         </div>
@@ -437,10 +437,10 @@ export function TopologyPanel({
           <button className={ibtn} onClick={() => setList((l) => !l)} aria-pressed={list} aria-label="Liste des antennes" title="Afficher/masquer la liste de toutes les antennes"><List className="h-4 w-4" /></button>
           <button className={ibtn} onClick={toggleFull} aria-label="Plein écran" title="Plein écran">{full ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}</button>
           <button className={ibtn} onClick={() => { setView("tree"); setPlan({}); }} aria-label="Ranger en branches" title="Ranger le plan en branches (un arbre par site)"><Wand2 className="h-4 w-4" /></button>
-          <button className={ibtn} onClick={exportPng} aria-label="Exporter en image" title="Exporter en image"><Camera className="h-4 w-4" /></button>
-          <button className={ibtn} onClick={toggleTheme} aria-label={dark ? "Mode clair" : "Mode sombre"} title={dark ? "Mode clair" : "Mode sombre"}>{dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}</button>
+          <button className={ibtn} onClick={exportPng} aria-label="Capturer l'instant" title="Capturer l'instant"><Camera className="h-4 w-4" /></button>
+          <button className={ibtn} onClick={toggleTheme} aria-label={dark ? "Revenir en mode clair" : "Basculer en ambiance salle de contrôle"} title={dark ? "Revenir en mode clair" : "Basculer en ambiance salle de contrôle"}>{dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}</button>
           <button className={ibtn} onClick={() => { setWall(true); box.current?.requestFullscreen().catch(() => setWall(false)); }} aria-label="Mode mur d'écran" title="Mode mur d'écran — plein écran, rotation automatique des schémas"><Monitor className="h-4 w-4" /></button>
-          <button className={ibtn} onClick={refresh} aria-label="Actualiser" title="Actualiser"><RefreshCw className="h-4 w-4" /></button>
+          <button className={ibtn} onClick={refresh} aria-label="Forcer un relevé immédiat" title="Forcer un relevé immédiat"><RefreshCw className="h-4 w-4" /></button>
         </div>
         <p className="text-right text-[11px] text-slate-400">{agoText}</p>
         {list && (

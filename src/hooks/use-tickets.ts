@@ -61,14 +61,14 @@ export function useTickets() {
     fetch();
   }, [fetch]);
 
-  const generate = async (profileId: string, quantity: number) => {
+  const generate = async (profileId: string, quantity: number, prefix = "") => {
     if (!user) return { error: "Not authenticated" };
     try {
       const supabase = createClient();
       const codes = Array.from({ length: quantity }, () => ({
         owner_id: user.id,
         profile_id: profileId,
-        code: generateCode(),
+        code: `${prefix}${generateCode()}`,
         status: "available" as TicketStatus,
       }));
 

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { LogOut, RefreshCw, Ticket, Trash2, Wifi, X } from "lucide-react";
 import { useConsoleStore } from "@/components/console/console-store";
 import { FitWidth } from "@/components/console/fit";
+import { Btn, Card, PageTitle, inputSm, tableClass, td, th } from "@/components/console/lte";
 import { DEMO_SESSIONS, hm, size } from "@/lib/console-demo";
 
 interface Row {
@@ -53,40 +54,40 @@ export default function SessionsPage() {
     else setRemoved((l) => [...l, r.id]);
   }
 
-  const act = "flex h-5 w-6 items-center justify-center rounded text-white";
-
   return (
-    <div className="space-y-3">
-      <h1 className="text-2xl font-bold text-[#1A1D26]">Sessions &amp; consommation</h1>
-      <div className="rounded-md border border-[#E5E7EB] bg-white">
-        <div className="flex flex-wrap items-center gap-2 border-b border-[#E5E7EB] px-3 py-2.5">
-          <h2 className="flex items-center gap-2 text-sm font-semibold text-[#1A1D26]"><Wifi className="h-4 w-4" /> Sessions &amp; consommation (FreeRADIUS)</h2>
-          <input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Filtrer un code…" className="ml-auto h-8 w-40 rounded-md border border-[#D1D5DB] px-2.5 text-xs focus:border-[#2B7FFF] focus:outline-none" />
-          <button aria-label="Actualiser" onClick={() => { setSpin(true); setTimeout(() => setSpin(false), 700); }} className="rounded p-1.5 text-[#6B7280] hover:bg-[#F3F4F6]"><RefreshCw className={`h-4 w-4 ${spin ? "animate-spin" : ""}`} /></button>
-        </div>
+    <div>
+      <PageTitle>Sessions &amp; consommation</PageTitle>
+      <Card
+        title={<><Wifi className="h-4 w-4" /> Sessions &amp; consommation (FreeRADIUS)</>}
+        tools={<>
+          <input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Filtrer un code…" className={`${inputSm} w-40`} />
+          <Btn size="xs" aria-label="Actualiser" title="Actualiser" onClick={() => { setSpin(true); setTimeout(() => setSpin(false), 700); }}><RefreshCw className={`h-3.5 w-3.5 ${spin ? "animate-spin" : ""}`} /></Btn>
+        </>}
+        bodyClass="p-0"
+      >
         <FitWidth width={880}>
-          <table className="w-full text-left text-xs text-[#374151]">
+          <table className={tableClass}>
             <thead>
-              <tr className="border-b-2 border-[#E5E7EB] text-[#1A1D26]">
-                {["Utilisateur", "Profil", "État", "Temps", "Data", "Reste temps", "Reste validité", "Vu", "Actions"].map((h) => <th key={h} className="whitespace-nowrap px-2 py-1.5">{h}</th>)}
+              <tr>
+                {["Utilisateur", "Profil", "État", "Temps", "Data", "Reste temps", "Reste validité", "Vu", "Actions"].map((h) => <th key={h} className={`${th} whitespace-nowrap`}>{h}</th>)}
               </tr>
             </thead>
             <tbody>
               {rows.map((r) => (
-                <tr key={r.id} className="whitespace-nowrap border-b border-[#EEF0F3] hover:bg-[#FAFBFC]">
-                  <td className="px-2 py-1 font-mono font-bold text-[#1A1D26]">{r.user}</td>
-                  <td className="px-2 py-1">{r.profile}</td>
-                  <td className="px-2 py-1"><span className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${badge[r.state]}`}>{r.state}</span></td>
-                  <td className="px-2 py-1">{r.time}</td>
-                  <td className="px-2 py-1">{r.data}</td>
-                  <td className="px-2 py-1">{r.leftTime}</td>
-                  <td className="px-2 py-1">{r.leftValidity}</td>
-                  <td className="px-2 py-1">{r.seen}</td>
-                  <td className="px-2 py-1">
+                <tr key={r.id} className="whitespace-nowrap odd:bg-black/[.03] hover:bg-black/[.06]">
+                  <td className={`${td} font-mono font-bold`}>{r.user}</td>
+                  <td className={td}>{r.profile}</td>
+                  <td className={td}><span className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${badge[r.state]}`}>{r.state}</span></td>
+                  <td className={td}>{r.time}</td>
+                  <td className={td}>{r.data}</td>
+                  <td className={td}>{r.leftTime}</td>
+                  <td className={td}>{r.leftValidity}</td>
+                  <td className={td}>{r.seen}</td>
+                  <td className={td}>
                     <div className="flex gap-1">
-                      <button aria-label="Voir le ticket" title="Voir le ticket" onClick={() => setShow(r)} className={`${act} bg-cyan-600`}><Ticket className="h-3 w-3" /></button>
-                      {r.state === "en ligne" && <button aria-label="Déconnecter" title="Déconnecter" onClick={() => { if (confirm(`Déconnecter ${r.user} ?`)) setOnline((l) => l.filter((c) => c !== r.id)); }} className={`${act} bg-amber-400 !text-black`}><LogOut className="h-3 w-3" /></button>}
-                      <button aria-label="Supprimer" title="Supprimer" onClick={() => remove(r)} className={`${act} bg-red-600`}><Trash2 className="h-3 w-3" /></button>
+                      <Btn variant="info" size="xs" aria-label="Voir le ticket" title="Voir le ticket" onClick={() => setShow(r)} ><Ticket className="h-3 w-3" /></Btn>
+                      {r.state === "en ligne" && <Btn variant="warning" size="xs" aria-label="Déconnecter" title="Déconnecter" onClick={() => { if (confirm(`Déconnecter ${r.user} ?`)) setOnline((l) => l.filter((c) => c !== r.id)); }} ><LogOut className="h-3 w-3" /></Btn>}
+                      <Btn variant="danger" size="xs" aria-label="Supprimer" title="Supprimer" onClick={() => remove(r)} ><Trash2 className="h-3 w-3" /></Btn>
                     </div>
                   </td>
                 </tr>
@@ -95,7 +96,7 @@ export default function SessionsPage() {
             </tbody>
           </table>
         </FitWidth>
-      </div>
+      </Card>
 
       {show && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4" onClick={() => setShow(null)}>

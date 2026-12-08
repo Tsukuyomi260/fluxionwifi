@@ -41,10 +41,11 @@ const searchablePages = [
   { name: "Interopérabilité", href: "/interop", category: "Financier" },
   { name: "Studio", href: "/studio", category: "Outils" },
   { name: "Équipements FAI", href: "/equipments", category: "Technique" },
-  { name: "Support", href: "/support", category: "Outils" },
+  { name: "Assistance", href: "/services", category: "Outils" },
+  { name: "Demandes clients", href: "/support", category: "Outils" },
   { name: "Tutoriels", href: "/tutorials", category: "Outils" },
   { name: "Affiliation", href: "/affiliation", category: "Outils" },
-  { name: "Paramètres", href: "/settings", category: "Compte" },
+  { name: "Sécurité du compte", href: "/settings", category: "Compte" },
   { name: "Mon Compte", href: "/account", category: "Compte" },
 ];
 
@@ -379,7 +380,7 @@ export function Header({ onMenuToggle }: HeaderProps) {
                     className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-[#374151] hover:bg-[#F5F7FA] hover:text-[#0B1E4D] transition-colors"
                   >
                     <Settings className="h-3.5 w-3.5 text-[#6B7280]" />
-                    Paramètres
+                    Sécurité
                   </Link>
                   <Link
                     href="/"

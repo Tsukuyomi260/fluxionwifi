@@ -2,7 +2,7 @@
 
 import { HistoryPanel, RightsPanel } from "@/components/account/billing-widgets";
 import { PromoBanner } from "@/components/account/promo-banner";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -144,8 +144,18 @@ const SHOP: { title: string; dot: string; items: { name: string; sub: string; ic
 export default function BillingPage() {
   const { currency, format } = useCurrency();
   const [activeTab, setActiveTab] = useState<TabId>("overview");
+  // Ouverture directe d'un onglet depuis un lien (?tab=subscribe).
+  useEffect(() => {
+    const id = setTimeout(() => {
+      const wanted = new URLSearchParams(window.location.search).get("tab");
+      if (wanted === "subscribe" || wanted === "active" || wanted === "history") setActiveTab(wanted);
+    }, 0);
+    return () => clearTimeout(id);
+  }, []);
   const [showRechargeModal, setShowRechargeModal] = useState(false);
   const [showBreakdown, setShowBreakdown] = useState(false);
+  const [topup, setTopup] = useState("");
+  const [topupNote, setTopupNote] = useState<string | null>(null);
   const [shopNote, setShopNote] = useState<string | null>(null);
   const router = useRouter();
   const { displayName } = useUser();
@@ -205,7 +215,7 @@ export default function BillingPage() {
           <div className="flex items-center gap-4 text-sm">
             <span className="rounded bg-white/10 px-2 py-0.5 text-xs font-semibold">{billingBalance.toLocaleString("fr-FR")} {currency}</span>
             <span className="hidden text-xs sm:inline">{displayName}</span>
-            <Link href="/support" aria-label="Aide" title="Aide"><HelpCircle className="h-4 w-4" /></Link>
+            <Link href="/services" aria-label="Aide" title="Aide"><HelpCircle className="h-4 w-4" /></Link>
             <button type="button" onClick={() => window.location.reload()} aria-label="Actualiser" title="Actualiser"><RefreshCw className="h-4 w-4" /></button>
             <form action={logout} className="flex"><button type="submit" aria-label="Déconnexion" title="Déconnexion"><LogOut className="h-4 w-4" /></button></form>
             <Link href="/dashboard" aria-label="Quitter la facturation"><X className="h-4 w-4" /></Link>
@@ -443,6 +453,8 @@ export default function BillingPage() {
                   <input
                     type="number"
                     placeholder="0"
+                    value={topup}
+                    onChange={(e) => { setTopup(e.target.value); setTopupNote(null); }}
                     className="w-full h-12 px-4 rounded-xl border border-[#E8ECF1] bg-white text-lg font-semibold text-[#1A1D26] placeholder:text-[#D1D5DB] focus:outline-none focus:border-[#2B7FFF]"
                   />
                   <span className="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-medium text-[#9CA3AF]">{currency}</span>
@@ -451,6 +463,8 @@ export default function BillingPage() {
                   {[5000, 10000, 20000, 50000].map((amt) => (
                     <button
                       key={amt}
+                      type="button"
+                      onClick={() => { setTopup(String(amt)); setTopupNote(null); }}
                       className="flex-1 h-8 rounded-lg border border-[#E8ECF1] text-xs font-medium text-[#6B7280] hover:border-[#2B7FFF] hover:text-[#2B7FFF] hover:bg-[#EBF2FF] transition-colors"
                     >
                       {amt.toLocaleString()}
@@ -486,11 +500,12 @@ export default function BillingPage() {
                 </div>
               </div>
             </div>
+            {topupNote && <p role="status" className="px-6 pb-2 text-sm text-[#6B7280]">{topupNote}</p>}
             <div className="flex items-center gap-3 px-6 py-4 border-t border-[#F1F3F7]">
               <button onClick={() => setShowRechargeModal(false)} className="flex-1 h-10 rounded-xl border border-[#E8ECF1] text-sm font-medium text-[#374151] hover:bg-[#F5F7FA] transition-colors">
                 Annuler
               </button>
-              <button className="flex-1 inline-flex items-center justify-center gap-2 h-10 rounded-xl bg-[#2B7FFF] text-sm font-medium text-white hover:bg-[#1A6BE6] transition-colors">
+              <button type="button" onClick={() => setTopupNote(Number(topup) > 0 ? "Le paiement FlexPay / Moneroo sera actif avec le backend." : "Saisissez un montant.")} className="flex-1 inline-flex items-center justify-center gap-2 h-10 rounded-xl bg-[#2B7FFF] text-sm font-medium text-white hover:bg-[#1A6BE6] transition-colors">
                 <Wallet className="h-4 w-4" />
                 Recharger
               </button>

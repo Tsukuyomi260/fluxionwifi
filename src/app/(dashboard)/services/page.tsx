@@ -4,6 +4,9 @@ import { Play as PlayMark, Wrench as WrenchMark } from "lucide-react";
 import { useState } from "react";
 import Link from "next/link";
 import { useUser } from "@/hooks/use-user";
+import { useRouters } from "@/hooks/use-routers";
+import { InstallationFields, OrderFields, RemoteAccessFields, type Extra } from "@/components/account/assistance-fields";
+import { SUPPORT_PHONE, SUPPORT_WHATSAPP } from "@/lib/support";
 import { MyRequestsButton, addRequest } from "@/components/account/my-requests";
 import { useCurrency } from "@/hooks/use-currency";
 import { convertFromCDF, formatAmount } from "@/lib/pricing";
@@ -160,6 +163,9 @@ export default function ServicesPage() {
   const [description, setDescription] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const { routers } = useRouters();
+  const [extra, setExtra] = useState<Extra>({});
+  const setField = (key: string, value: string) => setExtra((e) => ({ ...e, [key]: value }));
 
   function handleContinue() {
     if (step === 1 && name && email) setStep(2);
@@ -266,6 +272,9 @@ export default function ServicesPage() {
           {step === 1 && (
             <>
               <div className="mb-6">
+                <a href={SUPPORT_WHATSAPP} target="_blank" rel="noopener noreferrer" className="mb-3 block text-xs font-semibold text-emerald-400 hover:underline">
+                  Vous préférez WhatsApp ? {SUPPORT_PHONE}
+                </a>
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 px-3 py-1 text-xs font-medium text-emerald-400 mb-4">
                   <span className="h-2 w-2 rounded-full bg-emerald-400" />
                   5 opérateurs en ligne maintenant
@@ -428,6 +437,7 @@ export default function ServicesPage() {
                         <button key={k} onClick={() => setPlace(k)} className={`rounded-lg px-4 py-2 text-xs font-semibold ${place === k ? "bg-amber-500 text-white" : "bg-[#0F172A] text-slate-300 border border-[#334155]"}`}>{k === "distance" ? "À distance" : "Sur site"}</button>
                       ))}
                     </div>
+                    {place === "distance" && <RemoteAccessFields extra={extra} set={setField} />}
                     {place === "site" && (
                       <div className="mt-3 space-y-2">
                         <button
@@ -441,6 +451,7 @@ export default function ServicesPage() {
                       </div>
                     )}
                   </div>
+                  {selectedCategory === "installation" && <InstallationFields extra={extra} set={setField} />}
                 </div>
               )}
 
@@ -475,6 +486,7 @@ export default function ServicesPage() {
                         <button key={k} onClick={() => setDelivery(k)} className={`rounded-lg px-4 py-2 text-xs font-semibold ${delivery === k ? "bg-amber-500 text-white" : "bg-[#0F172A] text-slate-300 border border-[#334155]"}`}>{k === "retrait" ? "Retrait" : "Livraison"}</button>
                       ))}
                     </div>
+                    <OrderFields delivery={delivery} extra={extra} set={setField} />
                   </div>
                 </div>
               )}
@@ -520,6 +532,13 @@ export default function ServicesPage() {
                 <div>
                   <label className="block text-xs font-medium text-slate-400 mb-1.5">Votre problème en une phrase</label>
                   <input value={headline} onChange={(e) => setHeadline(e.target.value)} placeholder={selectedService ?? ""} className="w-full rounded-xl border border-[#334155] bg-[#0F172A] px-4 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500" />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-400 mb-1.5" htmlFor="router">Votre routeur</label>
+                  <select id="router" value={extra.router ?? ""} onChange={(e) => setField("router", e.target.value)} className="w-full rounded-xl border border-[#334155] bg-[#0F172A] px-4 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500">
+                    <option value="">Aucun routeur précis</option>
+                    {routers.map((r) => <option key={r.id} value={r.name}>{r.name}</option>)}
+                  </select>
                 </div>
                 <div className="rounded-xl border border-[#334155] p-3">
                   <p className="mb-1 text-xs font-bold text-white">Ces vidéos règlent peut-être déjà votre problème</p>

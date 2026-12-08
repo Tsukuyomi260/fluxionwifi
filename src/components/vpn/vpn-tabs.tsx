@@ -505,7 +505,7 @@ export function WorkstationsTab({ items }: { items: Workstation[] }) {
                     </td>
                     <td className="px-5 py-3.5">
                       <div className="flex items-center justify-end gap-2">
-                        <button className="inline-flex h-9 items-center gap-2 rounded-[3px] bg-[#5BC0D6] px-4 text-[14px] font-medium text-white disabled:opacity-60" disabled={!w.online} title={w.online ? "" : "Poste hors ligne"}>
+                        <button type="button" onClick={() => toast.show("La prise en main à distance sera active avec le serveur VPN.")} className="inline-flex h-9 items-center gap-2 rounded-[3px] bg-[#5BC0D6] px-4 text-[14px] font-medium text-white disabled:opacity-60" disabled={!w.online} title={w.online ? "" : "Poste hors ligne"}>
                           <Monitor className="h-4 w-4" /> Contrôler
                         </button>
                         <div className="relative">
@@ -597,7 +597,7 @@ export function SubscriptionTab({ active, used }: { active: number; used: number
         <div className="grid gap-3 p-5 sm:grid-cols-2 xl:grid-cols-3">
           {DEMO_PACKS.map((p, i) => (
             <div key={i} className="relative rounded-[3px] border border-slate-200 p-3">
-              <button className="absolute right-3 top-3 flex h-7 w-8 items-center justify-center rounded border border-emerald-500 text-emerald-600" aria-label="Renouveler" onClick={() => toast.show("Renouvellement : paiement à venir.")}>
+              <button className="absolute right-3 top-3 flex h-7 w-8 items-center justify-center rounded border border-emerald-500 text-emerald-600" aria-label="Prolonger ce pack" title="Prolonger ce pack" onClick={() => toast.show("Renouvellement : paiement à venir.")}>
                 <RefreshCw className="h-3.5 w-3.5" />
               </button>
               <p><span className="text-xl font-bold text-violet-700">{p.routers}</span> <span className="text-[13px] text-slate-500">{p.routers > 1 ? "routeurs" : "routeur"}</span></p>

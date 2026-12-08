@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { ServerRestoreModal } from "@/components/account/server-restore-modal";
 import Link from "next/link";
 import { Check, Database, FileDown, FolderPlus, FolderOpen, HardDrive, Pencil, Server, X, FileUp, AlertCircle } from "lucide-react";
 import { useTickets } from "@/hooks/use-tickets";
@@ -45,6 +46,7 @@ export default function DataManagementPage() {
   const [every, setEvery] = useState("6");
   const [points, setPoints] = useState<RestorePoint[]>([]);
   const [folder, setFolder] = useState<string | null>(null);
+  const [serverRestore, setServerRestore] = useState(false);
   const [msg, setMsg] = useState<{ text: string; ok: boolean } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -206,7 +208,7 @@ export default function DataManagementPage() {
             <div className="mt-3 space-y-1.5 text-sm font-semibold text-slate-300">
               <input ref={fileRef} type="file" accept=".json,application/json" className="hidden" onChange={onRestoreFile} />
               <button onClick={() => fileRef.current?.click()} className="flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-white/5"><FileUp className="h-4 w-4" /> Restaurer depuis un fichier</button>
-              <button onClick={() => toast("Les sauvegardes du serveur seront disponibles avec le backend.")} className="flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-white/5"><Server className="h-4 w-4" /> Sauvegardes du serveur</button>
+              <button onClick={() => setServerRestore(true)} className="flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-white/5"><Server className="h-4 w-4" /> Sauvegardes du serveur</button>
             </div>
           </div>
         </div>
@@ -227,6 +229,7 @@ export default function DataManagementPage() {
           )}
         </div>
       </div>
+      {serverRestore && <ServerRestoreModal onClose={() => setServerRestore(false)} />}
     </div>
   );
 }

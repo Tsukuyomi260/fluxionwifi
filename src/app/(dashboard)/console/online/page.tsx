@@ -5,8 +5,7 @@ import {
   AlertTriangle, CalendarDays, Clock, Copy, Database, Download, History, IdCard, LogOut, MessageSquare, Printer, RefreshCw, Router, Share2, Ticket, X,
 } from "lucide-react";
 import { FitWidth } from "@/components/console/fit";
-import { Switch } from "@/components/console/lte";
-import { Card, Title, btn, field } from "@/components/console/ui";
+import { Btn, Card, PageTitle, Switch, input } from "@/components/console/lte";
 import { DEMO_SESSIONS, hm, size, type DemoSession } from "@/lib/console-demo";
 
 const soon = (s: DemoSession) => s.leftMin < 60 || s.validityLeftMin < 60 || (s.quotaMb > 0 && s.usedMb / s.quotaMb > 0.9);
@@ -77,7 +76,7 @@ function Journal({ s, onClose, onShare }: { s: DemoSession; onClose: () => void;
             <tbody>{sessions.map((r) => <tr key={r[0]} className="border-b border-[#F1F3F7]"><td className={td}>{r[0]}</td><td className={`${td} text-emerald-600`}>acceptée</td><td className={`${td} font-mono`}>{s.mac}</td><td className={td}>{s.router}</td></tr>)}</tbody>
           </table>
         </div>
-        <div className="mt-3 flex justify-end"><button onClick={onShare} className={`${btn} bg-emerald-600 text-white`}><Ticket className="h-4 w-4" /> Identifiants et partage</button></div>
+        <div className="mt-3 flex justify-end"><Btn variant="success" onClick={onShare}><Ticket className="h-4 w-4" /> Identifiants et partage</Btn></div>
       </div>
     </Modal>
   );
@@ -171,48 +170,45 @@ export default function OnlineTicketsPage() {
     ["consommés pendant ces sessions", size(sessions.reduce((n, s) => n + s.usedMb, 0))],
   ];
   const chip = (on: boolean) => `inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${on ? "bg-emerald-600 text-white" : "border border-[#D1D5DB] bg-white text-[#374151]"}`;
-  const act = "flex h-7 w-7 items-center justify-center rounded";
 
   return (
     <div className="space-y-4">
-      <Title>Tickets en ligne</Title>
+      <PageTitle>Tickets en ligne</PageTitle>
       <div className="grid grid-cols-2 gap-2 md:grid-cols-4 xl:grid-cols-7">
         {stats.map(([label, v]) => (
-          <div key={label} className="rounded-lg border border-[#E5E7EB] bg-white p-3">
+          <div key={label} className="rounded bg-white p-3 shadow-[0_0_1px_rgba(0,0,0,.13),0_1px_3px_rgba(0,0,0,.2)]">
             <p className="text-lg font-bold text-[#1A1D26]">{v}</p>
             <p className="text-[11px] leading-tight text-[#6B7280]">{label}</p>
           </div>
         ))}
       </div>
 
-      <Card title={
-        <div className="flex w-full flex-wrap items-center gap-2">
-          <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" /> Tickets connectés en ce moment
-          <div className="ml-auto flex items-center gap-3 text-xs font-medium text-[#6B7280]">
-            <span>Mis à jour à {updated || "—"}</span>
-            <Switch checked={auto} onChange={setAuto} label={<span className="text-xs">Auto 30 s</span>} />
-            <button onClick={refresh} title="Actualiser" aria-label="Actualiser" className="rounded p-1.5 text-[#6c757d] hover:bg-[#f4f6f9]"><RefreshCw className={`h-4 w-4 ${spinning ? "animate-spin" : ""}`} /></button>
-          </div>
-        </div>
-      }>
+      <Card
+        title={<><span className="h-2.5 w-2.5 rounded-full bg-[#28a745]" /> Tickets connectés en ce moment</>}
+        tools={<>
+          <span className="text-xs text-[#6c757d]">Mis à jour à {updated || "—"}</span>
+          <Switch checked={auto} onChange={setAuto} label={<span className="text-xs">Auto 30 s</span>} />
+          <Btn size="xs" onClick={refresh} title="Actualiser" aria-label="Actualiser"><RefreshCw className={`h-3.5 w-3.5 ${spinning ? "animate-spin" : ""}`} /></Btn>
+        </>}
+      >
         <div className="mb-3 flex flex-wrap gap-2">
           <button onClick={() => setRouter("all")} className={chip(router === "all")}>Tous les routeurs · {sessions.length}</button>
           {routers.map((r) => <button key={r} onClick={() => setRouter(r)} className={chip(router === r)}><Router className="h-3 w-3" /> {r} · {sessions.filter((s) => s.router === r).length}</button>)}
         </div>
         <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Code, IP ou MAC…" className={field} />
-          <select aria-label="Profil" value={profile} onChange={(e) => setProfile(e.target.value)} className={field}>
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Code, IP ou MAC…" className={input} />
+          <select aria-label="Profil" value={profile} onChange={(e) => setProfile(e.target.value)} className={input}>
             <option value="all">Tous les profils</option>
             {[...new Set(DEMO_SESSIONS.map((s) => s.profile))].map((p) => <option key={p}>{p}</option>)}
           </select>
-          <select aria-label="Sessions" value={state} onChange={(e) => setState(e.target.value)} className={field}>
+          <select aria-label="Sessions" value={state} onChange={(e) => setState(e.target.value)} className={input}>
             <option value="all">Toutes les sessions</option>
             <option value="watch">À surveiller seulement</option>
             <option value="multi">Tickets sur plusieurs appareils</option>
             <option value="soon">Bientôt finis (&lt; 1 h ou &lt; 10 %)</option>
             <option value="out">Épuisés encore connectés</option>
           </select>
-          <select aria-label="Tri" value={sort} onChange={(e) => setSort(e.target.value)} className={field}>
+          <select aria-label="Tri" value={sort} onChange={(e) => setSort(e.target.value)} className={input}>
             <option value="long">Connectés depuis le plus longtemps</option>
             <option value="recent">Connexions les plus récentes</option>
             <option value="data">Plus gros consommateurs</option>
@@ -222,8 +218,8 @@ export default function OnlineTicketsPage() {
           </select>
         </div>
         <div className="mt-2 flex flex-wrap gap-2">
-          <button onClick={exportCsv} className={`${btn} border border-[#D1D5DB] text-[#374151]`}><Download className="h-4 w-4" /> CSV</button>
-          <button disabled={!selected.length} onClick={() => disconnect(selected)} className={`${btn} border border-amber-400 text-amber-700`}><LogOut className="h-4 w-4" /> Déconnecter la sélection</button>
+          <Btn onClick={exportCsv}><Download className="h-4 w-4" /> CSV</Btn>
+          <Btn variant="o-warning" disabled={!selected.length} onClick={() => disconnect(selected)}><LogOut className="h-4 w-4" /> Déconnecter la sélection</Btn>
         </div>
 
         <div className="mt-3">
@@ -256,9 +252,9 @@ export default function OnlineTicketsPage() {
                     </td>
                     <td className="p-1.5">
                       <div className="flex gap-1">
-                        <button aria-label="Identifiants" title="Identifiants et partage" onClick={() => setShare(s)} className={`${act} bg-cyan-600 text-white`}><IdCard className="h-3.5 w-3.5" /></button>
-                        <button aria-label="Journal" title="Journal du ticket" onClick={() => setJournal(s)} className={`${act} bg-slate-500 text-white`}><History className="h-3.5 w-3.5" /></button>
-                        <button aria-label="Déconnecter" title="Déconnecter" onClick={() => disconnect([s.code])} className={`${act} bg-amber-400`}><LogOut className="h-3.5 w-3.5" /></button>
+                        <Btn variant="info" size="xs" aria-label="Identifiants" title="Identifiants et partage" onClick={() => setShare(s)} ><IdCard className="h-3.5 w-3.5" /></Btn>
+                        <Btn variant="secondary" size="xs" aria-label="Journal" title="Journal du ticket" onClick={() => setJournal(s)} ><History className="h-3.5 w-3.5" /></Btn>
+                        <Btn variant="warning" size="xs" aria-label="Déconnecter" title="Déconnecter" onClick={() => disconnect([s.code])} ><LogOut className="h-3.5 w-3.5" /></Btn>
                       </div>
                     </td>
                   </tr>

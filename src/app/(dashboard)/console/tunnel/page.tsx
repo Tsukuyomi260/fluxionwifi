@@ -95,7 +95,7 @@ export default function TunnelPage() {
               <form onSubmit={(e) => { e.preventDefault(); connect(name, ros); }} className="grid grid-cols-[1fr_130px_auto] items-end gap-2">
                 <label className={labelClass}>Nom du site<input className={`${input} mt-1 font-normal`} value={name} onChange={(e) => setName(e.target.value)} /></label>
                 <label className={labelClass}>Version<select className={`${input} mt-1 font-normal`} value={ros} onChange={(e) => setRos(e.target.value)}><option value="v7">v7</option><option value="v6">v6</option></select></label>
-                <Btn type="submit" variant="purple" size="md" className="mb-1"><Plug className="h-4 w-4" /> Connecter</Btn>
+                <Btn type="submit" variant="purple" size="md" className="mb-1"><Plug className="h-4 w-4" /> Connecter ce routeur</Btn>
               </form>
               {script && (
                 <div className="mt-2 rounded bg-[#212529] p-3">

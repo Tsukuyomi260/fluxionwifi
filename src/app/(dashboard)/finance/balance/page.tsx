@@ -2,6 +2,7 @@
 
 import { AlertTriangle as AlertTriangleMark, Banknote as BanknoteMark, BarChart3 as BarChart3Mark, CheckCircle2 as CheckCircle2Mark, ClipboardList as ClipboardListMark, Coins as CoinsMark, CreditCard as CreditCardMark, PieChart as PieChartMark, Receipt as ReceiptMark, Send as SendMark, ShoppingCart as ShoppingCartMark, Zap as ZapMark } from "lucide-react";
 import { useState } from "react";
+import { WithdrawActions } from "@/components/account/withdraw-actions";
 import {
   Wallet,
   ArrowDownLeft,
@@ -21,7 +22,6 @@ import {
   Loader2,
   Info,
   Send,
-  UserCircle,
   Receipt,
   Coins,
   Monitor,
@@ -228,16 +228,7 @@ export default function BalancePage() {
               className="w-full rounded-xl bg-[#1F2937] border border-[#4B5563] p-3 text-sm text-slate-300 placeholder:text-slate-600 focus:outline-none focus:border-[#2B7FFF] resize-none"
             />
           </div>
-          <div className="flex items-center gap-3 justify-center">
-            <button className="inline-flex items-center gap-2 h-10 px-5 rounded-xl bg-[#374151] text-sm font-medium text-slate-300 hover:bg-[#4B5563] transition-colors">
-              <UserCircle className="h-4 w-4" />
-              Modifier Profil
-            </button>
-            <button className="inline-flex items-center gap-2 h-10 px-5 rounded-xl bg-orange-500 text-sm font-medium text-white hover:bg-orange-600 transition-colors">
-              <Send className="h-4 w-4" />
-              Demander un retrait
-            </button>
-          </div>
+          <WithdrawActions amount={withdrawAmount} max={balance} currency={currency} />
         </div>
       </div>
 

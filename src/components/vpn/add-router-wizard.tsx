@@ -164,7 +164,7 @@ export function AddRouterWizard({
         <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3 text-sm font-semibold text-slate-800">
           <span className="flex items-center gap-2"><Router className="h-4 w-4 text-[#17A2B8]" /> Nouveau routeur</span>
           <span className="flex items-center gap-2 text-xs font-normal text-slate-500">
-            <button type="button" title="Recommencer" aria-label="Recommencer" onClick={() => { setStep(0); setSaved(false); setError(null); setName(""); setNote(""); setUser(""); setPass(""); }}><RotateCcw className="h-3.5 w-3.5" /></button>
+            <button type="button" title="Recommencer avec un formulaire vierge" aria-label="Recommencer avec un formulaire vierge" onClick={() => { setStep(0); setSaved(false); setError(null); setName(""); setNote(""); setUser(""); setPass(""); }}><RotateCcw className="h-3.5 w-3.5" /></button>
             4 étapes rapides
           </span>
         </div>

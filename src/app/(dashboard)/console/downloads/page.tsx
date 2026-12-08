@@ -3,28 +3,15 @@
 import { useState } from "react";
 import Link from "next/link";
 import { BookOpen, Code2, CreditCard, Download, GraduationCap, HardDrive, LayoutGrid, Wifi } from "lucide-react";
-
-const PAY_PAGE = `<!doctype html>
-<html lang="fr"><head><meta charset="utf-8"><title>Paiement FLUXIONWIFI</title></head>
-<body>
-<h1>Acheter un ticket par Mobile Money</h1>
-<p>Cette page sera reliée à votre compte FLUXIONWIFI lors de l'activation du paiement.</p>
-</body></html>`;
+import { DownloadDialogs, type DownloadDialog } from "@/components/portal/download-dialogs";
 
 export default function ConsoleDownloadsPage() {
   const [note, setNote] = useState<string | null>(null);
+  const [dialog, setDialog] = useState<DownloadDialog | null>(null);
 
   function say(m: string) {
     setNote(m);
     setTimeout(() => setNote(null), 4000);
-  }
-
-  function save(name: string, content: string) {
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([content], { type: "text/html" }));
-    a.download = name;
-    a.click();
-    URL.revokeObjectURL(a.href);
   }
 
   const card = "flex flex-col rounded-xl border border-[#E5E7EB] bg-white p-5";
@@ -51,7 +38,7 @@ export default function ConsoleDownloadsPage() {
               <span className="flex h-11 w-11 items-center justify-center rounded-lg bg-violet-500 text-white"><Wifi className="h-5 w-5" /></span>
               <h3 className="mt-3 text-lg font-bold text-[#1A1D26]">Portails captifs</h3>
               <p className="mt-1 flex-1 text-sm text-[#4B5563]">Choisissez un des designs avec prévisualisation, puis téléchargez-le à votre configuration.</p>
-              <div className="mt-4"><Link href="/portal" className={btnBlue}><LayoutGrid className="h-4 w-4" /> Choisir et télécharger</Link></div>
+              <div className="mt-4"><button type="button" onClick={() => setDialog("portal")} className={btnBlue}><LayoutGrid className="h-4 w-4" /> Choisir et télécharger</button></div>
             </div>
 
             <div className={card}>
@@ -59,8 +46,8 @@ export default function ConsoleDownloadsPage() {
               <h3 className="mt-3 text-lg font-bold text-[#1A1D26]">Portail personnalisé</h3>
               <p className="mt-1 flex-1 text-sm text-[#4B5563]">Intégrez le paiement FLUXIONWIFI dans votre propre portail, ou générez la page de paiement à part.</p>
               <div className="mt-4 flex flex-wrap gap-2">
-                <Link href="/portal" className={btnLine}><Code2 className="h-4 w-4" /> Intégrer</Link>
-                <button onClick={() => { save("page-paiement.html", PAY_PAGE); say("Page de paiement téléchargée."); }} className={btnLine}><CreditCard className="h-4 w-4" /> Page de paiement</button>
+                <button type="button" onClick={() => setDialog("widget")} className={btnLine}><Code2 className="h-4 w-4" /> Intégrer</button>
+                <button type="button" onClick={() => setDialog("payment")} className={btnLine}><CreditCard className="h-4 w-4" /> Page de paiement</button>
               </div>
             </div>
 
@@ -95,6 +82,7 @@ export default function ConsoleDownloadsPage() {
           </div>
         </div>
       </div>
+      {dialog && <DownloadDialogs dialog={dialog} onClose={() => setDialog(null)} />}
     </div>
   );
 }

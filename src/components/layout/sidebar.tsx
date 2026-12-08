@@ -83,7 +83,7 @@ const sections: Section[] = [
     label: "OUTILS",
     items: [
       { name: "Studio", href: "/studio", icon: Palette },
-      { name: "Support", href: "/support", icon: HeadphonesIcon },
+      { name: "Assistance", href: "/services", icon: HeadphonesIcon },
       { name: "Tutoriels", href: "/tutorials", icon: BookOpen },
       { name: "Affiliation", href: "/affiliation", icon: Gift },
     ],
@@ -208,7 +208,7 @@ export function Sidebar({ mobile = false }: SidebarProps) {
           )}
         >
           <Settings className="h-[18px] w-[18px] shrink-0" />
-          Paramètres
+          Sécurité
         </Link>
       </div>
     </aside>

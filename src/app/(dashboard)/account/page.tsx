@@ -25,9 +25,10 @@ import { createClient } from "@/lib/supabase/client";
 import { getCountries } from "@/lib/currency";
 import { logout } from "@/app/(auth)/actions";
 import { LinkedAccountsModal, ActivityLogModal } from "@/components/account/account-modals";
-import { TicketVerifyModal } from "@/components/account/ticket-verify-modal";
+import { SoldTicketModal } from "@/components/account/sold-ticket-modal";
+import { IdentifiedClientsModal } from "@/components/account/identified-clients-modal";
 
-type Modal = null | "accounts" | "journal" | "verify";
+type Modal = null | "accounts" | "journal" | "verify" | "clients";
 
 const field = "h-11 w-full rounded-lg border border-[#D1D5DB] bg-white px-3 text-sm text-[#1A1D26] focus:border-[#2B7FFF] focus:outline-none focus:ring-2 focus:ring-[#2B7FFF]/20";
 
@@ -77,8 +78,8 @@ export default function AccountPage() {
     { label: "Gestion Globale des Stocks", desc: "Tickets par profil et par lot", icon: Boxes, href: "/console/stock" },
     { label: "Logs d'Activités Système", desc: "Journal des actions du compte", icon: BookText, action: "journal" },
     { label: "Suivi des Abonnements", desc: "Formule, facturation, services", icon: Receipt, href: "/finance/billing" },
-    { label: "Clients Identifiés & Connexions", desc: "Sessions et appareils connectés", icon: Wifi, href: "/console/sessions" },
-    { label: "Gestion Demandes Clients", desc: "Tickets d'assistance", icon: Stethoscope, href: "/support" },
+    { label: "Clients Identifiés & Connexions", desc: "Sessions et appareils connectés", icon: Wifi, action: "clients" },
+    { label: "Gestion Demandes Clients", desc: "Validation des clients identifiés", icon: Stethoscope, href: "/support" },
   ];
 
   const tile = "group flex items-center gap-3 rounded-xl border border-[#E5E7EB] bg-white p-4 text-left transition-all hover:-translate-y-0.5 hover:border-[#2B7FFF]/40 hover:shadow-md";
@@ -163,7 +164,8 @@ export default function AccountPage() {
 
       {modal === "accounts" && <LinkedAccountsModal currentName={displayName} onClose={() => setModal(null)} />}
       {modal === "journal" && <ActivityLogModal onClose={() => setModal(null)} />}
-      {modal === "verify" && <TicketVerifyModal onClose={() => setModal(null)} />}
+      {modal === "verify" && <SoldTicketModal onClose={() => setModal(null)} />}
+      {modal === "clients" && <IdentifiedClientsModal onClose={() => setModal(null)} />}
     </div>
   );
 }

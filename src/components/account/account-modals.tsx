@@ -24,13 +24,15 @@ export function LinkedAccountsModal({ currentName, onClose }: { currentName: str
   const [adding, setAdding] = useState(false);
   const [login, setLogin] = useState("");
   const [pass, setPass] = useState("");
+  const [name, setName] = useState("");
   const [active, setActive] = useState("a0");
 
   function link(e: React.FormEvent) {
     e.preventDefault();
     if (!login.trim() || !pass) return;
     const id = `a${accounts.length + Date.now() % 1000}`;
-    setAccounts((a) => [...a, { id, login: login.trim(), label: "Compte lié" }]);
+    setAccounts((a) => [...a, { id, login: login.trim(), label: name.trim() || "Compte lié" }]);
+    setName("");
     setActive(id);
     setLogin("");
     setPass("");
@@ -54,11 +56,12 @@ export function LinkedAccountsModal({ currentName, onClose }: { currentName: str
 
       {adding ? (
         <form onSubmit={link} className="mt-4 space-y-2">
-          <input value={login} onChange={(e) => setLogin(e.target.value)} placeholder="Identifiant du compte" className="h-10 w-full rounded-lg border border-[#2D3A63] bg-[#0F172A] px-3 text-sm placeholder:text-slate-500 focus:border-amber-300 focus:outline-none" />
-          <input type="password" value={pass} onChange={(e) => setPass(e.target.value)} placeholder="Mot de passe" className="h-10 w-full rounded-lg border border-[#2D3A63] bg-[#0F172A] px-3 text-sm placeholder:text-slate-500 focus:border-amber-300 focus:outline-none" />
+          <input value={login} onChange={(e) => setLogin(e.target.value)} aria-label="ID de l'utilisateur secondaire" placeholder="ID de l'utilisateur secondaire" className="h-10 w-full rounded-lg border border-[#2D3A63] bg-[#0F172A] px-3 text-sm placeholder:text-slate-500 focus:border-amber-300 focus:outline-none" />
+          <input type="password" value={pass} onChange={(e) => setPass(e.target.value)} aria-label="Mot de passe de l'utilisateur secondaire" placeholder="Mot de passe de l'utilisateur secondaire" className="h-10 w-full rounded-lg border border-[#2D3A63] bg-[#0F172A] px-3 text-sm placeholder:text-slate-500 focus:border-amber-300 focus:outline-none" />
+          <input value={name} onChange={(e) => setName(e.target.value)} aria-label="Nom pour identifier ce compte" placeholder="Nom pour identifier ce compte (ex : Routeur Site A)" className="h-10 w-full rounded-lg border border-[#2D3A63] bg-[#0F172A] px-3 text-sm placeholder:text-slate-500 focus:border-amber-300 focus:outline-none" />
           <div className="flex gap-2">
             <button type="button" onClick={() => setAdding(false)} className="h-9 flex-1 rounded-full bg-slate-500/40 text-sm hover:bg-slate-500/60">Annuler</button>
-            <button className="h-9 flex-1 rounded-full bg-sky-500 text-sm font-medium text-white hover:bg-sky-600">Lier</button>
+            <button className="h-9 flex-1 rounded-full bg-sky-500 text-sm font-medium text-white hover:bg-sky-600">Lier le compte</button>
           </div>
           <p className="text-[11px] text-slate-400">Démonstration : la liaison réelle de comptes sera gérée par le back-end.</p>
         </form>

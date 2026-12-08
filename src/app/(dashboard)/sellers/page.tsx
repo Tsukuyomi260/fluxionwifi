@@ -58,6 +58,7 @@ export default function SellersPage() {
 
   const [showAddModal, setShowAddModal] = useState(false);
   const [showPartners, setShowPartners] = useState(false);
+  const [removedSales, setRemovedSales] = useState<string[]>([]);
   const [showAssignModal, setShowAssignModal] = useState(false);
   const [assignTarget, setAssignTarget] = useState<Seller | null>(null);
   const [assignProfile, setAssignProfile] = useState("");
@@ -308,7 +309,7 @@ export default function SellersPage() {
                 </td>
               </tr>
             ) : (
-              filteredAssignments.map((a) => (
+              filteredAssignments.filter((a) => !removedSales.includes(a.id)).map((a) => (
                 <tr
                   key={a.id}
                   className="hover:bg-[#1a2332] transition-colors"
@@ -334,7 +335,7 @@ export default function SellersPage() {
                     {currency}
                   </td>
                   <td className="px-5 py-3 text-center">
-                    <button className="p-1.5 rounded-lg bg-red-500/20 text-red-400 hover:bg-red-500/30 transition-colors">
+                    <button type="button" aria-label="Supprimer la ligne" title="Supprimer" onClick={() => { if (confirm("Retirer cette vente de la liste ?")) setRemovedSales((l) => [...l, a.id]); }} className="p-1.5 rounded-lg bg-red-500/20 text-red-400 hover:bg-red-500/30 transition-colors">
                       <Trash2 className="h-4 w-4" />
                     </button>
                   </td>

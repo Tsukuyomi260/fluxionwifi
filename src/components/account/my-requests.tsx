@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Search, Ticket, X } from "lucide-react";
+import { SUPPORT_WHATSAPP } from "@/lib/support";
 
 export interface ServiceRequest {
   id: string;
@@ -38,6 +39,9 @@ export function MyRequestsButton({ label = "Mes tickets" }: { label?: string } =
   const [num, setNum] = useState("");
   const [mail, setMail] = useState("");
   const [found, setFound] = useState<string | null>(null);
+  const [paid, setPaid] = useState(false);
+  const [provider, setProvider] = useState("FlexPay");
+  const [reference, setReference] = useState("");
 
   function search(e: React.FormEvent) {
     e.preventDefault();
@@ -76,6 +80,24 @@ export function MyRequestsButton({ label = "Mes tickets" }: { label?: string } =
               <button className="w-full rounded-xl bg-amber-500 py-2.5 text-sm font-bold">Retrouver</button>
               {found && <p className="text-xs text-slate-300">{found}</p>}
             </form>
+            <button type="button" onClick={() => setPaid(!paid)} className="mt-3 text-xs text-amber-300 underline">J&apos;ai payé mais ma demande ne s&apos;est pas ouverte</button>
+            {paid && (
+              <div className="mt-2 space-y-2">
+                <select aria-label="Agrégateur utilisé" value={provider} onChange={(e) => setProvider(e.target.value)} className={field}>
+                  <option>FlexPay</option>
+                  <option>Moneroo</option>
+                </select>
+                <input value={reference} onChange={(e) => setReference(e.target.value)} placeholder="Référence du paiement" className={field} />
+                <a
+                  href={`${SUPPORT_WHATSAPP}?text=${encodeURIComponent(`Paiement ${provider} sans demande ouverte. Référence : ${reference}`)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="block w-full rounded-xl border border-amber-500 py-2.5 text-center text-sm font-bold text-amber-300"
+                >
+                  Envoyer au support
+                </a>
+              </div>
+            )}
           </div>
         </div>
       )}

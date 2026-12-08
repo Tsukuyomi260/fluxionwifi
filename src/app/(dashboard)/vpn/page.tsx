@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useVpn } from "@/hooks/use-vpn";
 import { SUPPORT_WHATSAPP } from "@/lib/support";
@@ -77,6 +77,14 @@ function fromTunnel(t: VpnTunnel): VpnRouterRow {
 export default function VpnPage() {
   const { tunnels, loading, addTunnel, deleteTunnel, refetch } = useVpn();
   const [tab, setTab] = useState<Tab>("overview");
+  // Ouverture directe d'un onglet depuis un lien (?tab=subscription).
+  useEffect(() => {
+    const id = setTimeout(() => {
+      const wanted = new URLSearchParams(window.location.search).get("tab");
+      if (wanted === "subscription" || wanted === "routers-vpn") setTab(wanted);
+    }, 0);
+    return () => clearTimeout(id);
+  }, []);
   const [nav, setNav] = useState(false);
   const [folded, setFolded] = useState(false);
 

@@ -6,7 +6,7 @@ import { useRouters } from "@/hooks/use-routers";
 import { useConsoleStore } from "@/components/console/console-store";
 import { FitWidth } from "@/components/console/fit";
 import { RemoteState } from "@/components/console/remote-state";
-import { Title, field } from "@/components/console/ui";
+import { Btn, Card, PageTitle, input, labelClass, hint } from "@/components/console/lte";
 import { DEMO_CONSOLE_ROUTERS } from "@/lib/console-demo";
 
 interface Item { id: string; name: string; ros: string; identity: string; online: boolean; traffic: string; vpn: boolean; coordinator: boolean }
@@ -63,11 +63,9 @@ export default function RoutersPage() {
     setCommands([`/system identity set name="${id}"`, radius, "/ip hotspot profile set [find] use-radius=yes radius-interim-update=1m"]);
   }
 
-  const small = "inline-flex items-center gap-1 rounded border bg-white px-2 py-1 text-[11px] font-semibold";
-
   return (
     <div className="space-y-3">
-      <Title>Routeurs</Title>
+      <PageTitle>Routeurs</PageTitle>
 
       {full && (
         <p className="flex flex-wrap items-center gap-2 rounded-md bg-amber-400 px-3 py-2.5 text-xs text-[#1A1D26]">
@@ -77,12 +75,14 @@ export default function RoutersPage() {
 
       <FitWidth width={780}>
         <div className="grid grid-cols-[1.5fr_1fr] items-start gap-3">
-          <div className="rounded-md border border-[#E5E7EB] bg-white">
-            <div className="flex items-center gap-2 border-b border-[#E5E7EB] px-3 py-2.5 text-sm font-semibold text-[#1A1D26]">
-              <List className="h-4 w-4" /> Liste des routeurs
-              <span className={`ml-auto rounded px-1.5 py-0.5 text-[10px] font-bold text-white ${full ? "bg-red-600" : "bg-emerald-600"}`}>{items.length} / {SPACES} routeur(s)</span>
-              <button aria-label="Actualiser" onClick={() => refetch()} className="rounded p-1 text-[#6B7280] hover:bg-[#F3F4F6]"><RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} /></button>
-            </div>
+          <Card
+            title={<><List className="h-4 w-4" /> Liste des routeurs</>}
+            tools={<>
+              <span className={`rounded px-1.5 py-0.5 text-[11px] font-bold text-white ${full ? "bg-[#dc3545]" : "bg-[#28a745]"}`}>{items.length} / {SPACES} routeur(s)</span>
+              <Btn size="xs" aria-label="Actualiser" title="Actualiser" onClick={() => refetch()}><RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} /></Btn>
+            </>}
+            bodyClass="p-0"
+          >
             <ul className="space-y-1.5 p-2">
               {items.map((r) => (
                 <li key={r.id} className={`flex items-center justify-between gap-2 rounded border border-[#E5E7EB] border-l-4 px-3 py-2 ${r.online ? "border-l-emerald-500" : "border-l-red-500"}`}>
@@ -98,32 +98,31 @@ export default function RoutersPage() {
                     <RemoteState vpn={r.vpn} coordinator={r.coordinator} />
                   </div>
                   <div className="flex shrink-0 gap-1.5">
-                    <button title="Limiter la console à ce routeur" aria-pressed={scope === r.name} onClick={() => setScope(scope === r.name ? "" : r.name)} className={`${small} ${scope === r.name ? "!bg-[#6c757d] !text-white border-[#6c757d]" : "border-[#6c757d] text-[#4B5563]"}`}><Eye className="h-3 w-3" /> Voir</button>
-                    <button onClick={() => setEdit({ item: r, name: r.name })} className={`${small} border-cyan-500 text-cyan-700`}><Pencil className="h-3 w-3" /> Modifier</button>
-                    <button aria-label={`Supprimer ${r.name}`} onClick={() => remove(r)} className={`${small} border-red-300 text-red-600`}><Trash2 className="h-3 w-3" /></button>
+                    <Btn variant={scope === r.name ? "secondary" : "o-secondary"} size="xs" title="Limiter la console à ce routeur" aria-pressed={scope === r.name} onClick={() => setScope(scope === r.name ? "" : r.name)} ><Eye className="h-3 w-3" /> Voir</Btn>
+                    <Btn variant="o-info" size="xs" onClick={() => setEdit({ item: r, name: r.name })} ><Pencil className="h-3 w-3" /> Modifier</Btn>
+                    <Btn variant="o-danger" size="xs" aria-label={`Supprimer ${r.name}`} onClick={() => remove(r)} ><Trash2 className="h-3 w-3" /></Btn>
                   </div>
                 </li>
               ))}
             </ul>
-          </div>
+          </Card>
 
-          <div className="overflow-hidden rounded-md border border-[#E5E7EB] bg-white">
-            <p className="flex items-center gap-2 bg-[#0D6EFD] px-3 py-2.5 text-sm font-semibold text-white"><Plus className="h-4 w-4" /> Ajouter un routeur</p>
+          <Card header="primary" title={<><Plus className="h-4 w-4" /> Ajouter un routeur</>} bodyClass="p-0">
             <form onSubmit={generate} className="space-y-3 p-3">
               <div>
-                <label className="mb-1 block text-xs font-bold text-[#1A1D26]" htmlFor="r-name">Nom du routeur (identité / NAS-Identifier)</label>
+                <label className={labelClass} htmlFor="r-name">Nom du routeur (identité / NAS-Identifier)</label>
                 <div className="flex gap-1.5">
-                  <input id="r-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="ex: EMMAWIFI" className={field} />
-                  <button type="button" onClick={auto} className="inline-flex h-10 shrink-0 items-center gap-1 rounded-lg border border-[#D1D5DB] px-2.5 text-xs font-semibold"><Shuffle className="h-3.5 w-3.5" /> Auto</button>
+                  <input id="r-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="ex: EMMAWIFI" className={input} />
+                  <Btn size="md" onClick={auto}><Shuffle className="h-3.5 w-3.5" /> Auto</Btn>
                 </div>
-                <p className="mt-1 text-[10px] text-[#6B7280]">Devient l&apos;identité RouterOS et l&apos;identifiant RADIUS.</p>
+                <p className={hint}>Devient l&apos;identité RouterOS et l&apos;identifiant RADIUS.</p>
               </div>
               <div className="grid grid-cols-2 gap-2">
-                <label className="text-xs font-bold text-[#1A1D26]">Groupe<input value={group} onChange={(e) => setGroup(e.target.value)} className={`${field} mt-1 font-normal`} /></label>
-                <label className="text-xs font-bold text-[#1A1D26]">RouterOS<select value={ros} onChange={(e) => setRos(e.target.value as "v7" | "v6")} className={`${field} mt-1 font-normal`}><option value="v7">v7</option><option value="v6">v6</option></select></label>
+                <label className={labelClass}>Groupe<input value={group} onChange={(e) => setGroup(e.target.value)} className={`${input} mt-1 font-normal`} /></label>
+                <label className={labelClass}>RouterOS<select value={ros} onChange={(e) => setRos(e.target.value as "v7" | "v6")} className={`${input} mt-1 font-normal`}><option value="v7">v7</option><option value="v6">v6</option></select></label>
               </div>
               {note && <p className="text-xs text-red-600">{note}</p>}
-              <button className="flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-emerald-600 text-xs font-bold text-white hover:bg-emerald-700"><Zap className="h-4 w-4" /> Générer les 3 commandes</button>
+              <Btn type="submit" variant="success" size="md" className="w-full"><Zap className="h-4 w-4" /> Générer les 3 commandes</Btn>
               {commands.map((c, i) => (
                 <div key={c} className="rounded bg-[#0F172A] p-2">
                   <div className="mb-1 flex items-center justify-between text-[10px] text-slate-400">Commande {i + 1}<button type="button" onClick={() => navigator.clipboard.writeText(c)} className="inline-flex items-center gap-1 text-white"><Copy className="h-3 w-3" /> Copier</button></div>
@@ -132,7 +131,7 @@ export default function RoutersPage() {
               ))}
               {commands.length > 0 && <p className="text-[10px] text-[#6B7280]">L&apos;adresse du serveur RADIUS et le secret seront remplis automatiquement avec la partie technique.</p>}
             </form>
-          </div>
+          </Card>
         </div>
       </FitWidth>
 
@@ -142,8 +141,8 @@ export default function RoutersPage() {
             <div className="mb-3 flex items-center justify-between"><b className="text-sm">Modifier le routeur</b><button aria-label="Fermer" onClick={() => setEdit(null)}><X className="h-4 w-4" /></button></div>
             {edit && (
               <form onSubmit={saveEdit} className="space-y-3">
-                <input aria-label="Nom du routeur" value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} className={field} />
-                <button className="h-10 w-full rounded-lg bg-cyan-600 text-sm font-bold text-white">Enregistrer</button>
+                <input aria-label="Nom du routeur" value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} className={input} />
+                <Btn type="submit" variant="info" size="md" className="w-full">Enregistrer</Btn>
               </form>
             )}
           </div>

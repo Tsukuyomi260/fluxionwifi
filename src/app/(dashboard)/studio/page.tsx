@@ -10,6 +10,10 @@ import { Poster } from "@/components/studio/poster";
 import { SUPPORT_WHATSAPP } from "@/lib/support";
 import { useStored } from "@/components/console/ui";
 import { FILTERS, LIGHTS, STYLES, palettes } from "@/lib/studio-data";
+import { ContentTab, type StudioImages } from "@/components/studio/content-tab";
+import { FormatTab } from "@/components/studio/format-tab";
+import { DEFAULT_CONTENT, DEMO_TARIFFS, SIZES, orient, shownTariffs, sizeLabel, type Orientation, type Size, type StudioContent, type Tariff } from "@/lib/studio-content";
+import { useTickets } from "@/hooks/use-tickets";
 
 type Section = "atelier" | "galerie" | "creations" | "annonce" | "livraison" | "pack" | "commandes";
 type Tab = "style" | "contenu" | "format";
@@ -45,7 +49,17 @@ export default function StudioPage() {
   const [style, setStyle] = useState(0);
   const [filter, setFilter] = useState("Tous");
   const [light, setLight] = useState<(typeof LIGHTS)[number]>("Douce");
-  const [text, setText] = useState({ title: "1500", subtitle: "Wi-Fi haut débit", details: "À partir de · 1 Go · 24 heures", brand: "FLUXIONWIFI" });
+  const [content, setContent] = useStored<StudioContent>("fluxion-studio-content", DEFAULT_CONTENT);
+  const [images, setImages] = useState<StudioImages>({ picture: "", logo: "", place: "Dans un cadre" });
+  const [size, setSize] = useState<Size>(SIZES[0]);
+  const [orientation, setOrientation] = useState<Orientation>("Auto");
+  const [proof, setProof] = useState(false);
+  const { profiles } = useTickets();
+  const tariffs: Tariff[] = content.tariffs ?? (profiles.length ? profiles.map((p, i) => ({ label: p.name, price: p.price, on: true, star: i < 3 })) : DEMO_TARIFFS);
+  const main = shownTariffs(tariffs, content.tariffMode)[0];
+  const text = { title: String(main?.price ?? 1500), subtitle: content.headline, details: content.brief, brand: content.brand };
+  const extra = { content, tariffs, picture: images.picture, logo: images.logo, fullPicture: images.place === "En plein fond" };
+  const format = orient(size, orientation);
   const [creations, setCreations] = useStored<Creation[]>("fluxion-studio-creations", []);
   const [orders, setOrders] = useStored<Order[]>("fluxion-studio-orders", []);
   const [ad, setAd] = useState({ type: 0, duration: 1, format: 0, tone: "Dynamique", voice: "Féminine", phone: "", notes: "", express: false });
@@ -138,19 +152,16 @@ export default function StudioPage() {
                 </>
               )}
               {tab === "contenu" && (
-                <div className="space-y-4">
-                  {([["title", "Prix / titre principal"], ["subtitle", "Sous-titre"], ["details", "Détails de l'offre"], ["brand", "Nom de la marque"]] as const).map(([k, label]) => (
-                    <label key={k} className="block text-xs font-bold uppercase text-slate-500">{label}<input value={text[k]} maxLength={40} onChange={(e) => setText({ ...text, [k]: e.target.value })} className={`${field} mt-1.5 normal-case`} /></label>
-                  ))}
-                </div>
+                <ContentTab
+                  content={content}
+                  onChange={(patch) => setContent({ ...content, ...patch })}
+                  tariffs={tariffs}
+                  portalCount={profiles.length}
+                  images={images}
+                  onImages={(patch) => setImages((i) => ({ ...i, ...patch }))}
+                />
               )}
-              {tab === "format" && (
-                <div className="grid grid-cols-2 gap-3">
-                  {["Affiche A3", "Bâche 1×2 m", "Flyer A5", "Story 1080×1920", "Post Facebook", "Carte de visite"].map((f) => (
-                    <button key={f} onClick={() => say(`Format « ${f} » : l'export haute définition par format arrive avec le serveur.`)} className="rounded-xl border border-[#334155] bg-[#111827] p-3 text-left text-sm">{f}</button>
-                  ))}
-                </div>
-              )}
+              {tab === "format" && <FormatTab size={size} onSize={setSize} orientation={orientation} onOrientation={setOrientation} proof={proof} onProof={setProof} />}
             </div>
 
             <div className="order-1 lg:order-2">
@@ -161,9 +172,10 @@ export default function StudioPage() {
                 <button aria-label="Variation" title="Variation" onClick={() => setPalette((palette + 1) % palettes.length)} className="rounded-lg p-1.5 hover:bg-white/10"><Shuffle className="h-4 w-4" /></button>
                 <button aria-label="Surprends-moi" title="Surprends-moi" onClick={() => { setPalette(Math.floor(Math.random() * palettes.length)); setStyle(Math.floor(Math.random() * STYLES.length)); }} className="rounded-lg p-1.5 hover:bg-white/10"><Sparkles className="h-4 w-4" /></button>
               </div>
-              <div className={`mx-auto max-w-[260px] overflow-hidden rounded-2xl shadow-2xl lg:max-w-none ${animate ? "animate-pulse" : ""}`}>
-                <Poster id="poster-main" palette={palettes[palette]} styleIndex={style} text={text} glow={glow} />
+              <div className={`mx-auto max-w-[260px] overflow-hidden rounded-2xl shadow-2xl lg:max-w-none ${animate ? "animate-pulse" : ""} ${proof ? "saturate-[0.8] brightness-95" : ""}`}>
+                <Poster id="poster-main" palette={palettes[palette]} styleIndex={style} text={text} glow={glow} extra={extra} size={format} />
               </div>
+              <p className="mt-1 text-center text-xs text-slate-400">{format.name} · {sizeLabel(format)}</p>
               <div className="mt-3 flex justify-center gap-2">
                 <button onClick={exportSvg} className="inline-flex items-center gap-1.5 rounded-lg bg-pink-500 px-4 py-2 text-xs font-bold"><Download className="h-3.5 w-3.5" /> Exporter</button>
                 <button aria-label="Imprimer" onClick={() => window.print()} className="rounded-lg border border-white/10 p-2"><Printer className="h-4 w-4" /></button>
@@ -200,7 +212,7 @@ export default function StudioPage() {
                   <Poster palette={palettes[c.palette]} styleIndex={c.style} text={c} />
                   <div className="flex items-center gap-2 px-2 py-1.5 text-xs">
                     <span className="flex-1 truncate">{c.brand} — {STYLES[c.style].name}</span>
-                    <button aria-label="Reprendre" onClick={() => { setPalette(c.palette); setStyle(c.style); setText({ title: c.title, subtitle: c.subtitle, details: c.details, brand: c.brand }); setSection("atelier"); }}><Copy className="h-4 w-4" /></button>
+                    <button aria-label="Reprendre" onClick={() => { setPalette(c.palette); setStyle(c.style); setContent({ ...content, headline: c.subtitle, brief: c.details, brand: c.brand }); setSection("atelier"); }}><Copy className="h-4 w-4" /></button>
                     <button aria-label="Supprimer" onClick={() => setCreations(creations.filter((x) => x.id !== c.id))}><Trash2 className="h-4 w-4 text-red-400" /></button>
                   </div>
                 </div>

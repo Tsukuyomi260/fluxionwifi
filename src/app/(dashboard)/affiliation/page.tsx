@@ -60,6 +60,12 @@ export default function AffiliationPage() {
   const [msg, setMsg] = useState<string | null>(null);
   const [profile, setProfile] = useState({ first: "", last: "", address: "", phone: "" });
   const profileRef = useRef<HTMLElement>(null);
+  const [showProfile, setShowProfile] = useState(false);
+
+  function openProfile() {
+    setShowProfile(true);
+    setTimeout(() => profileRef.current?.scrollIntoView({ behavior: "smooth" }), 0);
+  }
 
   const code = (user?.email?.split("@")[0] || "FLUXI").replace(/[^a-zA-Z0-9]/g, "").slice(0, 8) || "FLUXI";
   const link = `https://fluxionwifi.tech/register?ref=${code}`;
@@ -182,7 +188,7 @@ export default function AffiliationPage() {
           <label className="mt-5 flex items-center justify-center gap-2 text-sm font-semibold" htmlFor="amt"><Coins className="h-4 w-4 text-amber-400" /> Montant souhaité :</label>
           <input id="amt" type="number" value={amount} onChange={(e) => setAmount(e.target.value)} className={`${input} mx-auto mt-2 max-w-[400px]`} />
           <div className="mt-5 flex flex-wrap justify-center gap-3">
-            <button onClick={() => profileRef.current?.scrollIntoView({ behavior: "smooth" })} className="inline-flex h-11 items-center gap-2 rounded-full bg-slate-100 px-6 text-sm font-bold text-[#1A1D26] hover:bg-white"><UserPen className="h-4 w-4" /> Profil de retrait</button>
+            <button onClick={openProfile} className="inline-flex h-11 items-center gap-2 rounded-full bg-slate-100 px-6 text-sm font-bold text-[#1A1D26] hover:bg-white"><UserPen className="h-4 w-4" /> Profil de retrait</button>
             <button onClick={withdraw} className="inline-flex h-11 items-center gap-2 rounded-full bg-amber-500 px-6 text-sm font-bold text-[#1B1300] hover:bg-amber-400"><Send className="h-4 w-4" /> Demander un retrait</button>
           </div>
         </section>
@@ -247,7 +253,7 @@ export default function AffiliationPage() {
           </table></div>
         </Section>
 
-        <section ref={profileRef} className="rounded-2xl border border-white/10 bg-[#0F1A3A]/70 p-5 sm:p-6">
+        <section ref={profileRef} hidden={!showProfile} className="rounded-2xl border border-white/10 bg-[#0F1A3A]/70 p-5 sm:p-6">
           <h3 className="mb-4 flex items-center gap-3 rounded-lg border-l-4 border-amber-400 bg-gradient-to-r from-amber-400/10 to-transparent px-4 py-3 text-[17px] font-bold text-amber-300"><UserPen className="h-5 w-5" /> Profil de Retrait</h3>
           <form onSubmit={saveProfile} className="grid gap-4 sm:grid-cols-2">
             <div><label className="mb-1.5 block text-sm font-semibold">Prénom :</label><input className={field} placeholder="Votre prénom" value={profile.first} onChange={(e) => setProfile({ ...profile, first: e.target.value })} /></div>

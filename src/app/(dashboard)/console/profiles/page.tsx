@@ -73,8 +73,8 @@ export default function ProfilesPage() {
         {tools && (
           <div className="flex flex-wrap gap-2 border-t border-[#dee2e6] px-4 py-3">
             <input ref={file} type="file" accept=".csv,.txt" className="hidden" onChange={onImport} />
-            <Btn variant="o-primary" onClick={() => file.current?.click()}><FileUp className="h-3.5 w-3.5" /> Importer des profils (CSV)</Btn>
-            <Btn variant="o-danger" onClick={() => { if (confirm("Supprimer tous les profils et leurs tickets ?")) clearProfiles(); }}><Trash2 className="h-3.5 w-3.5" /> Tout supprimer</Btn>
+            <Btn variant="o-primary" onClick={() => file.current?.click()}><FileUp className="h-3.5 w-3.5" /> Gestion des tickets (import de fichiers)</Btn>
+            <Btn variant="o-danger" onClick={() => { if (confirm("Supprimer tous les profils et leurs tickets ?")) clearProfiles(); }}><Trash2 className="h-3.5 w-3.5" /> Tout réinitialiser</Btn>
           </div>
         )}
       </div>
