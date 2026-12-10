@@ -1,5 +1,8 @@
 "use client";
 
+import { AddRouterSteps } from "@/components/interop/add-router-steps";
+import { UnlockSpaces } from "@/components/billing/payment-popups";
+import { Code, CopyButton, Popup, popGhost } from "@/components/ui/popup";
 import Link from "next/link";
 
 import { BarChart3 as BarChart3Mark, ChevronRight as ChevronRightMark, CreditCard as CreditCardMark, Globe as GlobeMark, Link2 as Link2Mark, Lock as LockMark, Printer as PrinterMark, Radio as RadioMark, Rocket as RocketMark, Settings as SettingsMark, ShieldCheck as ShieldCheckMark, Ticket as TicketMark, Unlock as UnlockMark, User as UserMark, Zap as ZapMark } from "lucide-react";
@@ -91,7 +94,6 @@ export default function InteropPage() {
   const [group, setGroup] = useState("default");
   const [showAddModal, setShowAddModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState<Router | null>(null);
-  const [adding, setAdding] = useState(false);
   const [saved, setSaved] = useState(false);
   const [activeTab, setActiveTab] = useState("generate");
   const [userEqPass, setUserEqPass] = useState(false);
@@ -100,6 +102,8 @@ export default function InteropPage() {
   const [showAdvancedProfile, setShowAdvancedProfile] = useState(false);
   const [consoFilter, setConsoFilter] = useState("all");
   const [consoSearch, setConsoSearch] = useState("");
+  const [detail, setDetail] = useState<string | null>(null);
+  const [unlock, setUnlock] = useState(false);
   const [genProfile, setGenProfile] = useState("");
   const [genQty, setGenQty] = useState(100);
   const [genPrefix, setGenPrefix] = useState("");
@@ -153,23 +157,12 @@ export default function InteropPage() {
   const occupied = routers.length;
   const activeCount = routers.filter((r) => r.status === "online").length;
 
-  async function handleAdd(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    setAdding(true);
-    const fd = new FormData(e.currentTarget);
-    await addRouter({
-      name: fd.get("name") as string,
-      ip_address: fd.get("ip") as string,
-      api_port: Number(fd.get("port")) || 8728,
-      identity: fd.get("identity") as string,
-      zone: (fd.get("zone") as string) || "sud",
-      model: "MikroTik",
-      location: "",
-      status: "offline",
-      roaming_enabled: true,
+  async function saveRouter(name: string): Promise<string | null> {
+    const res = await addRouter({
+      name, identity: name, ip_address: "0.0.0.0", api_port: 8728, zone: "sud",
+      model: "MikroTik", location: "", status: "offline", roaming_enabled: true,
     } as Partial<Router>);
-    setAdding(false);
-    setShowAddModal(false);
+    return (res as { error?: string | null } | undefined)?.error ?? null;
   }
 
   if (loading) {
@@ -239,10 +232,10 @@ export default function InteropPage() {
           >
             <RefreshCw className="h-4 w-4 text-[#6B7280]" />
           </button>
-          <Link href="/finance/billing" className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg bg-emerald-500 text-sm font-medium text-white hover:bg-emerald-600 transition-colors">
+          <button type="button" onClick={() => setUnlock(true)} className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg bg-emerald-500 text-sm font-medium text-white hover:bg-emerald-600 transition-colors">
             <Unlock className="h-4 w-4" />
             Débloquer
-          </Link>
+          </button>
           <button
             onClick={() => setShowAddModal(true)}
             className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg bg-violet-600 text-sm font-medium text-white hover:bg-violet-700 transition-colors"
@@ -812,7 +805,7 @@ export default function InteropPage() {
                         </tr>
                       ) : (
                         filteredTickets.slice(0, 20).map((t) => (
-                          <tr key={t.id} className="hover:bg-[#F9FAFB] transition-colors">
+                          <tr key={t.id} onClick={() => setDetail(t.id)} title="Détails du ticket" className="cursor-pointer hover:bg-[#F9FAFB] transition-colors">
                             <td className="px-4 py-2.5 text-xs font-mono font-medium text-[#1A1D26]">{t.code}</td>
                             <td className="px-4 py-2.5 text-xs text-[#6B7280]">{t.profile?.name || "—"}</td>
                             <td className="px-4 py-2.5">
@@ -889,120 +882,26 @@ export default function InteropPage() {
         </div>
       </div>
 
-      {/* Add router modal */}
-      {showAddModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div
-            className="absolute inset-0 bg-black/50 backdrop-blur-sm"
-            onClick={() => setShowAddModal(false)}
-          />
-          <div className="relative w-full max-w-md bg-[#1F2937] border border-[#374151] rounded-2xl shadow-2xl overflow-hidden">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-[#374151]">
-              <h3 className="text-lg font-semibold text-white">
-                Nouveau routeur
-              </h3>
-              <button
-                onClick={() => setShowAddModal(false)}
-                className="p-1.5 rounded-lg hover:bg-[#374151] text-slate-400"
-              >
-                <X className="h-5 w-5" />
-              </button>
+      {/* Ajout d'un routeur en 4 étapes */}
+      {showAddModal && <AddRouterSteps onClose={() => setShowAddModal(false)} onSave={saveRouter} />}
+
+      {unlock && <UnlockSpaces unitPrice={5054} onClose={() => setUnlock(false)} />}
+
+      {/* Détails d'un ticket */}
+      {(() => {
+        const t = tickets.find((x) => x.id === detail);
+        if (!t) return null;
+        const info = `Code : ${t.code}\nProfil : ${t.profile?.name ?? "—"}\nStatut : ${t.status}\nCréé le : ${new Date(t.created_at).toLocaleDateString("fr-FR")}`;
+        return (
+          <Popup title="Détails du ticket" onClose={() => setDetail(null)}>
+            <Code>{info}</Code>
+            <div className="flex flex-wrap justify-end gap-2">
+              <CopyButton text={info} label="Copier infos" />
+              <button type="button" className={popGhost} onClick={async () => { if (confirm(`Supprimer définitivement le ticket ${t.code} ?`)) { await deleteTicket(t.id); setDetail(null); } }}>Supprimer du routeur</button>
             </div>
-            <form onSubmit={handleAdd} className="p-6 space-y-4">
-              <div>
-                <label className="block text-xs font-medium text-slate-400 mb-1.5">
-                  Nom du site
-                </label>
-                <div className="relative">
-                  <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
-                  <input
-                    name="name"
-                    required
-                    placeholder="Ex : Hotspot Cotonou Gare"
-                    className="w-full rounded-xl border border-[#374151] bg-[#111827] pl-10 pr-4 py-2.5 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-[#2B7FFF]"
-                  />
-                </div>
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-slate-400 mb-1.5">
-                  Adresse IP
-                </label>
-                <div className="relative">
-                  <Globe className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
-                  <input
-                    name="ip"
-                    required
-                    placeholder="192.168.88.1"
-                    className="w-full rounded-xl border border-[#374151] bg-[#111827] pl-10 pr-4 py-2.5 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-[#2B7FFF]"
-                  />
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-medium text-slate-400 mb-1.5">
-                    Port API
-                  </label>
-                  <input
-                    name="port"
-                    defaultValue="8728"
-                    className="w-full rounded-xl border border-[#374151] bg-[#111827] px-4 py-2.5 text-sm text-white focus:outline-none focus:border-[#2B7FFF]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-slate-400 mb-1.5">
-                    Zone
-                  </label>
-                  <div className="relative">
-                    <select
-                      name="zone"
-                      defaultValue="sud"
-                      className="w-full appearance-none rounded-xl border border-[#374151] bg-[#111827] px-4 pr-9 py-2.5 text-sm text-white focus:outline-none focus:border-[#2B7FFF]"
-                    >
-                      {Object.entries(zoneLabels).map(([k, v]) => (
-                        <option key={k} value={k}>
-                          {v}
-                        </option>
-                      ))}
-                    </select>
-                    <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-500 pointer-events-none" />
-                  </div>
-                </div>
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-slate-400 mb-1.5">
-                  Identité MikroTik
-                </label>
-                <input
-                  name="identity"
-                  placeholder="FLX-XXX-Site"
-                  className="w-full rounded-xl border border-[#374151] bg-[#111827] px-4 py-2.5 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-[#2B7FFF]"
-                />
-              </div>
-              <div className="flex gap-3 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setShowAddModal(false)}
-                  className="flex-1 rounded-xl border border-[#374151] py-2.5 text-sm font-medium text-slate-300 hover:bg-[#374151] transition-colors"
-                >
-                  Annuler
-                </button>
-                <button
-                  type="submit"
-                  disabled={adding}
-                  className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-violet-600 py-2.5 text-sm font-medium text-white hover:bg-violet-700 transition-colors disabled:opacity-50"
-                >
-                  {adding ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <Plus className="h-4 w-4" />
-                  )}
-                  Ajouter
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+          </Popup>
+        );
+      })()}
 
       {/* Edit router modal */}
       {showEditModal && (

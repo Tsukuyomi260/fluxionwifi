@@ -1,6 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import { ArrowDownLeft, ArrowUpRight, Info } from "lucide-react";
+import { Popup, popField, popLabel, popPrimary } from "@/components/ui/popup";
 import { useReseller } from "@/components/reseller/reseller-context";
 import { RESELLER, formatCdf, formatDate } from "@/lib/reseller-data";
 
@@ -8,6 +10,9 @@ const typeLabel = { sale: "Vente", payment: "Règlement", adjustment: "Ajustemen
 
 export default function CreditPage() {
   const { creditUsed, creditLimit, available, ledger } = useReseller();
+  const [paying, setPaying] = useState(false);
+  const [amount, setAmount] = useState("");
+  const [note, setNote] = useState("");
   const pct = Math.min(100, Math.round((creditUsed / creditLimit) * 100));
 
   const boxes = [
@@ -35,6 +40,20 @@ export default function CreditPage() {
         </div>
         <p className="mt-2 text-xs text-[#6B7280]">{pct} % de votre limite utilisée</p>
       </div>
+
+      <button type="button" onClick={() => { setNote(""); setPaying(true); }} className="inline-flex h-11 items-center justify-center rounded-xl bg-[#2B7FFF] px-5 text-sm font-medium text-white">Rembourser mon crédit</button>
+      {paying && (
+        <Popup title="Rembourser mon crédit" onClose={() => setPaying(false)}>
+          <p className="text-sm">Votre dette actuelle est de <b>{formatCdf(creditUsed)}</b></p>
+          <form onSubmit={(e) => { e.preventDefault(); setNote("Le paiement sera actif avec FlexPay / Moneroo. En attendant, remettez le montant au propriétaire."); }} className="space-y-3">
+            <label className={popLabel}>Montant à rembourser
+              <input required type="number" min={1} max={Math.max(creditUsed, 1)} value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Montant" className={`${popField} mt-1 font-normal`} />
+            </label>
+            <button type="submit" className={`${popPrimary} w-full`}>Payer maintenant</button>
+          </form>
+          {note && <p role="status" className="text-xs text-amber-300">{note}</p>}
+        </Popup>
+      )}
 
       <div className="flex items-start gap-2 rounded-xl bg-[#EBF2FF] px-4 py-3 text-sm text-[#1E4FB5]">
         <Info className="mt-0.5 h-4 w-4 shrink-0" />

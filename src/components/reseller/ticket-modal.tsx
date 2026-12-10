@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Copy, MessageCircle, Printer, X } from "lucide-react";
+import { Check, Copy, MessageCircle, MessageSquare, Printer, X } from "lucide-react";
 import { RESELLER, formatCdf, formatDate, type Sale } from "@/lib/reseller-data";
 
 function printTicket(sale: Sale) {
@@ -42,7 +42,7 @@ export function TicketModal({ sale, onClose }: { sale: Sale; onClose: () => void
       <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl">
         <div className="flex items-start justify-between">
           <div>
-            <p className="text-xs font-medium uppercase tracking-wide text-emerald-600">Vente réussie</p>
+            <p className="text-xs font-medium uppercase tracking-wide text-emerald-600">Détails du ticket · Vente réussie</p>
             <h3 className="mt-1 text-lg font-bold text-[#0B1E4D]">{sale.profileName}</h3>
           </div>
           <button onClick={onClose} aria-label="Fermer" className="rounded-lg p-1.5 text-[#6B7280] hover:bg-[#F5F7FA]">
@@ -56,7 +56,7 @@ export function TicketModal({ sale, onClose }: { sale: Sale; onClose: () => void
           <p className="mt-2 text-sm font-semibold text-[#2B7FFF]">{formatCdf(sale.price)}</p>
         </div>
 
-        <div className="mt-5 grid grid-cols-3 gap-2">
+        <div className="mt-5 grid grid-cols-4 gap-2">
           <button onClick={copy} className="flex flex-col items-center gap-1 rounded-xl border border-[#E5E7EB] py-3 text-xs font-medium text-[#374151] hover:bg-[#F5F7FA]">
             {copied ? <Check className="h-4 w-4 text-emerald-500" /> : <Copy className="h-4 w-4" />}
             {copied ? "Copié" : "Copier"}
@@ -68,6 +68,10 @@ export function TicketModal({ sale, onClose }: { sale: Sale; onClose: () => void
           <a href={wa} target="_blank" rel="noreferrer" className="flex flex-col items-center gap-1 rounded-xl bg-emerald-500 py-3 text-xs font-medium text-white hover:bg-emerald-600">
             <MessageCircle className="h-4 w-4" />
             WhatsApp
+          </a>
+          <a href={`sms:?body=${encodeURIComponent(`Votre ticket WiFi (${sale.profileName}) : ${sale.code}`)}`} className="flex flex-col items-center gap-1 rounded-xl border border-[#E5E7EB] py-3 text-xs font-medium text-[#374151] hover:bg-[#F5F7FA]">
+            <MessageSquare className="h-4 w-4" />
+            SMS
           </a>
         </div>
       </div>

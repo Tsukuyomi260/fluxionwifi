@@ -12,6 +12,7 @@ export function WithdrawActions({ amount, max, currency }: { amount: string; max
   const [profile, setProfile] = useStored("fluxion-withdraw-profile", { first: "", last: "", address: "", phone: "" });
   const [open, setOpen] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [operator, setOperator] = useStored("fluxion-withdraw-operator", "");
 
   function request() {
     const n = Number(amount);
@@ -45,7 +46,18 @@ export function WithdrawActions({ amount, max, currency }: { amount: string; max
                 <input value={profile[key]} onChange={(e) => setProfile({ ...profile, [key]: e.target.value })} className="mt-1 w-full rounded-xl border border-[#4B5563] bg-[#1F2937] px-3 py-2 text-sm focus:border-[#2B7FFF] focus:outline-none" />
               </label>
             ))}
-            <button type="submit" className="w-full rounded-xl bg-orange-500 py-2.5 text-sm font-bold">Enregistrer</button>
+            <label className="block text-xs text-slate-300">
+              Opérateur de ce numéro
+              <select required value={operator} onChange={(e) => setOperator(e.target.value)} className="mt-1 w-full rounded-xl border border-[#4B5563] bg-[#1F2937] px-3 py-2 text-sm focus:border-[#2B7FFF] focus:outline-none">
+                <option value="">Choisir…</option>
+                {["M-Pesa (Vodacom)", "Orange Money", "Airtel Money", "Afrimoney (Africell)", "Autre"].map((o) => <option key={o}>{o}</option>)}
+              </select>
+            </label>
+            <label className="flex items-start gap-2 text-xs text-slate-300">
+              <input required type="checkbox" className="mt-0.5 accent-orange-500" />
+              Je confirme que ce numéro de retrait est bien chez cet opérateur
+            </label>
+            <button type="submit" className="w-full rounded-xl bg-orange-500 py-2.5 text-sm font-bold">Enregistrer le Profil</button>
           </form>
         </div>
       )}

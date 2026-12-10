@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Popup, popField, popGhost, popLabel, popPrimary } from "@/components/ui/popup";
 import { Filter, FileDown, LogOut, RefreshCw, Trash2, FileUp } from "lucide-react";
 import { ConsoleStoreProvider, useConsoleStore } from "@/components/console/console-store";
 import { logout } from "@/app/(auth)/actions";
@@ -20,7 +21,11 @@ function save(name: string, content: string) {
 }
 
 function Inner() {
-  const { tickets, profiles, createSpecific, deleteTickets } = useConsoleStore();
+  const { tickets, profiles, createSpecific, deleteTickets, saveProfile, renameProfile } = useConsoleStore();
+  // Import en attente : catégories sans profil, dont on demande le prix une à une.
+  const [pending, setPending] = useState<{ rows: string[][]; unknown: string[] } | null>(null);
+  const [amount, setAmount] = useState("");
+  const [renaming, setRenaming] = useState<{ id: string; old: string; name: string } | null>(null);
   const [base, setBase] = useState<Base>("total");
   const [q, setQ] = useState("");
   const [note, setNote] = useState<string | null>(null);
@@ -58,20 +63,39 @@ function Inner() {
     if (!f) return;
     const r = new FileReader();
     r.onload = () => {
-      const lines = String(r.result).replace(/^﻿/, "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-      let ok = 0;
-      let bad = 0;
-      for (const line of lines) {
-        const [user, password, cat] = line.split(/[;,\t]/).map((c) => c.replace(/^"|"$/g, "").trim());
-        if (!user || /^(utilisateur|user|id)$/i.test(user)) continue;
-        const prof = profiles.find((p) => p.name.toLowerCase() === (cat || "").toLowerCase()) ?? profiles[0];
-        if (!prof) { bad++; continue; }
-        const res = createSpecific(prof.id, user, password || user);
-        res.ok ? ok++ : bad++;
-      }
-      say(`Import terminé : ${ok} ticket(s) ajouté(s)${bad ? `, ${bad} ignoré(s) (doublon ou profil absent)` : ""}.`);
+      const rows = String(r.result).replace(/^\uFEFF/, "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean)
+        .map((line) => line.split(/[;,\t]/).map((c) => c.replace(/^"|"$/g, "").trim()))
+        .filter(([user]) => user && !/^(utilisateur|user|id)$/i.test(user));
+      const unknown = [...new Set(rows.map((x) => x[2]).filter((cat) => cat && !profiles.some((p) => p.name.toLowerCase() === cat.toLowerCase())))];
+      setPending({ rows, unknown });
     };
     r.readAsText(f);
+  }
+
+  // Les profils créés doivent exister avant d'ajouter les tickets.
+  useEffect(() => {
+    if (!pending || pending.unknown.length > 0) return;
+    const id = setTimeout(() => {
+      let ok = 0;
+      let bad = 0;
+      for (const [user, password, cat] of pending.rows) {
+        const prof = profiles.find((p) => p.name.toLowerCase() === (cat || "").toLowerCase()) ?? profiles[0];
+        if (prof && createSpecific(prof.id, user, password || user).ok) ok++;
+        else bad++;
+      }
+      setPending(null);
+      say(`Import terminé : ${ok} ticket(s) ajouté(s)${bad ? `, ${bad} ignoré(s) (doublon ou profil absent)` : ""}.`);
+    }, 0);
+    return () => clearTimeout(id);
+  }, [pending, profiles, createSpecific]);
+
+  function confirmPrice(e: React.FormEvent) {
+    e.preventDefault();
+    if (!pending) return;
+    const [name, ...rest] = pending.unknown;
+    saveProfile({ name, price: Number(amount) || 0, sessionDuration: "", validity: "1d", rateLimit: "", quotaValue: 0, quotaUnit: "Go", devices: 1, reducedRate: "" });
+    setAmount("");
+    setPending({ ...pending, unknown: rest });
   }
 
   const btn = "inline-flex h-9 items-center gap-2 rounded-[3px] px-3 text-[13px] font-medium text-white";
@@ -148,7 +172,9 @@ function Inner() {
                 {filtered.slice(0, 200).map((t) => (
                   <tr key={t.id} className="border-b border-white/10">
                     <td className="px-3 py-2 font-mono text-xs">{t.id}</td>
-                    <td className="px-3 py-2">{profileName(t.profileId)}</td>
+                    <td className="px-3 py-2">
+                      <button type="button" title="Modifier la catégorie" onClick={() => setRenaming({ id: t.profileId, old: profileName(t.profileId), name: profileName(t.profileId) })} className="underline decoration-dotted">{profileName(t.profileId)}</button>
+                    </td>
                     <td className="px-3 py-2 font-mono">{t.user}</td>
                     <td className="px-3 py-2 font-mono">{t.password}</td>
                     <td className="px-3 py-2">{price(t.profileId).toLocaleString("fr-FR")}</td>
@@ -161,6 +187,34 @@ function Inner() {
           </div>
         )}
       </div>
+
+      {pending && pending.unknown.length > 0 && (
+        <Popup title="Définir le prix" onClose={() => setPending(null)}>
+          <form onSubmit={confirmPrice} className="space-y-3">
+            <label className={popLabel}>Prix de la catégorie « {pending.unknown[0]} »
+              <input required autoFocus type="number" min={0} value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Entrer le prix" className={`${popField} mt-1 font-normal`} />
+            </label>
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={() => setPending(null)} className={popGhost}>Annuler</button>
+              <button type="submit" className={popPrimary}>Confirmer</button>
+            </div>
+          </form>
+        </Popup>
+      )}
+      {renaming && (
+        <Popup title="Modifier la catégorie" onClose={() => setRenaming(null)}>
+          <form onSubmit={(e) => { e.preventDefault(); if (renaming.name.trim()) renameProfile(renaming.id, renaming.name); setRenaming(null); }} className="space-y-3">
+            <p className="text-sm">Catégorie actuelle : <b>{renaming.old}</b></p>
+            <label className={popLabel}>Nouveau nom
+              <input required value={renaming.name} onChange={(e) => setRenaming({ ...renaming, name: e.target.value })} placeholder="Nouveau nom de la catégorie" className={`${popField} mt-1 font-normal`} />
+            </label>
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={() => setRenaming(null)} className={popGhost}>Annuler</button>
+              <button type="submit" className={popPrimary}>Enregistrer</button>
+            </div>
+          </form>
+        </Popup>
+      )}
     </div>
   );
 }

@@ -6,7 +6,7 @@ import { useState } from "react";
 import { Check, Copy, Download, Eye, X } from "lucide-react";
 import { Btn, input, labelClass } from "@/components/console/lte";
 
-export type DownloadDialog = "portal" | "widget" | "payment";
+export type DownloadDialog = "portal" | "widget" | "payment" | "tariffs";
 
 const SITE = "https://www.fluxionwifi.com";
 const DESIGNS: [string, string][] = [["Classique", "#f59e0b"], ["Fluxion Blue", "#2b7fff"], ["Lagune", "#0ea5e9"], ["Sunset", "#f43f5e"]];
@@ -39,7 +39,7 @@ export function DownloadDialogs({ dialog, onClose }: { dialog: DownloadDialog; o
   const [aggregator, setAggregator] = useState("FlexPay");
   const [design, setDesign] = useState(DESIGNS[0]);
   const [preview, setPreview] = useState(false);
-  const titles: Record<DownloadDialog, string> = { portal: "Choisir un Portail", widget: "Intégrer le Widget de Paiement", payment: "Page de Paiement Autonome" };
+  const titles: Record<DownloadDialog, string> = { portal: "Choisir un Portail", widget: "Intégrer le Widget de Paiement", payment: "Page de Paiement Autonome", tariffs: "Intégrer le Tableau des Tarifs" };
   const login = page("Portail WiFi", `<h1>Portail WiFi</h1>\n<form action="$(link-login-only)" method="post"><input name="username" placeholder="Code ticket"><input type="hidden" name="password" value=""><button>Se connecter</button></form>\n<div data-fluxion="paiement" data-agregateur="${aggregator.toLowerCase()}"></div>\n<script src="${SITE}/widget.js" defer></script>`, design[1]);
   const button = `<a href="${SITE}/pay/VOTRE-IDENTIFIANT">Acheter un ticket par Mobile Money</a>`;
 
@@ -88,6 +88,14 @@ export function DownloadDialogs({ dialog, onClose }: { dialog: DownloadDialog; o
             <Snippet label="1. Intégrer un bouton sur votre portail" copyLabel="Copier" code={button} />
             <p className="text-sm font-bold">2. Télécharger les fichiers</p>
             <Btn variant="primary" onClick={() => save("page-paiement.html", page("Paiement", `<h1>Acheter un ticket par Mobile Money</h1>\n<div data-fluxion="paiement"></div>\n<script src="${SITE}/widget.js" defer></script>`))}><Download className="h-3.5 w-3.5" /> Télécharger la page de paiement</Btn>
+          </>
+        )}
+
+        {dialog === "tariffs" && (
+          <>
+            <Snippet label="1. Code HTML du Tableau des Tarifs" copyLabel="Copier" code={`<div data-fluxion="tarifs"></div>`} />
+            <Snippet label="2. Styles CSS (optionnel)" copyLabel="Copier" code={`[data-fluxion="tarifs"] { max-width: 420px; margin: auto; }`} />
+            <Snippet label="3. Script de connexion automatique" copyLabel="Copier" code={`<script src="${SITE}/widget.js" defer></script>`} />
           </>
         )}
       </div>

@@ -1,5 +1,7 @@
 "use client";
 
+import { AddComputer } from "@/components/vpn/add-computer";
+import { UnlockSpaces } from "@/components/billing/payment-popups";
 import { Zap as ZapMark } from "lucide-react";
 import { useState } from "react";
 import { AntennasModal, RouterSheet } from "@/components/vpn/router-sheet";
@@ -445,10 +447,12 @@ export function RoutersVpnTab({
 export function WorkstationsTab({ items }: { items: Workstation[] }) {
   const [conf, setConf] = useState<Record<string, boolean>>({});
   const [menu, setMenu] = useState<string | null>(null);
+  const [add, setAdd] = useState(false);
   const toast = useToast();
   return (
     <div>
       {toast.node}
+      {add && <AddComputer onClose={() => setAdd(false)} />}
       <PageTitle>Postes de travail</PageTitle>
       <Card>
         <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
@@ -457,7 +461,7 @@ export function WorkstationsTab({ items }: { items: Workstation[] }) {
             <span className="rounded bg-slate-500 px-2 py-0.5 text-xs font-bold text-white">{items.length}</span>
           </span>
           <div className="flex items-center gap-3">
-            <button className="inline-flex h-9 items-center gap-2 rounded-[3px] px-4 text-[14px] font-medium text-white" style={{ background: TEAL }} onClick={() => toast.show("L'agent FLUXIONWIFI sera disponible au téléchargement avec le backend.")}>
+            <button className="inline-flex h-9 items-center gap-2 rounded-[3px] px-4 text-[14px] font-medium text-white" style={{ background: TEAL }} onClick={() => setAdd(true)}>
               <Plus className="h-4 w-4" /> Ajouter un ordinateur
             </button>
             <button type="button" title="Actualiser" aria-label="Actualiser" onClick={() => toast.show("Liste des postes actualisée.")}><RefreshCw className="h-4 w-4 text-slate-400" /></button>
@@ -549,6 +553,7 @@ export function WorkstationsTab({ items }: { items: Workstation[] }) {
 
 export function SubscriptionTab({ active, used }: { active: number; used: number }) {
   const toast = useToast();
+  const [unlock, setUnlock] = useState(false);
   const free = Math.max(active - used, 0);
   const stats = [
     { label: "Espaces actifs", value: active, color: "#7C3AED", icon: Layers },
@@ -559,6 +564,7 @@ export function SubscriptionTab({ active, used }: { active: number; used: number
   return (
     <div>
       {toast.node}
+      {unlock && <UnlockSpaces unitPrice={1944} onClose={() => setUnlock(false)} />}
       <PageTitle>Abonnement &amp; espaces</PageTitle>
 
       <Card className="mb-5">
@@ -567,7 +573,7 @@ export function SubscriptionTab({ active, used }: { active: number; used: number
             <p className="flex items-center gap-2 text-xl text-slate-700"><DoorOpen className="h-5 w-5" style={{ color: TEAL }} /> Espaces routeurs</p>
             <p className="mt-1 text-[14px] text-slate-500">Chaque espace débloqué vous permet d&apos;ajouter un routeur. Chaque pack a sa propre date d&apos;expiration.</p>
           </div>
-          <button className="inline-flex h-10 items-center gap-2 rounded-[3px] bg-[#28A745] px-5 text-[15px] font-medium text-white" onClick={() => toast.show("Le paiement des espaces sera branché avec FlexPay / Moneroo.")}>
+          <button className="inline-flex h-10 items-center gap-2 rounded-[3px] bg-[#28A745] px-5 text-[15px] font-medium text-white" onClick={() => setUnlock(true)}>
             <DoorOpen className="h-4 w-4" /> Débloquer des espaces
           </button>
         </div>
@@ -635,6 +641,11 @@ export function SubscriptionTab({ active, used }: { active: number; used: number
                   <td className="px-4 py-2.5">{h.expires}</td>
                   <td className="px-4 py-2.5">
                     <span className={`rounded px-2 py-0.5 text-[11px] font-bold text-white ${h.state === "Actif" ? "bg-emerald-500" : "bg-slate-400"}`}>{h.state}</span>
+                    {h.state !== "Actif" && (
+                      <button type="button" aria-label="Prolonger cet espace" title="Prolonger cet espace" onClick={() => toast.show("Renouvellement : paiement à venir.")} className="ml-2 inline-flex h-6 w-7 items-center justify-center rounded border border-emerald-500 align-middle text-emerald-600">
+                        <RefreshCw className="h-3 w-3" />
+                      </button>
+                    )}
                   </td>
                 </tr>
               ))}

@@ -1,5 +1,6 @@
 "use client";
 
+import { RouterAntennas } from "@/components/vpn/antenna-popups";
 import { useState } from "react";
 import { Activity, Bot, Copy, FileCode2, Gauge, HeartPulse, List, Monitor, Radio, Stethoscope, Wrench, X } from "lucide-react";
 import { SERVER, type VpnRouterRow } from "@/lib/vpn-data";
@@ -20,6 +21,7 @@ function Shell({ title, sub, onClose, children }: { title: string; sub: string; 
 
 export function RouterSheet({ router, onClose, onShowAll }: { router: VpnRouterRow; onClose: () => void; onShowAll: () => void }) {
   const [note, setNote] = useState<string | null>(null);
+  const [antennas, setAntennas] = useState(false);
   const later = (what: string) => () => setNote(`${what} : disponible dès que le serveur VPN sera branché.`);
   const copy = (text: string, done: string) => () => { navigator.clipboard.writeText(text).then(() => setNote(done), () => setNote("Copie impossible.")); };
   const info = `${router.name} · ${router.tunnelIp} · WinBox ${SERVER.endpoint}:${router.winboxPort} · ${router.protocol} ${router.ros}`;
@@ -30,7 +32,7 @@ export function RouterSheet({ router, onClose, onShowAll }: { router: VpnRouterR
       { label: "Maintenance", sub: "actions d'entretien", icon: Wrench, run: later("Maintenance") },
     ] },
     { title: "Antennes", items: [
-      { label: "Antennes", sub: `${router.antennas.length} · voir, ajouter`, icon: Radio, run: onShowAll },
+      { label: "Antennes", sub: `${router.antennas.length} · voir, ajouter`, icon: Radio, run: () => setAntennas(true) },
       { label: "Surveillance", sub: "alerte si une antenne tombe", icon: HeartPulse, run: later("Surveillance") },
     ] },
     { title: "Accès et outils", items: [
@@ -38,12 +40,14 @@ export function RouterSheet({ router, onClose, onShowAll }: { router: VpnRouterR
       { label: "WinBox en ligne", sub: "WebFig · ce routeur", icon: Monitor, run: later("WinBox en ligne") },
       { label: "Copier les infos", sub: "pour l'assistance", icon: Copy, run: copy(info, "Informations copiées.") },
       { label: "Code d'installation", sub: "pour reconnecter le routeur", icon: FileCode2, run: later("Code d'installation") },
+      { label: "Toutes les antennes", sub: "tous les routeurs", icon: Radio, run: onShowAll },
       { label: "Tous mes routeurs", sub: "voir la liste", icon: List, run: onClose },
     ] },
   ];
   return (
     <Shell title={router.name} sub={router.tunnelIp} onClose={onClose}>
       {router.state === "suspended" && <p className="mb-3 rounded-lg bg-red-100 px-3 py-2 text-sm font-semibold text-red-700">Suspendu — {router.suspendedReason}</p>}
+      {antennas && <RouterAntennas router={router} onClose={() => setAntennas(false)} />}
       {note && <p className="mb-3 rounded-lg bg-white px-3 py-2 text-sm text-slate-600">{note}</p>}
       {groups.map((g) => (
         <div key={g.title} className="mb-4">

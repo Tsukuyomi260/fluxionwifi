@@ -171,6 +171,7 @@ interface ConsoleStore {
   settings: CodeSettings;
   lastLot: { lot: Lot; tickets: ConsoleTicket[] } | null;
   saveProfile: (p: Omit<TariffProfile, "id">) => { updated: boolean };
+  renameProfile: (id: string, name: string) => void;
   deleteProfile: (id: string) => void;
   generate: (profileId: string, quantity: number, seller: string) => Lot | null;
   createSpecific: (profileId: string, user: string, password: string) => { ok: true; ticket: ConsoleTicket } | { ok: false; error: string };
@@ -237,6 +238,10 @@ export function ConsoleStoreProvider({ children }: { children: ReactNode }) {
       return [...ps, { ...p, id: nid("pf"), name: p.name.trim() }];
     });
     return { updated };
+  }, []);
+
+  const renameProfile = useCallback((id: string, name: string) => {
+    setProfiles((ps) => ps.map((p) => (p.id === id ? { ...p, name: name.trim() } : p)));
   }, []);
 
   const deleteProfile = useCallback((id: string) => {
@@ -337,11 +342,11 @@ export function ConsoleStoreProvider({ children }: { children: ReactNode }) {
   const value = useMemo<ConsoleStore>(
     () => ({
       profiles, tickets, lots, sales, settings, lastLot,
-      saveProfile, deleteProfile, generate, createSpecific, suggestUser,
+      saveProfile, renameProfile, deleteProfile, generate, createSpecific, suggestUser,
       updateSettings: setSettings, clearLot, clearProfile, deleteTickets, markPrinted,
       moveProfile, hidden, toggleHidden, importProfiles, clearProfiles, scope, setScope,
     }),
-    [profiles, tickets, lots, sales, settings, lastLot, saveProfile, deleteProfile, generate, createSpecific, suggestUser, clearLot, clearProfile, deleteTickets, markPrinted, moveProfile, hidden, toggleHidden, importProfiles, clearProfiles, scope]
+    [profiles, tickets, lots, sales, settings, lastLot, saveProfile, renameProfile, deleteProfile, generate, createSpecific, suggestUser, clearLot, clearProfile, deleteTickets, markPrinted, moveProfile, hidden, toggleHidden, importProfiles, clearProfiles, scope]
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

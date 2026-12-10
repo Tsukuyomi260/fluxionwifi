@@ -1,5 +1,6 @@
 "use client";
 
+import { OtpIntegration } from "@/components/portal/otp-integration";
 import { useState } from "react";
 import Link from "next/link";
 import { Check, Copy, Download, ExternalLink, FileUp, Info, Plus, RefreshCw, RotateCcw, Send, Settings2, Trash2, TriangleAlert, Upload } from "lucide-react";
@@ -460,6 +461,7 @@ function Radios({ name, value, onChange, options }: { name: string; value: strin
 function VerificationTab() {
   const [cfg, setCfg] = useStored("fluxion-portal-identification", { on: false, mode: "simple", approval: "auto", sale: "seller" });
   const note = useNote();
+  const [otp, setOtp] = useState(false);
   return (
     <div className="space-y-3">
       <h3 className={title}>Identification des Clients</h3>
@@ -477,7 +479,8 @@ function VerificationTab() {
           <p className={title}>Crédits SMS OTP</p>
           <CreditPacks packs={[[10, 700, "Starter"], [50, 3500, "Standard"], [100, 7000, "Pro"], [500, 35000, "Business"]]} />
           <p className={hint}>Vous avez votre propre portail captif ?</p>
-          <button type="button" onClick={() => note.say("Le module OTP à intégrer sera fourni avec le backend.")} className={ghost}>Intégrer OTP dans mon portail</button>
+          <button type="button" onClick={() => setOtp(true)} className={ghost}>Intégrer OTP dans mon portail</button>
+          {otp && <OtpIntegration onClose={() => setOtp(false)} />}
         </div>
       )}
       <div className={`${box} space-y-3`}>

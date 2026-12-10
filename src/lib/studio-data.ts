@@ -33,33 +33,57 @@ export const palettes: PaletteItem[] = [
   { name: "Papier (clair)", colors: ["#1E293B", "#475569", "#EF4444"] },
 ];
 
-export type Family = "Prix géant" | "Enseigne peinte" | "Lumière profonde" | "Devant le titre";
+// Chaque style appartient à une seule famille, qui sert aussi de filtre.
+const S = (name: string, family: string, desc: string) => ({ name, family, desc });
 
-export const STYLES: { name: string; family: Family; tags: string[] }[] = [
-  ...["Prix géant", "Diagonale", "Prix vertical", "Trio de prix", "Escalier", "Pastille", "Soldes", "Rayures", "Damier", "Ruban", "Flèche"].map((name) => ({ name, family: "Prix géant" as Family, tags: [] as string[] })),
-  ...["Enseigne peinte", "Étiquette", "Tampon", "Bulle BD", "Affichette", "Sticker"].map((name) => ({ name, family: "Enseigne peinte" as Family, tags: [] as string[] })),
-  ...["Lumière profonde", "Signal", "Chrono", "Mur de prix"].map((name) => ({ name, family: "Lumière profonde" as Family, tags: [] as string[] })),
-  ...["Devant le titre", "Couverture", "Duotone", "Aurore", "Nuée de signal", "Ticket d'or", "Enseigne néon", "Trame photo", "Soie numérique", "Kente", "Ville isométrique", "Typo 3D", "Rétro 80", "Interférences", "Art déco", "Papier découpé", "Topographie", "Botanique", "Ardoise", "Pop BD", "Glitch", "Une de magazine", "Réseau maillé", "Bauhaus", "Suisse"].map((name) => ({ name, family: "Devant le titre" as Family, tags: [] as string[] })),
+export const STYLES: { name: string; family: string; desc: string }[] = [
+  S("Prix géant", "Prix géant", "Deux aplats et un prix immense, lisible de très loin"),
+  S("Diagonale", "Prix géant", "Deux couleurs coupées en biais, le prix sur la ligne"),
+  S("Prix vertical", "Prix géant", "Le prix dressé sur toute la hauteur, en colonne"),
+  S("Trio de prix", "Prix géant", "Vos forfaits côte à côte, un bloc de couleur chacun"),
+  S("Escalier", "Prix géant", "Les forfaits montent comme des marches"),
+  S("Pastille", "Prix géant", "Un grand disque pour le prix, des ondes autour"),
+  S("Soldes", "Prix géant", "Bandes de promotion, prix jaune ombré, bord de coupon"),
+  S("Rayures", "Prix géant", "Rayures vives, prix dans un cadre épais"),
+  S("Damier", "Prix géant", "Carreaux de couleur, prix dans une case blanche"),
+  S("Ruban", "Prix géant", "Un ruban plié traverse l'affiche avec le prix"),
+  S("Flèche", "Prix géant", "Une grande flèche mène du prix au QR code"),
+  S("Enseigne peinte", "Enseigne peinte", "Panneau peint à la main : aplats vifs, contours noirs"),
+  S("Étiquette", "Enseigne peinte", "Étiquette de prix accrochée, cadre et clous"),
+  S("Tampon", "Enseigne peinte", "Le prix frappé au tampon sur papier kraft"),
+  S("Bulle BD", "Enseigne peinte", "Trame de points et bulle de bande dessinée"),
+  S("Affichette", "Enseigne peinte", "Carton fluo écrit au marqueur, scotché au mur"),
+  S("Sticker", "Enseigne peinte", "Gros autocollant à bord blanc"),
+  S("Lumière profonde", "Lumière profonde", "Anneau lumineux, reflet au sol, prix en néon"),
+  S("Signal", "Lumière profonde", "Barres de réseau en néon qui montent jusqu'au prix"),
+  S("Chrono", "Lumière profonde", "Cadran lumineux : la durée et le prix"),
+  S("Mur de prix", "Lumière profonde", "Le prix répété en filets, un seul allumé"),
+  S("Devant le titre", "Devant le titre", "Une silhouette ou votre photo devant un titre géant"),
+  S("Couverture", "Devant le titre", "Façon couverture : grand titre, prix en pastille"),
+  S("Duotone", "Devant le titre", "Votre photo en deux couleurs, le prix par-dessus"),
+  S("Aurore", "Moderne", "Verre dépoli sur un halo de couleurs"),
+  S("Nuée de signal", "Wow", "Un nuage de points lumineux"),
+  S("Ticket d'or", "Luxe", "Un ticket géant doré"),
+  S("Enseigne néon", "Nuit", "Néon sur mur de briques"),
+  S("Trame photo", "Wow", "Points d'imprimerie de tailles variables"),
+  S("Soie numérique", "Art génératif", "Fils de soie qui ondulent"),
+  S("Kente", "Afrique", "Tissage géométrique aux couleurs vives"),
+  S("Ville isométrique", "3D", "Quartier en 3D et tour relais"),
+  S("Typo 3D", "3D", "Titre en relief"),
+  S("Rétro 80", "Rétro", "Soleil couchant, grille infinie, titre chromé"),
+  S("Interférences", "Op-art", "Deux ondes Wi-Fi qui se croisent"),
+  S("Art déco", "Luxe", "Noir et or, rayons décoratifs"),
+  S("Papier découpé", "Doux", "Couches de papier et ombres douces"),
+  S("Topographie", "Naturel", "Courbes de niveau d'un relief"),
+  S("Botanique", "Naturel", "Feuillages"),
+  S("Ardoise", "Naturel", "Menu écrit à la craie"),
+  S("Pop BD", "Fun", "Trame de points, éclat, contours épais"),
+  S("Glitch", "Nuit", "Décalage de couleurs et lignes de balayage"),
+  S("Une de magazine", "Éditorial", "Votre Wi-Fi en couverture de magazine"),
+  S("Réseau maillé", "Tech", "Points d'accès reliés en constellation"),
+  S("Bauhaus", "Minimal", "Formes primaires sur une grille"),
+  S("Suisse", "Minimal", "Grille stricte, chiffre géant, rouge et noir"),
 ];
 
-export const TAGS: Record<string, string[]> = {
-  Wow: ["Aurore", "Nuée de signal", "Ticket d'or", "Enseigne néon"],
-  Moderne: ["Duotone", "Suisse", "Bauhaus", "Couverture"],
-  Afrique: ["Kente"],
-  Luxe: ["Art déco", "Ticket d'or"],
-  Nuit: ["Enseigne néon", "Aurore", "Lumière profonde"],
-  Naturel: ["Botanique", "Topographie", "Papier découpé"],
-  Doux: ["Soie numérique", "Aurore"],
-  "3D": ["Typo 3D", "Ville isométrique"],
-  Tech: ["Réseau maillé", "Glitch", "Interférences", "Signal"],
-  "Art génératif": ["Topographie", "Réseau maillé", "Nuée de signal"],
-  "Op-art": ["Rayures", "Damier", "Interférences"],
-  Rétro: ["Rétro 80", "Pop BD", "Art déco"],
-  Fun: ["Sticker", "Bulle BD", "Pop BD", "Tampon"],
-  Éditorial: ["Une de magazine", "Couverture", "Suisse"],
-  Minimal: ["Suisse", "Étiquette", "Affichette"],
-};
-for (const [tag, names] of Object.entries(TAGS)) for (const n of names) STYLES.find((x) => x.name === n)?.tags.push(tag);
-
-export const FILTERS = ["Tous", "Prix géant", "Enseigne peinte", "Lumière profonde", "Devant le titre", ...Object.keys(TAGS)];
+export const FILTERS = ["Tous", "Prix géant", "Enseigne peinte", "Lumière profonde", "Devant le titre", "Wow", "Moderne", "Afrique", "Luxe", "Nuit", "Naturel", "Doux", "3D", "Tech", "Art génératif", "Op-art", "Rétro", "Fun", "Éditorial", "Minimal"];
 export const LIGHTS = ["Aucune", "Douce", "Intense"] as const;

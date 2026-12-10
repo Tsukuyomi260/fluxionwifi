@@ -1,5 +1,7 @@
 "use client";
 
+import { DownloadDialogs, type DownloadDialog } from "@/components/portal/download-dialogs";
+import { MikhmonPopup, PaymentStylePopup } from "@/components/portal/preview-popups";
 import { ExistingPortal } from "@/components/portal/existing-portal";
 import { PortalMedia } from "@/components/portal/portal-media";
 
@@ -117,6 +119,8 @@ export default function PortalPage() {
 
   const [activeTab, setActiveTab] = useState<PortalTab>("visuel");
   const [previewTab, setPreviewTab] = useState<PreviewTab>("login");
+  const [dialog, setDialog] = useState<DownloadDialog | null>(null);
+  const [popup, setPopup] = useState<"style" | "mikhmon" | null>(null);
 
   // Portal form state
   const [networkName, setNetworkName] = useState(
@@ -147,16 +151,6 @@ export default function PortalPage() {
 
   const phone = useRef<HTMLDivElement>(null);
 
-  // Page de connexion MikroTik minimale reprenant le nom, le contact et la couleur choisis.
-  const downloadTemplate = () => {
-    const esc = (v: string) => v.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
-    const html = `<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(networkName)}</title><body style="font-family:sans-serif;text-align:center;padding:24px"><h1>${esc(networkName)}</h1><p>${esc(contactPhone)}</p><form action="$(link-login-only)" method="post"><input name="username" placeholder="Code ticket"><input type="hidden" name="password" value=""><button style="background:${esc(color1)}">Se connecter</button></form></body></html>`;
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([html], { type: "text/html" }));
-    a.download = "login.html";
-    a.click();
-    URL.revokeObjectURL(a.href);
-  };
 
   const applyTheme = (theme: ThemePreset) => {
     setSelectedTheme(theme);
@@ -642,17 +636,17 @@ export default function PortalPage() {
 
             <div className="flex items-center gap-1.5">
               <button
-                onClick={() => setPreviewTab("login")}
+                onClick={() => { setPreviewTab("login"); setDialog("portal"); }}
                 className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition-all ${
                   previewTab === "login"
                     ? "bg-[#2B7FFF] text-white"
                     : "bg-[#1E293B] text-gray-400 hover:text-white"
                 }`}
               >
-                Classique
+                Login
               </button>
               <button
-                onClick={() => setPreviewTab("paiement")}
+                onClick={() => { setPreviewTab("paiement"); setPopup("style"); }}
                 className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition-all ${
                   previewTab === "paiement"
                     ? "bg-[#2B7FFF] text-white"
@@ -662,7 +656,7 @@ export default function PortalPage() {
                 Paiement
               </button>
               <button
-                onClick={() => setPreviewTab("mikhmon")}
+                onClick={() => { setPreviewTab("mikhmon"); setPopup("mikhmon"); }}
                 className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition-all ${
                   previewTab === "mikhmon"
                     ? "bg-[#2B7FFF] text-white"
@@ -672,7 +666,7 @@ export default function PortalPage() {
                 Mikhmon
               </button>
               <button
-                onClick={() => setPreviewTab("tarifs")}
+                onClick={() => { setPreviewTab("tarifs"); setDialog("tariffs"); }}
                 className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition-all ${
                   previewTab === "tarifs"
                     ? "bg-[#2B7FFF] text-white"
@@ -684,7 +678,7 @@ export default function PortalPage() {
 
               <button
                 type="button"
-                onClick={downloadTemplate}
+                onClick={() => setDialog("portal")}
                 title="Télécharger un portail"
                 aria-label="Télécharger un portail"
                 className="p-1 rounded-md bg-amber-500 hover:bg-amber-600 text-black ml-1 transition-colors"
@@ -820,6 +814,9 @@ export default function PortalPage() {
           </div>
         </div>
       </div>
+      {dialog && <DownloadDialogs dialog={dialog} onClose={() => setDialog(null)} />}
+      {popup === "style" && <PaymentStylePopup onClose={() => setPopup(null)} />}
+      {popup === "mikhmon" && <MikhmonPopup onClose={() => setPopup(null)} />}
     </div>
   );
 }

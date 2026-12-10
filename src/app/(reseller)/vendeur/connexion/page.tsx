@@ -17,6 +17,9 @@ export default function ConnexionRevendeurPage() {
       setError("Renseignez votre identifiant et votre mot de passe.");
       return;
     }
+    // Seul l'identifiant est mémorisé, jamais le mot de passe.
+    if (fd.get("remember")) localStorage.setItem("fluxion-reseller-login", String(fd.get("login")).trim());
+    else localStorage.removeItem("fluxion-reseller-login");
     // Démonstration : l'authentification réelle (Supabase) viendra avec le back-end.
     router.push("/vendeur");
   }
@@ -42,7 +45,7 @@ export default function ConnexionRevendeurPage() {
         <div className="space-y-4">
           <div className="relative">
             <User className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9CA3AF]" />
-            <input name="login" placeholder="Identifiant (ex. FLX-KIL-003-SITE)" autoComplete="username" className={input} />
+            <input name="login" ref={(el) => { if (el && !el.value) el.value = localStorage.getItem("fluxion-reseller-login") ?? ""; }} placeholder="Identifiant (ex. FLX-KIL-003-SITE)" autoComplete="username" className={input} />
           </div>
           <div className="relative">
             <Lock className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9CA3AF]" />
@@ -52,6 +55,10 @@ export default function ConnexionRevendeurPage() {
             </button>
           </div>
         </div>
+
+        <label className="mt-4 flex items-center gap-2 text-sm text-[#374151]">
+          <input type="checkbox" name="remember" className="h-4 w-4 accent-[#2B7FFF]" /> Se souvenir de moi
+        </label>
 
         <button className="mt-6 flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#2B7FFF] text-sm font-medium text-white hover:bg-[#1A6BE6]">
           <LogIn className="h-4 w-4" /> Se connecter

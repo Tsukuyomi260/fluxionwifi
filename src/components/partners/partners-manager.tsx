@@ -369,7 +369,7 @@ export function PartnersManager({ onClose }: { onClose: () => void }) {
 
       {/* ------------ Message ------------ */}
       {sub?.type === "message" && target && (
-        <SubModal title={<span className="flex items-center gap-2"><Mail className="h-5 w-5" /> Message à {target.name}</span>} onClose={() => setSub(null)}>
+        <SubModal title={<span className="flex items-center gap-2"><Mail className="h-5 w-5" /> Envoyer un message au partenaire : {target.name}</span>} onClose={() => setSub(null)}>
           <div className="mb-3 max-h-48 space-y-2 overflow-y-auto">
             {store.messages.filter((m) => m.partnerId === target.id).map((m) => (
               <div key={m.id} className={`flex ${m.from === "owner" ? "justify-end" : "justify-start"}`}>
@@ -389,8 +389,9 @@ export function PartnersManager({ onClose }: { onClose: () => void }) {
             }}
             className="flex gap-2"
           >
-            <input className={input} placeholder="Écrire un message…" value={msg} onChange={(e) => setMsg(e.target.value)} />
-            <button aria-label="Envoyer" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-amber-400 text-[#1F2937] hover:bg-amber-300"><Send className="h-4 w-4" /></button>
+            <input aria-label="Message" className={input} placeholder="Écrivez votre message ici..." value={msg} onChange={(e) => setMsg(e.target.value)} />
+            <button type="button" onClick={() => setSub(null)} className="h-11 shrink-0 rounded-lg bg-slate-500/40 px-3 text-sm text-white">Annuler</button>
+            <button aria-label="Envoyer" title="Envoyer" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-amber-400 text-[#1F2937] hover:bg-amber-300"><Send className="h-4 w-4" /></button>
           </form>
         </SubModal>
       )}

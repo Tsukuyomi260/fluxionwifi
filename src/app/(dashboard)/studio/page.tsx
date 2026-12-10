@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import {
   ChevronLeft, ChevronRight, ClipboardList, Copy, Crown, Download, FolderOpen, LayoutDashboard, LayoutGrid, Package, Paintbrush,
-  Play, Printer, Receipt, Save, Shuffle, Sparkles, Trash2, Truck, Video, Zap,
+  Play, Receipt, Save, Shuffle, Sparkles, Trash2, Truck, Video, Zap,
 } from "lucide-react";
 import { Poster } from "@/components/studio/poster";
 import { SUPPORT_WHATSAPP } from "@/lib/support";
@@ -14,6 +14,8 @@ import { ContentTab, type StudioImages } from "@/components/studio/content-tab";
 import { FormatTab } from "@/components/studio/format-tab";
 import { DEFAULT_CONTENT, DEMO_TARIFFS, SIZES, orient, shownTariffs, sizeLabel, type Orientation, type Size, type StudioContent, type Tariff } from "@/lib/studio-content";
 import { useTickets } from "@/hooks/use-tickets";
+import { qrUrl } from "@/lib/studio-qr";
+import { ExportMenu } from "@/components/studio/export-menu";
 
 type Section = "atelier" | "galerie" | "creations" | "annonce" | "livraison" | "pack" | "commandes";
 type Tab = "style" | "contenu" | "format";
@@ -54,6 +56,7 @@ export default function StudioPage() {
   const [size, setSize] = useState<Size>(SIZES[0]);
   const [orientation, setOrientation] = useState<Orientation>("Auto");
   const [proof, setProof] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const { profiles } = useTickets();
   const tariffs: Tariff[] = content.tariffs ?? (profiles.length ? profiles.map((p, i) => ({ label: p.name, price: p.price, on: true, star: i < 3 })) : DEMO_TARIFFS);
   const main = shownTariffs(tariffs, content.tariffMode)[0];
@@ -68,22 +71,12 @@ export default function StudioPage() {
   const [print, setPrint] = useState({ support: "Affiche A3", quantity: 10, city: "" });
 
   const glow = light === "Aucune" ? 0 : light === "Douce" ? 0.2 : 0.45;
-  const visible = STYLES.map((s, i) => ({ s, i })).filter(({ s }) => filter === "Tous" || s.family === filter || s.tags.includes(filter));
+  const visible = STYLES.map((s, i) => ({ s, i })).filter(({ s }) => filter === "Tous" || s.family === filter);
   const adPrice = Math.round(DURATIONS[ad.duration][1] * (ad.express ? 1.5 : 1));
 
   function say(m: string) {
     setNote(m);
     setTimeout(() => setNote(null), 4000);
-  }
-
-  function exportSvg() {
-    const el = document.getElementById("poster-main");
-    if (!el) return;
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(el)], { type: "image/svg+xml" }));
-    a.download = `affiche-${STYLES[style].name}.svg`;
-    a.click();
-    URL.revokeObjectURL(a.href);
   }
 
   function order(label: string, price: number) {
@@ -176,9 +169,13 @@ export default function StudioPage() {
                 <Poster id="poster-main" palette={palettes[palette]} styleIndex={style} text={text} glow={glow} extra={extra} size={format} />
               </div>
               <p className="mt-1 text-center text-xs text-slate-400">{format.name} · {sizeLabel(format)}</p>
+              {content.parts.includes("QR code") && !qrUrl(content) && (
+                <p role="status" className="mt-1 text-center text-xs text-amber-300">
+                  QR code masqué : {content.qrTarget === "WhatsApp" ? "saisissez votre numéro avec l'indicatif (+243…)" : "saisissez votre lien"} dans Contenu, « Contact & QR code ».
+                </p>
+              )}
               <div className="mt-3 flex justify-center gap-2">
-                <button onClick={exportSvg} className="inline-flex items-center gap-1.5 rounded-lg bg-pink-500 px-4 py-2 text-xs font-bold"><Download className="h-3.5 w-3.5" /> Exporter</button>
-                <button aria-label="Imprimer" onClick={() => window.print()} className="rounded-lg border border-white/10 p-2"><Printer className="h-4 w-4" /></button>
+                <button type="button" onClick={() => setExporting(true)} className="inline-flex items-center gap-1.5 rounded-lg bg-pink-500 px-4 py-2 text-xs font-bold"><Download className="h-3.5 w-3.5" /> Exporter</button>
                 <button aria-label="Animation" title="Animation" aria-pressed={animate} onClick={() => setAnimate(!animate)} className={`rounded-lg border p-2 ${animate ? "border-pink-400 bg-pink-500/20" : "border-white/10"}`}><Zap className="h-4 w-4" /></button>
                 <button aria-label="Enregistrer" onClick={() => { setCreations([{ id: `${creations.length}-${style}-${palette}`, palette, style, ...text }, ...creations]); say("Affiche enregistrée dans « Mes créations »."); }} className="rounded-lg border border-white/10 p-2"><Save className="h-4 w-4" /></button>
               </div>
@@ -195,7 +192,7 @@ export default function StudioPage() {
               {visible.map(({ s, i }) => (
                 <button key={s.name} onClick={() => { setStyle(i); setSection("atelier"); }} className="overflow-hidden rounded-xl border border-white/10 bg-[#161B33] text-left">
                   <Poster palette={palettes[i % palettes.length]} styleIndex={i} text={text} />
-                  <span className="block truncate px-2 py-1.5 text-xs font-semibold">{s.name}</span>
+                  <span className="block px-2 pt-1.5 text-xs font-semibold">{s.name}</span><span className="block px-2 pb-1.5 text-[10px] leading-tight text-slate-400">{s.family} · {s.desc}</span>
                 </button>
               ))}
             </div>
@@ -297,6 +294,7 @@ export default function StudioPage() {
           </div>
         )}
       </div>
+      {exporting && <ExportMenu size={format} name={STYLES[style].name} onClose={() => setExporting(false)} onMessage={say} />}
     </div>
   );
 }

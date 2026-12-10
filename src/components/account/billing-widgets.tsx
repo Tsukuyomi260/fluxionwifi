@@ -1,5 +1,6 @@
 "use client";
 
+import { ReceiptPopup, RecoverPayment } from "@/components/billing/payment-popups";
 import { useState } from "react";
 import { ArrowLeftRight, CalendarPlus, Download, Printer } from "lucide-react";
 import { downloadCsv } from "@/components/console/lte";
@@ -90,6 +91,8 @@ export function RightsPanel({ format, onAdd }: { format: (n: number) => string; 
 export function HistoryPanel({ format }: { format: (n: number) => string }) {
   const [service, setService] = useState("");
   const [method, setMethod] = useState("");
+  const [recover, setRecover] = useState(false);
+  const [receipt, setReceipt] = useState<(typeof PAYMENTS)[number] | null>(null);
   const rows = PAYMENTS.filter((p) => (!service || p.service === service) && (!method || p.method === method));
   const sum = (list: typeof rows) => list.reduce((s, p) => s + p.amount, 0);
   const tiles = [
@@ -123,7 +126,10 @@ export function HistoryPanel({ format }: { format: (n: number) => string }) {
         </select>
         <button type="button" onClick={() => downloadCsv("facturation.csv", [["Date", "Service", "Détail", "Montant", "Moyen", "État"], ...rows.map((p) => [p.date, p.service, p.detail, p.amount, p.method, p.state])])} className={`${light} ml-auto`}><Download className="h-3.5 w-3.5" /> Exporter</button>
         <button type="button" onClick={() => window.print()} className={light}><Printer className="h-3.5 w-3.5" /> Reçus</button>
+        <button type="button" onClick={() => setRecover(true)} className={light}>Retrouver un paiement</button>
       </div>
+      {recover && <RecoverPayment onClose={() => setRecover(false)} />}
+      {receipt && <ReceiptPopup onClose={() => setReceipt(null)} lines={[["Date", receipt.date], ["Service", receipt.service], ["Détail", receipt.detail], ["Montant", format(receipt.amount)], ["Moyen", receipt.method], ["État", receipt.state]]} />}
 
       <div className="overflow-x-auto rounded-xl border border-[#E8ECF1] bg-white">
         <table className="w-full">
@@ -132,7 +138,7 @@ export function HistoryPanel({ format }: { format: (n: number) => string }) {
             {rows.length === 0 ? (
               <tr><td colSpan={6} className="px-3 py-8 text-center text-sm text-[#9CA3AF]">Aucune opération pour ces filtres.</td></tr>
             ) : rows.map((p) => (
-              <tr key={p.date + p.detail}>
+              <tr key={p.date + p.detail} onClick={() => setReceipt(p)} title="Voir le reçu" className="cursor-pointer hover:bg-[#F9FAFB]">
                 <td className={td}>{p.date}</td>
                 <td className={`${td} font-medium`}>{p.service}</td>
                 <td className={td}>{p.detail}</td>
