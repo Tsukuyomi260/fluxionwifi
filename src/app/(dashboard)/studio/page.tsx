@@ -219,7 +219,7 @@ export default function StudioPage() {
         )}
 
         {section === "annonce" && (
-          <div className="mx-auto max-w-3xl space-y-4">
+          <div className="max-w-3xl space-y-4">
             <h2 className="text-xl font-bold">Annonce vidéo</h2>
             <p className="text-sm text-slate-400">Voix humaine, musique et sous-titres, prête pour Facebook, WhatsApp et TikTok.</p>
             <p className="text-xs font-bold uppercase text-slate-500">1 · Type d&apos;annonce</p>
@@ -249,7 +249,7 @@ export default function StudioPage() {
         )}
 
         {section === "livraison" && (
-          <div className="mx-auto max-w-xl space-y-4">
+          <div className="max-w-xl space-y-4">
             <h2 className="text-xl font-bold">Impression livrée</h2>
             <p className="text-sm text-slate-400">Votre affiche en cours, imprimée puis envoyée chez vous. Le prix est confirmé avant tout paiement.</p>
             <select aria-label="Support" value={print.support} onChange={(e) => setPrint({ ...print, support: e.target.value })} className={field}>
@@ -262,7 +262,7 @@ export default function StudioPage() {
         )}
 
         {section === "pack" && (
-          <div className="mx-auto max-w-3xl">
+          <div className="max-w-3xl">
             <h2 className="text-xl font-bold">Pack Studio Pro</h2>
             <p className="mb-4 text-sm text-slate-400">Tous les styles, exports vectoriels pour l&apos;imprimeur, vidéos et pack réseaux sociaux sans limite.</p>
             <div className="grid gap-4 sm:grid-cols-2">
@@ -279,7 +279,7 @@ export default function StudioPage() {
         )}
 
         {section === "commandes" && (
-          <div className="mx-auto max-w-3xl">
+          <div className="max-w-3xl">
             <h2 className="text-xl font-bold">Mes commandes</h2>
             <p className="mb-4 text-sm text-slate-400">Suivez la production, réglez une commande en attente, téléchargez vos livraisons.</p>
             {orders.length === 0 && <p className="text-sm text-slate-400">Aucune commande.</p>}

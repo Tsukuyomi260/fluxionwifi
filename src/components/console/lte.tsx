@@ -84,13 +84,13 @@ export function Switch({ checked, onChange, label }: { checked: boolean; onChang
 /** Onglets soulignés façon EVISIONS (inventaire, journal des clients). */
 export function Tabs<T extends string>({ items, value, onChange }: { items: { key: T; label: string; icon: React.ComponentType<{ className?: string }> }[]; value: T; onChange: (k: T) => void }) {
   return (
-    <div className="flex gap-1 overflow-x-auto border-b border-[#dee2e6]">
+    <div className="flex gap-1 overflow-x-auto overflow-y-hidden shadow-[inset_0_-1px_0_#dee2e6]">
       {items.map((t) => (
         <button
           key={t.key}
           type="button"
           onClick={() => onChange(t.key)}
-          className={`-mb-px flex shrink-0 items-center gap-1.5 rounded-t border px-3 py-2 text-[13px] ${value === t.key ? "border-[#dee2e6] border-b-white bg-white text-[#495057]" : "border-transparent text-[#007bff] hover:border-[#e9ecef]"}`}
+          className={`flex shrink-0 items-center gap-1.5 rounded-t border px-3 py-2 text-[13px] ${value === t.key ? "border-[#dee2e6] border-b-white bg-white text-[#495057]" : "border-transparent text-[#007bff] hover:border-[#e9ecef]"}`}
         >
           <t.icon className="h-3.5 w-3.5" /> {t.label}
         </button>

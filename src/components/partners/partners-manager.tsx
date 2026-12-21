@@ -112,8 +112,8 @@ export function PartnersManager({ onClose }: { onClose: () => void }) {
   );
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/60 sm:items-center sm:p-4" role="dialog" aria-modal="true">
-      <div className="flex max-h-[94vh] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl bg-[#111827] shadow-2xl sm:rounded-2xl">
+    <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/60 sm:items-stretch sm:justify-end" role="dialog" aria-modal="true">
+      <div className="flex max-h-[94vh] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl bg-[#111827] shadow-2xl sm:max-h-none sm:max-w-[420px] sm:rounded-none">
         {/* En-tête */}
         <div className="flex items-center justify-between bg-amber-400 px-5 py-4 text-[#1F2937]">
           <h2 className="flex items-center gap-2 text-lg font-bold">

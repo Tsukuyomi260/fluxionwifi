@@ -181,7 +181,7 @@ export default function BillingPage() {
   return (
     <div className="-m-4 flex min-h-[calc(100vh-4rem)] bg-[#F1F3F7] lg:-m-6">
       <aside className="hidden w-[230px] shrink-0 bg-[#1B2336] text-slate-300 lg:block">
-        <div className="border-b border-white/10 px-5 py-4 text-[20px] font-extrabold text-white">
+        <div className="border-b border-white/10 whitespace-nowrap px-4 py-4 text-[16px] font-extrabold text-white">
           FLUXION <span className="text-amber-400">FACTURATION</span>
         </div>
         <nav className="p-2">
@@ -247,16 +247,25 @@ export default function BillingPage() {
           <div className="rounded-2xl bg-gradient-to-br from-[#0B1E4D] via-[#122B66] to-[#1A3A7A] p-6 text-white relative overflow-hidden">
             <div className="absolute -top-16 -right-16 w-48 h-48 rounded-full bg-[#2B7FFF]/15 blur-3xl" />
             <div className="absolute -bottom-20 -left-10 w-40 h-40 rounded-full bg-[#2B7FFF]/10 blur-2xl" />
-            <div className="relative z-10 grid gap-6 sm:grid-cols-4">
-              <div>
-                <p className="text-xs text-white/50 uppercase tracking-wider mb-1">Solde disponible</p>
-                <p className="text-3xl font-bold">{format(billingBalance)}</p>
-                <button
-                  onClick={() => setShowRechargeModal(true)}
-                  className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-[#2B7FFF] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#1A6BE6] transition-colors"
-                >
-                  <Plus className="h-3 w-3" /> Recharger
-                </button>
+            <div className="relative z-10 grid gap-6 sm:grid-cols-[1.7fr_1fr_1fr_1fr]">
+              <div className="flex items-center gap-4">
+                <div className="relative h-14 w-14 shrink-0" title="Renouvellement dans 18 jours">
+                  <svg viewBox="0 0 48 48" className="h-14 w-14 -rotate-90" aria-hidden>
+                    <circle cx="24" cy="24" r="20" fill="none" stroke="rgba(255,255,255,.15)" strokeWidth="5" />
+                    <circle cx="24" cy="24" r="20" fill="none" stroke="#17A2B8" strokeWidth="5" strokeLinecap="round" strokeDasharray="125.66" strokeDashoffset={125.66 * (1 - 18 / 30)} />
+                  </svg>
+                  <span className="absolute inset-0 flex items-center justify-center text-[11px] font-bold">18 j</span>
+                </div>
+                <div>
+                  <p className="text-xs text-white/50 uppercase tracking-wider mb-1">Solde disponible</p>
+                  <p className="whitespace-nowrap text-3xl font-bold">{format(billingBalance)}</p>
+                  <button
+                    onClick={() => setShowRechargeModal(true)}
+                    className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-[#2B7FFF] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#1A6BE6] transition-colors"
+                  >
+                    <Plus className="h-3 w-3" /> Recharger
+                  </button>
+                </div>
               </div>
               <div>
                 <p className="text-xs text-white/50 uppercase tracking-wider mb-1">Formule</p>
@@ -413,8 +422,8 @@ export default function BillingPage() {
                   >
                     <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${it.bg}`}><it.icon className={`h-5 w-5 ${it.fg}`} /></span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[14px] font-bold text-[#1A1D26]">{it.name}</span>
-                      <span className="block truncate text-[12px] text-[#6B7280]">{it.sub}</span>
+                      <span className="block text-[14px] font-bold leading-tight text-[#1A1D26]">{it.name}</span>
+                      <span className="block text-[12px] leading-snug text-[#6B7280]">{it.sub}</span>
                     </span>
                     {it.included ? <CheckCircle className="h-5 w-5 shrink-0 text-emerald-500" /> : <ArrowRight className="h-4 w-4 shrink-0 text-slate-300" />}
                   </button>

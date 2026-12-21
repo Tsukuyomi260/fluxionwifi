@@ -59,7 +59,7 @@ export default function ConsoleDashboard() {
 
       <div className="mt-4 grid items-start gap-4 lg:grid-cols-[2fr_1fr]">
         <Card title={<><ChartArea className="h-4 w-4" /> Trafic clients (agrégé via RADIUS)</>} tools={<span className="rounded bg-[#28a745] px-1.5 py-0.5 text-[11px] font-bold text-white">{points[points.length - 1].toFixed(2)} Mbps</span>}>
-          <svg viewBox="0 0 820 220" className="h-auto w-full" role="img" aria-label="Débit en Mbps">
+          <svg viewBox="0 0 820 224" className="h-auto w-full" role="img" aria-label="Débit en Mbps">
             {[0, 1, 2, 3, 4, 5].map((g) => (
               <g key={g}>
                 <line x1="40" x2="800" y1={200 - g * 36} y2={200 - g * 36} stroke="#e9ecef" />
@@ -69,6 +69,9 @@ export default function ConsoleDashboard() {
             <path d={`${line} L 800 200 L 40 200 Z`} fill="#11875b" opacity="0.15" />
             <path d={line} fill="none" stroke="#11875b" strokeWidth="3" />
             {xy.map(([x, y], i) => <circle key={i} cx={x} cy={y} r="3" fill="#11875b" />)}
+            {xy.map(([x], i) => (i % 2 === (points.length - 1) % 2 ? (
+              <text key={`t${i}`} x={x} y="216" textAnchor="middle" fontSize="10" fill="#6c757d">{i === points.length - 1 ? "maintenant" : `-${(points.length - 1 - i) * 15} s`}</text>
+            ) : null))}
           </svg>
           <p className="mt-2 text-xs text-[#6c757d]">Débit déduit des compteurs d&apos;accounting RADIUS (granularité = interim-update). Ce n&apos;est pas le débit par interface du routeur.</p>
         </Card>
