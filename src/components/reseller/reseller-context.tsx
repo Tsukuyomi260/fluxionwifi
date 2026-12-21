@@ -22,6 +22,7 @@ interface ResellerState {
   ledger: LedgerEntry[];
   messages: ChatMessage[];
   sell: (profile: ResellerProfileItem) => { ok: true; sale: Sale } | { ok: false; error: string };
+  sellMany: (profile: ResellerProfileItem, count: number) => { ok: true; sales: Sale[] } | { ok: false; error: string };
   sendMessage: (body: string) => void;
 }
 
@@ -69,6 +70,23 @@ export function ResellerProvider({ children }: { children: ReactNode }) {
     [creditUsed, creditLimit]
   );
 
+  // Une seule mise à jour de la dette, même pour une planche entière.
+  const sellMany = useCallback<ResellerState["sellMany"]>(
+    (profile, count) => {
+      const cost = netCost(profile.price, RESELLER.commissionRate);
+      if (count < 1 || creditUsed + cost * count > creditLimit)
+        return { ok: false, error: `Crédit insuffisant pour ${count} ticket(s). Réduisez le nombre ou réglez votre dette.` };
+      const at = new Date().toISOString();
+      const made: Sale[] = Array.from({ length: count }, () => ({ id: nextId("s"), code: generateCode(), profileName: profile.name, price: profile.price, cost, at }));
+      const after = creditUsed + cost * count;
+      setCreditUsed(after);
+      setSales((s) => [...made, ...s]);
+      setLedger((l) => [{ id: nextId("l"), type: "sale", amount: cost * count, debtAfter: after, note: `${profile.name} × ${count}`, at }, ...l]);
+      return { ok: true, sales: made };
+    },
+    [creditUsed, creditLimit]
+  );
+
   const sendMessage = useCallback((body: string) => {
     setMessages((m) => [
       ...m,
@@ -77,8 +95,8 @@ export function ResellerProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ creditUsed, creditLimit, available: creditLimit - creditUsed, sales, ledger, messages, sell, sendMessage }),
-    [creditUsed, creditLimit, sales, ledger, messages, sell, sendMessage]
+    () => ({ creditUsed, creditLimit, available: creditLimit - creditUsed, sales, ledger, messages, sell, sellMany, sendMessage }),
+    [creditUsed, creditLimit, sales, ledger, messages, sell, sendMessage, sellMany]
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

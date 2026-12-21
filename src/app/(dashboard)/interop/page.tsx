@@ -176,8 +176,8 @@ export default function InteropPage() {
   return (
     <div className="-m-4 lg:-m-6 min-h-full bg-[#111827] p-4 lg:p-6">
       {/* Top bar */}
-      <div className="flex items-center justify-between mb-4">
-        <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 px-3 py-1 text-xs font-medium text-emerald-400">
             <span className="h-2 w-2 rounded-full bg-emerald-400" />
             Connectée
@@ -186,31 +186,31 @@ export default function InteropPage() {
             Admin : FLUXIONWIFI
           </span>
         </div>
-        <span className="rounded-lg bg-violet-600 px-4 py-2 text-sm font-semibold text-white">
+        <span className="hidden rounded-lg bg-violet-600 px-4 py-2 text-sm font-semibold text-white sm:inline">
           Réseau Multi-Routeurs
         </span>
       </div>
 
       {/* Section header */}
-      <div className="rounded-2xl bg-white p-5 lg:p-6 mb-4">
+      <div className="rounded-2xl bg-gradient-to-br from-[#1D4ED8] to-[#1E3A8A] p-5 lg:p-6 mb-4 text-white shadow-lg">
         <div className="flex flex-wrap items-center gap-3 mb-4">
           <div className="flex items-center gap-2">
-            <Network className="h-5 w-5 text-violet-600" />
-            <h1 className="text-xl font-bold text-[#1A1D26]">
+            <Network className="h-5 w-5 text-amber-300" />
+            <h1 className="text-xl font-bold text-white">
               Réseau Multi-Routeurs
             </h1>
           </div>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-700">
             <LockMark className="inline-block h-3.5 w-3.5 mr-1 align-[-2px]" /> {occupied}/{maxSlots} places occupées
           </span>
-          <span className="text-sm text-[#6B7280]">
+          <span className="text-sm text-blue-100">
             {activeCount} actif(s) / {routers.length} routeur(s)
           </span>
         </div>
 
         {/* Action bar */}
         <div className="flex flex-wrap items-center gap-3">
-          <span className="text-sm text-[#6B7280]">Groupe :</span>
+          <span className="text-sm text-blue-100">Groupe :</span>
           <div className="relative">
             <select
               value={group}
@@ -222,15 +222,15 @@ export default function InteropPage() {
             <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#9CA3AF] pointer-events-none" />
           </div>
 
-          <button type="button" onClick={() => alert("La réinitialisation du réseau sera disponible avec le serveur RADIUS.")} className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg border border-orange-300 text-sm font-medium text-orange-600 hover:bg-orange-50 transition-colors">
+          <button type="button" onClick={() => alert("La réinitialisation du réseau sera disponible avec le serveur RADIUS.")} className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg border border-orange-300 bg-orange-500 !text-white text-sm font-medium text-orange-600 hover:bg-orange-50 transition-colors">
             <AlertTriangle className="h-4 w-4" />
             Réinitialisation
           </button>
           <button
             onClick={() => refetch()}
-            className="h-9 w-9 rounded-lg border border-[#D1D5DB] flex items-center justify-center hover:bg-[#F3F4F6] transition-colors"
+            aria-label="Actualiser" className="h-9 w-9 rounded-lg border border-white/30 bg-white/10 flex items-center justify-center hover:bg-white/20 transition-colors"
           >
-            <RefreshCw className="h-4 w-4 text-[#6B7280]" />
+            <RefreshCw className="h-4 w-4 text-white" />
           </button>
           <button type="button" onClick={() => setUnlock(true)} className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg bg-emerald-500 text-sm font-medium text-white hover:bg-emerald-600 transition-colors">
             <Unlock className="h-4 w-4" />
@@ -248,9 +248,9 @@ export default function InteropPage() {
 
       {/* Router cards grid */}
       {routers.length === 0 ? (
-        <div className="rounded-2xl bg-white p-12 text-center">
-          <Network className="h-10 w-10 text-[#D1D5DB] mx-auto mb-3" />
-          <p className="text-sm text-[#6B7280]">
+        <div className="mb-4 rounded-2xl border border-emerald-300 bg-emerald-50 p-8 text-center sm:p-12">
+          <Network className="h-10 w-10 text-emerald-500 mx-auto mb-3" />
+          <p className="text-sm font-medium text-emerald-800">
             Aucun routeur configuré. Cliquez « Nouveau routeur » pour commencer.
           </p>
         </div>
@@ -334,7 +334,7 @@ export default function InteropPage() {
       )}
 
       {/* Legend */}
-      <div className="rounded-2xl bg-white border border-[#E5E7EB] px-5 py-3 flex flex-wrap items-center gap-6 text-xs text-[#6B7280]">
+      <div className="rounded-2xl bg-orange-50 border border-orange-200 px-5 py-3 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-orange-900">
         <span className="flex items-center gap-1.5">
           <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />
           Trafic actif
@@ -355,7 +355,7 @@ export default function InteropPage() {
       {/* ═══ 6 Tabs Section ═══ */}
       <div className="mt-4 rounded-2xl bg-white border border-[#E5E7EB] overflow-hidden">
         {/* Tab bar */}
-        <div className="flex flex-wrap items-center gap-1 px-4 pt-4 border-b border-[#E5E7EB]">
+        <div className="grid grid-cols-2 gap-2 border-b border-[#E5E7EB] bg-[#EEF4FF] p-3 sm:grid-cols-3 xl:grid-cols-6">
           {([
             { id: "generate", icon: <TicketMark className="inline-block h-4 w-4" />, label: "Générer des tickets" },
             { id: "profiles", icon: <SettingsMark className="inline-block h-4 w-4" />, label: "Créer des profils" },
@@ -367,10 +367,10 @@ export default function InteropPage() {
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`inline-flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium transition-colors border-b-2 -mb-px ${
+              className={`flex min-h-[52px] items-center justify-center gap-2 rounded-xl px-2 py-2 text-center text-[13px] font-semibold leading-tight transition-colors ${
                 activeTab === tab.id
-                  ? "border-violet-600 text-violet-700"
-                  : "border-transparent text-[#6B7280] hover:text-[#1A1D26]"
+                  ? "bg-orange-500 text-white shadow-md"
+                  : "bg-[#1D4ED8] text-white hover:bg-[#1E40AF]"
               }`}
             >
               <span>{tab.icon}</span>
@@ -380,7 +380,7 @@ export default function InteropPage() {
         </div>
 
         {/* Tab content */}
-        <div className="p-6">
+        <div className="p-3 sm:p-6">
           {notice && <p role="status" className="mb-4 rounded-xl border border-violet-200 bg-violet-50 px-4 py-2 text-sm text-violet-700">{notice}</p>}
           {/* ── Tab 1: Générer des tickets ── */}
           {activeTab === "generate" && (

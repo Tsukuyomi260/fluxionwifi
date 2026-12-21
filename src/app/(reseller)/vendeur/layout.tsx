@@ -1,17 +1,18 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Ticket, History, Wallet, MessageSquare, LayoutGrid, LogOut } from "lucide-react";
+import { Ticket, History, Wallet, BatteryCharging, Menu, LogOut } from "lucide-react";
 import { ResellerProvider, useReseller } from "@/components/reseller/reseller-context";
 import { RESELLER, formatCdf } from "@/lib/reseller-data";
 
 const nav = [
   { href: "/vendeur", label: "Vendre", icon: Ticket },
+  { href: "/vendeur/recharger", label: "Recharger", icon: BatteryCharging },
   { href: "/vendeur/historique", label: "Historique", icon: History },
   { href: "/vendeur/credit", label: "Crédit", icon: Wallet },
-  { href: "/vendeur/messages", label: "Messages", icon: MessageSquare },
-  { href: "/vendeur/plus", label: "Plus", icon: LayoutGrid },
+  { href: "/vendeur/plus", label: "Plus", icon: Menu },
 ];
 
 function isActive(pathname: string, href: string) {
@@ -20,83 +21,75 @@ function isActive(pathname: string, href: string) {
 
 function Shell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const { creditUsed, creditLimit } = useReseller();
+  const { creditUsed, available, sales } = useReseller();
+  // La date du jour n'est connue qu'à l'affichage (pas au pré-rendu).
+  const [today, setToday] = useState("");
+  useEffect(() => {
+    const id = setTimeout(() => setToday(new Date().toDateString()), 0);
+    return () => clearTimeout(id);
+  }, []);
+  const daySales = sales.filter((s) => today && new Date(s.at).toDateString() === today);
+  const stats = [
+    { label: "Ventes du jour", value: formatCdf(daySales.reduce((n, s) => n + s.price, 0)), sub: `${daySales.length} vente(s)` },
+    { label: "Dû au fournisseur", value: formatCdf(creditUsed), sub: "à reverser" },
+    { label: "Crédit disponible", value: formatCdf(available), sub: "pour vendre" },
+  ];
 
   return (
-    <div className="min-h-screen bg-[#F5F7FA]">
-      {/* Sidebar desktop */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-[#E5E7EB] bg-white lg:flex">
-        <div className="flex items-center gap-2 px-6 py-5">
+    <div className="min-h-screen bg-gradient-to-b from-[#1B1B45] via-[#17243F] to-[#0F3D3E]">
+      {/* Barre latérale (grand écran) */}
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col bg-[#23408E] text-white lg:flex">
+        <div className="flex items-center gap-2 px-5 py-5">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/logo.svg" alt="" width={30} height={30} className="rounded-lg" />
-          <span className="text-base font-bold text-[#0B1E4D]">{RESELLER.network}</span>
+          <span className="min-w-0 truncate text-base font-bold">{RESELLER.network}</span>
         </div>
         <nav className="flex-1 space-y-1 px-3">
-          {nav.map((n) => {
-            const active = isActive(pathname, n.href);
-            return (
-              <Link
-                key={n.href}
-                href={n.href}
-                className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
-                  active ? "bg-[#EBF2FF] text-[#2B7FFF]" : "text-[#4B5563] hover:bg-[#F5F7FA]"
-                }`}
-              >
-                <n.icon className="h-5 w-5" />
-                {n.label}
-              </Link>
-            );
-          })}
-        </nav>
-        <div className="border-t border-[#E5E7EB] p-4">
-          <p className="text-sm font-semibold text-[#1A1D26]">{RESELLER.name}</p>
-          <p className="font-mono text-xs text-[#6B7280]">{RESELLER.loginId}</p>
-          <Link href="/vendeur/connexion" className="mt-3 flex items-center gap-2 text-sm text-red-500 hover:text-red-600">
-            <LogOut className="h-4 w-4" /> Déconnexion
-          </Link>
-        </div>
-      </aside>
-
-      <div className="lg:pl-64">
-        {/* Barre du haut */}
-        <header className="sticky top-0 z-20 flex items-center justify-between border-b border-[#E5E7EB] bg-white/90 px-4 py-3 backdrop-blur lg:px-8">
-          <div className="flex items-center gap-2 lg:hidden">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/logo.svg" alt="" width={28} height={28} className="rounded-lg" />
-            <span className="text-sm font-bold text-[#0B1E4D]">{RESELLER.name}</span>
-          </div>
-          <p className="hidden text-sm text-[#6B7280] lg:block">
-            Bienvenue, <span className="font-semibold text-[#1A1D26]">{RESELLER.name}</span>
-          </p>
-          <Link
-            href="/vendeur/credit"
-            className="inline-flex items-center gap-2 rounded-full bg-[#EBF2FF] px-4 py-1.5 text-sm font-semibold text-[#2B7FFF]"
-          >
-            <Wallet className="h-4 w-4" />
-            {creditUsed.toLocaleString("fr-FR")} / {creditLimit.toLocaleString("fr-FR")} CDF
-          </Link>
-        </header>
-
-        <main className="mx-auto max-w-5xl px-4 pb-28 pt-6 lg:px-8 lg:pb-10">{children}</main>
-      </div>
-
-      {/* Navigation basse mobile */}
-      <nav className="fixed inset-x-3 bottom-3 z-30 flex justify-around rounded-2xl border border-[#E5E7EB] bg-white p-1.5 shadow-xl lg:hidden">
-        {nav.map((n) => {
-          const active = isActive(pathname, n.href);
-          return (
-            <Link
-              key={n.href}
-              href={n.href}
-              className={`flex flex-1 flex-col items-center gap-0.5 rounded-xl py-2 text-[11px] font-medium ${
-                active ? "bg-[#EBF2FF] text-[#2B7FFF]" : "text-[#6B7280]"
-              }`}
-            >
+          {nav.map((n) => (
+            <Link key={n.href} href={n.href} className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors ${isActive(pathname, n.href) ? "bg-[#F4C430] text-[#1B1B45]" : "text-blue-100 hover:bg-white/10"}`}>
               <n.icon className="h-5 w-5" />
               {n.label}
             </Link>
-          );
-        })}
+          ))}
+        </nav>
+      </aside>
+
+      <div className="lg:pl-60">
+        <header className="mx-auto max-w-3xl px-4 pt-5">
+          <div className="flex items-start justify-between gap-3 text-white">
+            <div className="min-w-0">
+              <p className="text-xs text-blue-200">Revendeur {RESELLER.network}</p>
+              <p className="break-words text-xl font-extrabold leading-tight">{RESELLER.loginId}</p>
+              <p className="text-sm text-blue-100">{RESELLER.name}</p>
+            </div>
+            <Link href="/vendeur/connexion" className="flex shrink-0 items-center gap-1.5 rounded-full border border-white/20 px-3 py-2 text-xs font-semibold hover:bg-white/10">
+              <LogOut className="h-4 w-4" /> Sortir
+            </Link>
+          </div>
+          <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
+            {stats.map((s, i) => (
+              <div key={s.label} className={`rounded-2xl border border-white/10 bg-white/10 px-4 py-3 ${i === 2 ? "col-span-2 sm:col-span-1" : ""}`}>
+                <p className="text-xs text-blue-200">{s.label}</p>
+                <p className="text-lg font-extrabold text-[#F4C430]">{s.value}</p>
+                <p className="text-[11px] text-blue-200">{s.sub}</p>
+              </div>
+            ))}
+          </div>
+        </header>
+
+        {/* Contenu sur panneau clair : toutes les pages restent lisibles. */}
+        <main className="mx-auto max-w-3xl px-3 pb-28 pt-4 lg:pb-10">
+          <div className="rounded-3xl bg-[#F5F7FA] p-4 text-[#1A1D26] shadow-xl">{children}</div>
+        </main>
+      </div>
+
+      <nav className="fixed inset-x-2 bottom-2 z-30 flex justify-around rounded-2xl border border-white/10 bg-[#23408E] p-1.5 shadow-xl lg:hidden">
+        {nav.map((n) => (
+          <Link key={n.href} href={n.href} className={`flex flex-1 flex-col items-center gap-0.5 rounded-xl py-2 text-[11px] font-semibold ${isActive(pathname, n.href) ? "bg-[#F4C430] text-[#1B1B45]" : "text-blue-100"}`}>
+            <n.icon className="h-5 w-5" />
+            {n.label}
+          </Link>
+        ))}
       </nav>
     </div>
   );

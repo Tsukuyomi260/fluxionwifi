@@ -45,7 +45,7 @@ export default function CreditPage() {
       {paying && (
         <Popup title="Rembourser mon crédit" onClose={() => setPaying(false)}>
           <p className="text-sm">Votre dette actuelle est de <b>{formatCdf(creditUsed)}</b></p>
-          <form onSubmit={(e) => { e.preventDefault(); setNote("Le paiement sera actif avec FlexPay / Moneroo. En attendant, remettez le montant au propriétaire."); }} className="space-y-3">
+          <form onSubmit={(e) => { e.preventDefault(); setNote("Le paiement sera actif avec Mobile Money. En attendant, remettez le montant au propriétaire."); }} className="space-y-3">
             <label className={popLabel}>Montant à rembourser
               <input required type="number" min={1} max={Math.max(creditUsed, 1)} value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Montant" className={`${popField} mt-1 font-normal`} />
             </label>

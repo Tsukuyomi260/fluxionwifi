@@ -2,6 +2,7 @@
 
 // Fenêtres de la page Téléchargements : choix du portail, intégration, page de paiement.
 
+import { AGGREGATORS, DEFAULT_AGGREGATOR } from "@/lib/payments";
 import { useState } from "react";
 import { Check, Copy, Download, Eye, X } from "lucide-react";
 import { Btn, input, labelClass } from "@/components/console/lte";
@@ -36,7 +37,7 @@ function Snippet({ label, copyLabel, code }: { label: string; copyLabel: string;
 }
 
 export function DownloadDialogs({ dialog, onClose }: { dialog: DownloadDialog; onClose: () => void }) {
-  const [aggregator, setAggregator] = useState("FlexPay");
+  const [aggregator, setAggregator] = useState(DEFAULT_AGGREGATOR);
   const [design, setDesign] = useState(DESIGNS[0]);
   const [preview, setPreview] = useState(false);
   const titles: Record<DownloadDialog, string> = { portal: "Choisir un Portail", widget: "Intégrer le Widget de Paiement", payment: "Page de Paiement Autonome", tariffs: "Intégrer le Tableau des Tarifs" };
@@ -54,7 +55,7 @@ export function DownloadDialogs({ dialog, onClose }: { dialog: DownloadDialog; o
         {dialog === "portal" && (
           <>
             <label className={labelClass}>Agrégateur de paiement
-              <select value={aggregator} onChange={(e) => setAggregator(e.target.value)} className={`${input} mt-1 font-normal`}><option>FlexPay</option><option>Moneroo</option></select>
+              <select value={aggregator} onChange={(e) => setAggregator(e.target.value)} className={`${input} mt-1 font-normal`}>{AGGREGATORS.map((a) => <option key={a.name}>{a.name}</option>)}</select>
             </label>
             <div className="grid grid-cols-2 gap-2">
               {DESIGNS.map((d) => (

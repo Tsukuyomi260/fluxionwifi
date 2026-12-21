@@ -35,9 +35,9 @@ interface ProtocolOption {
 const PROTOCOLS: ProtocolOption[] = [
   { key: "SSTP", label: "SSTP", badge: { text: "Recommandé", cls: "bg-amber-500 text-white" }, desc: "TLS : passe NAT et pare-feu", version: "v6 et v7", supported: true, icon: Lock },
   { key: "WireGuard", label: "WireGuard", badge: { text: "Performant", cls: "bg-emerald-500 text-white" }, desc: "Rapide et léger", version: "RouterOS v7 uniquement", supported: true, icon: Zap },
-  { key: "L2TP", label: "L2TP/IPsec", desc: "Compatible, plus complexe", version: "v6 et v7", supported: false, icon: Shield },
-  { key: "OpenVPN", label: "OpenVPN", desc: "Souple, plus lent", version: "v6 et v7", supported: false, icon: Shield },
-  { key: "PPTP", label: "PPTP", badge: { text: "Hérité", cls: "bg-slate-500 text-white" }, desc: "Peu sécurisé : déconseillé", version: "v6 et v7", supported: false, icon: Shield },
+  { key: "L2TP", label: "L2TP/IPsec", desc: "Compatible, plus complexe", version: "v6 et v7", supported: true, icon: Shield },
+  { key: "OpenVPN", label: "OpenVPN", desc: "Souple, plus lent", version: "v6 et v7", supported: true, icon: Shield },
+  { key: "PPTP", label: "PPTP", badge: { text: "Hérité", cls: "bg-slate-500 text-white" }, desc: "Peu sécurisé : déconseillé", version: "v6 et v7", supported: true, icon: Shield },
 ];
 
 const STEPS = ["Protocole", "Identité", "Connexion", "Validation"];
@@ -102,7 +102,7 @@ export function AddRouterWizard({
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const port = protocol === "WireGuard" ? 51820 : 443;
+  const port = { WireGuard: 51820, SSTP: 443, L2TP: 1701, OpenVPN: 1194, PPTP: 1723 }[protocol];
   const wgBlocked = protocol === "WireGuard" && version === "v6";
 
   function goConnexion() {
@@ -113,23 +113,25 @@ export function AddRouterWizard({
     setStep(2);
   }
 
+  // Client VPN « classique » (identifiant et mot de passe) pour tous les protocoles sauf WireGuard.
+  const account = `connect-to=${serverHost} user=${user} password=${pass}`;
+  const clients: Record<Exclude<VpnProtocol, "WireGuard">, string> = {
+    SSTP: `/interface sstp-client add name=fluxion-vpn connect-to=${serverHost}:${port} user=${user} password=${pass} profile=default-encryption verify-server-certificate=no disabled=no`,
+    L2TP: `/interface l2tp-client add name=fluxion-vpn ${account} use-ipsec=yes ipsec-secret="<SECRET_IPSEC_DU_SERVEUR>" disabled=no`,
+    OpenVPN: `/interface ovpn-client add name=fluxion-vpn ${account} port=${port} mode=ip disabled=no`,
+    PPTP: `/interface pptp-client add name=fluxion-vpn ${account} disabled=no`,
+  };
   const script =
-    protocol === "SSTP"
+    protocol === "WireGuard"
       ? toSyntax(
-          [
-            `/interface sstp-client add name=fluxion-vpn connect-to=${serverHost}:${port} user=${user} password=${pass} profile=default-encryption verify-server-certificate=no disabled=no`,
-            `/ip route add dst-address=100.64.0.0/16 gateway=fluxion-vpn comment="FLUXION VPN"`,
-          ],
-          version
-        )
-      : toSyntax(
           [
             `/interface wireguard add name=fluxion-wg listen-port=13231`,
             `/interface wireguard peers add interface=fluxion-wg public-key="<CLE_PUBLIQUE_DU_SERVEUR>" endpoint-address=${serverHost} endpoint-port=${port} allowed-address=100.65.0.0/16 persistent-keepalive=25s`,
             `/ip address add address=${tunnelIp}/16 interface=fluxion-wg`,
           ],
           "v7"
-        );
+        )
+      : toSyntax([clients[protocol], `/ip route add dst-address=100.64.0.0/16 gateway=fluxion-vpn comment="FLUXION VPN"`], version);
 
   async function copy() {
     try {
@@ -145,6 +147,8 @@ export function AddRouterWizard({
     setSaving(true);
     setError(null);
     try {
+      // La base ne connaît pas encore ces trois protocoles : le script reste utilisable.
+      if (protocol !== "SSTP" && protocol !== "WireGuard") throw new Error(`Script prêt. L'enregistrement des routeurs ${protocol} arrive avec la mise à jour du serveur.`);
       await onCreate({ name: name.trim(), protocol, serverHost, port, note: note.trim() });
       setSaved(true);
     } catch (e) {
@@ -266,7 +270,7 @@ export function AddRouterWizard({
           {step === 2 && (
             <div className="space-y-4">
               <p className="text-[11px] font-bold uppercase tracking-wide text-[#17A2B8]">Étape 3 : paramètres de connexion</p>
-              {protocol === "SSTP" ? (
+              {protocol !== "WireGuard" ? (
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div>
                     <label className={label} htmlFor="w-user">Nom d&apos;utilisateur <span className="font-normal text-slate-500">(compte VPN)</span></label>
@@ -351,7 +355,7 @@ export function AddRouterWizard({
               <button onClick={goConnexion} disabled={!name.trim() || wgBlocked} className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#17A2B8] px-5 text-sm font-medium text-white hover:bg-[#138496] disabled:cursor-not-allowed disabled:opacity-50">Continuer <ArrowRight className="h-4 w-4" /></button>
             )}
             {step === 2 && (
-              <button onClick={() => setStep(3)} disabled={protocol === "SSTP" && (!user.trim() || !pass.trim())} className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#17A2B8] px-5 text-sm font-medium text-white hover:bg-[#138496] disabled:cursor-not-allowed disabled:opacity-50">Continuer <ArrowRight className="h-4 w-4" /></button>
+              <button onClick={() => setStep(3)} disabled={protocol !== "WireGuard" && (!user.trim() || !pass.trim())} className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#17A2B8] px-5 text-sm font-medium text-white hover:bg-[#138496] disabled:cursor-not-allowed disabled:opacity-50">Continuer <ArrowRight className="h-4 w-4" /></button>
             )}
             {step === 3 && !saved && (
               <button onClick={finish} disabled={saving} className="inline-flex h-10 items-center gap-2 rounded-lg bg-emerald-500 px-5 text-sm font-medium text-white hover:bg-emerald-600 disabled:opacity-60">

@@ -493,7 +493,7 @@ export default function BillingPage() {
                       <CreditCard className="h-4 w-4 text-blue-600" />
                     </div>
                     <div>
-                      <p className="text-sm font-medium text-[#1A1D26]">FlexPay / Moneroo</p>
+                      <p className="text-sm font-medium text-[#1A1D26]">Money Fusion, FlexPay, Fondeka…</p>
                       <p className="text-[11px] text-[#6B7280]">Carte Visa/Mastercard</p>
                     </div>
                   </label>
@@ -505,7 +505,7 @@ export default function BillingPage() {
               <button onClick={() => setShowRechargeModal(false)} className="flex-1 h-10 rounded-xl border border-[#E8ECF1] text-sm font-medium text-[#374151] hover:bg-[#F5F7FA] transition-colors">
                 Annuler
               </button>
-              <button type="button" onClick={() => setTopupNote(Number(topup) > 0 ? "Le paiement FlexPay / Moneroo sera actif avec le backend." : "Saisissez un montant.")} className="flex-1 inline-flex items-center justify-center gap-2 h-10 rounded-xl bg-[#2B7FFF] text-sm font-medium text-white hover:bg-[#1A6BE6] transition-colors">
+              <button type="button" onClick={() => setTopupNote(Number(topup) > 0 ? "Le paiement Mobile Money sera actif avec le backend." : "Saisissez un montant.")} className="flex-1 inline-flex items-center justify-center gap-2 h-10 rounded-xl bg-[#2B7FFF] text-sm font-medium text-white hover:bg-[#1A6BE6] transition-colors">
                 <Wallet className="h-4 w-4" />
                 Recharger
               </button>

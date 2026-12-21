@@ -1,5 +1,6 @@
 "use client";
 
+import { AGGREGATORS, DEFAULT_AGGREGATOR } from "@/lib/payments";
 import { OtpIntegration } from "@/components/portal/otp-integration";
 import { useState } from "react";
 import Link from "next/link";
@@ -101,7 +102,7 @@ function ModeTab() {
 
 /* ───── Paiement ───── */
 function PaymentTab() {
-  const [aggregator, setAggregator] = useStored("fluxion-portal-aggregator", "FlexPay");
+  const [aggregator, setAggregator] = useStored("fluxion-portal-aggregator", DEFAULT_AGGREGATOR);
   const [cash, setCash] = useStored("fluxion-portal-cash-currency", "CDF");
   const [period, setPeriod] = useState("7 derniers jours");
   const note = useNote();
@@ -113,19 +114,14 @@ function PaymentTab() {
       <h3 className={title}>Configuration Paiement</h3>
       <div className={`${box} space-y-3`}>
         <Field label="Agrégateur de paiement pour le portail">
-          <select value={aggregator} onChange={(e) => setAggregator(e.target.value)} className={input}><option>FlexPay</option><option>Moneroo</option></select>
+          <select value={aggregator} onChange={(e) => setAggregator(e.target.value)} className={input}>{AGGREGATORS.map((a) => <option key={a.name}>{a.name}</option>)}</select>
         </Field>
         <Field label="Devise d'encaissement">
           <select value={cash} onChange={(e) => setCash(e.target.value)} className={input}>{["CDF", "USD", "XOF", "XAF", "GNF"].map((c) => <option key={c}>{c}</option>)}</select>
         </Field>
-        {aggregator === "FlexPay" ? (
-          <>
-            <Field label="Code marchand FlexPay"><input autoComplete="off" className={input} /></Field>
-            <Field label="Jeton FlexPay (secret)"><input type="password" autoComplete="new-password" className={input} /></Field>
-          </>
-        ) : (
-          <Field label="Clé Secrète Moneroo"><input type="password" autoComplete="new-password" className={input} /></Field>
-        )}
+        {(AGGREGATORS.find((a) => a.name === aggregator) ?? AGGREGATORS[0]).secrets.map((label) => (
+          <Field key={label} label={label}><input type={label.startsWith("Code") ? "text" : "password"} autoComplete="new-password" className={input} /></Field>
+        ))}
         <p className={hint}>Les clés secrètes ne sont pas conservées dans le navigateur ; elles seront enregistrées sur le serveur.</p>
       </div>
       <div className={`${box} space-y-3`}>
@@ -343,7 +339,7 @@ function CreditPacks({ packs }: { packs: [number, number, string][] }) {
     <div className="space-y-3">
       <div className="grid grid-cols-2 gap-2">
         {packs.map(([credits, cdf, name]) => (
-          <button key={name} type="button" onClick={() => note.say(`Paiement de ${price(cdf)} : disponible avec FlexPay / Moneroo.`)} className="rounded-xl border border-[#334155] p-3 text-left hover:border-amber-400">
+          <button key={name} type="button" onClick={() => note.say(`Paiement de ${price(cdf)} : disponible avec Mobile Money.`)} className="rounded-xl border border-[#334155] p-3 text-left hover:border-amber-400">
             <span className="block text-sm font-black text-white">{formatAmount(credits)} crédits</span>
             <span className="block text-xs text-amber-300">{price(cdf)}</span>
             <span className="block text-[11px] text-gray-400">{name}</span>
@@ -352,7 +348,7 @@ function CreditPacks({ packs }: { packs: [number, number, string][] }) {
       </div>
       <div className="flex gap-2">
         <input aria-label="Montant personnalisé" type="number" min={0} value={custom} onChange={(e) => setCustom(e.target.value)} placeholder="Ou montant personnalisé" className={input} />
-        <button type="button" onClick={() => note.say(Number(custom) > 0 ? "Paiement disponible avec FlexPay / Moneroo." : "Saisissez un montant.")} className={primary}>Recharger</button>
+        <button type="button" onClick={() => note.say(Number(custom) > 0 ? "Paiement disponible avec Mobile Money." : "Saisissez un montant.")} className={primary}>Recharger</button>
       </div>
       {note.node}
     </div>

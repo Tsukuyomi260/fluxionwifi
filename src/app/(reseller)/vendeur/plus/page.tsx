@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { CheckCircle2, LogOut, Search, Smartphone, User, XCircle } from "lucide-react";
 import { useReseller } from "@/components/reseller/reseller-context";
+import { PlusExtras } from "@/components/reseller/plus-extras";
 import { RESELLER, formatDate } from "@/lib/reseller-data";
 
 export default function PlusPage() {
@@ -87,6 +88,8 @@ export default function PlusPage() {
           Sur votre téléphone, ouvrez le menu du navigateur puis « Ajouter à l&apos;écran d&apos;accueil » pour vendre comme avec une application.
         </p>
       </section>
+
+      <PlusExtras />
 
       <Link
         href="/vendeur/connexion"

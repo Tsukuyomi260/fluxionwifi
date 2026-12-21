@@ -7,7 +7,7 @@ export type SellerStatus = "active" | "inactive" | "suspended";
 export type TransactionType = "sale" | "withdrawal" | "commission" | "refund" | "topup";
 export type TransactionStatus = "completed" | "pending" | "failed";
 export type TunnelStatus = "connected" | "disconnected" | "connecting";
-export type VpnProtocol = "WireGuard" | "SSTP";
+export type VpnProtocol = "WireGuard" | "SSTP" | "L2TP" | "OpenVPN" | "PPTP";
 export type SupportPriority = "low" | "medium" | "high";
 export type SupportStatus = "open" | "in_progress" | "resolved" | "closed";
 

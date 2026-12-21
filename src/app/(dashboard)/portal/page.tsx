@@ -629,12 +629,12 @@ export default function PortalPage() {
         {/* Right Live Preview Panel (lg:col-span-6 xl:col-span-5) */}
         <div className="lg:col-span-6 xl:col-span-5 bg-[#111827] border border-[#1F2937] rounded-2xl p-5 lg:p-6 space-y-4 shadow-xl">
           {/* Preview Navigation Bar (matching 05-portail-captif-config.jpg) */}
-          <div className="flex items-center justify-between pb-3 border-b border-[#1F2937]">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#1F2937]">
             <h3 className="text-xs font-bold uppercase tracking-wider text-gray-400">
               Prévisualisation en direct
             </h3>
 
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
               <button
                 onClick={() => { setPreviewTab("login"); setDialog("portal"); }}
                 className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition-all ${

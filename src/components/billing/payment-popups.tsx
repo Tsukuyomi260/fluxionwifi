@@ -2,6 +2,7 @@
 
 // Paiements : retrouver un paiement, reçu et déblocage d'espaces.
 
+import { AGGREGATORS, DEFAULT_AGGREGATOR } from "@/lib/payments";
 import { useState } from "react";
 import { Minus, Plus } from "lucide-react";
 import { Code, CopyButton, Popup, popField, popGhost, popLabel, popPrimary } from "@/components/ui/popup";
@@ -18,7 +19,7 @@ type Method = keyof typeof METHODS;
 export function RecoverPayment({ onClose }: { onClose: () => void }) {
   const [method, setMethod] = useState<Method>("Code de récupération");
   const [value, setValue] = useState("");
-  const [aggregator, setAggregator] = useState("FlexPay");
+  const [aggregator, setAggregator] = useState(DEFAULT_AGGREGATOR);
 
   function check(e: React.FormEvent) {
     e.preventDefault();
@@ -38,7 +39,7 @@ export function RecoverPayment({ onClose }: { onClose: () => void }) {
           <span className="mt-1 block font-normal text-slate-400">{METHODS[method].help}</span>
         </label>
         <label className={popLabel}>Agrégateur utilisé
-          <select value={aggregator} onChange={(e) => setAggregator(e.target.value)} className={`${popField} mt-1 font-normal`}><option>FlexPay</option><option>Moneroo</option></select>
+          <select value={aggregator} onChange={(e) => setAggregator(e.target.value)} className={`${popField} mt-1 font-normal`}>{AGGREGATORS.map((a) => <option key={a.name}>{a.name}</option>)}</select>
         </label>
         <div className="flex justify-end gap-2">
           <button type="button" onClick={onClose} className={popGhost}>Fermer</button>
@@ -97,7 +98,7 @@ export function UnlockSpaces({ unitPrice, onClose }: { unitPrice: number; onClos
       <div className="flex gap-1.5">
         {["Solde", "Mobile Money"].map((m) => <button key={m} type="button" onClick={() => setMethod(m)} className={method === m ? popPrimary : popGhost}>{m}</button>)}
       </div>
-      <button type="button" onClick={() => setNote(`Le paiement par ${method} sera actif avec FlexPay / Moneroo.`)} className={`${popPrimary} w-full`}>Payer</button>
+      <button type="button" onClick={() => setNote(`Le paiement par ${method} sera actif avec Mobile Money.`)} className={`${popPrimary} w-full`}>Payer</button>
       {note && <p role="status" className="text-xs text-amber-300">{note}</p>}
       <button type="button" onClick={() => setRecover(true)} className="text-xs text-sky-300 underline">Payé mais pas activé ?</button>
       {recover && <RecoverPayment onClose={() => setRecover(false)} />}

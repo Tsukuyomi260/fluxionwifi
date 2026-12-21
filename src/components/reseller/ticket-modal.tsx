@@ -42,7 +42,7 @@ export function TicketModal({ sale, onClose }: { sale: Sale; onClose: () => void
       <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl">
         <div className="flex items-start justify-between">
           <div>
-            <p className="text-xs font-medium uppercase tracking-wide text-emerald-600">Détails du ticket · Vente réussie</p>
+            <p className="text-xs font-medium uppercase tracking-wide text-emerald-600">Ticket vendu · détails du ticket</p>
             <h3 className="mt-1 text-lg font-bold text-[#0B1E4D]">{sale.profileName}</h3>
           </div>
           <button onClick={onClose} aria-label="Fermer" className="rounded-lg p-1.5 text-[#6B7280] hover:bg-[#F5F7FA]">
@@ -54,6 +54,7 @@ export function TicketModal({ sale, onClose }: { sale: Sale; onClose: () => void
           <p className="text-xs text-[#6B7280]">Code d&apos;accès</p>
           <p className="mt-1 font-mono text-3xl font-bold tracking-[0.2em] text-[#0B1E4D]">{sale.code}</p>
           <p className="mt-2 text-sm font-semibold text-[#2B7FFF]">{formatCdf(sale.price)}</p>
+          <p className="mt-1 text-xs text-[#6B7280]">À reverser au fournisseur : {formatCdf(sale.cost)}</p>
         </div>
 
         <div className="mt-5 grid grid-cols-4 gap-2">

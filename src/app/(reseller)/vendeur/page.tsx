@@ -4,10 +4,12 @@ import { useMemo, useState } from "react";
 import { Search, ShoppingCart, Printer } from "lucide-react";
 import { useReseller } from "@/components/reseller/reseller-context";
 import { TicketModal } from "@/components/reseller/ticket-modal";
+import { Popup, popField, popLabel, popPrimary } from "@/components/ui/popup";
+import { printTickets } from "@/lib/print-tickets";
 import { RESELLER, RESELLER_PROFILES, formatCdf, netCost, type ResellerProfileItem, type Sale } from "@/lib/reseller-data";
 
 export default function VendrePage() {
-  const { sell, available } = useReseller();
+  const { sell, sellMany, available } = useReseller();
   const [query, setQuery] = useState("");
   const [sale, setSale] = useState<Sale | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -16,6 +18,19 @@ export default function VendrePage() {
     () => RESELLER_PROFILES.filter((p) => p.name.toLowerCase().includes(query.trim().toLowerCase())),
     [query]
   );
+
+  const [printing, setPrinting] = useState<ResellerProfileItem | null>(null);
+  const [count, setCount] = useState(8);
+
+  function printMany(e: React.FormEvent) {
+    e.preventDefault();
+    if (!printing) return;
+    const res = sellMany(printing, count);
+    if (!res.ok) return setError(res.error);
+    setError(null);
+    printTickets(printing.name, printing.price, res.sales.map((s) => s.code));
+    setPrinting(null);
+  }
 
   function handleSell(p: ResellerProfileItem) {
     const res = sell(p);
@@ -50,67 +65,43 @@ export default function VendrePage() {
         <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">{error}</div>
       )}
 
-      {/* Desktop : tableau */}
-      <div className="hidden overflow-hidden rounded-[14px] border border-[#E5E7EB] bg-white md:block">
-        <table className="w-full text-sm">
-          <thead className="bg-[#F9FAFC] text-left text-xs uppercase tracking-wide text-[#6B7280]">
-            <tr>
-              <th className="px-5 py-3 font-medium">Forfait</th>
-              <th className="px-5 py-3 font-medium">Validité</th>
-              <th className="px-5 py-3 font-medium">Prix</th>
-              <th className="px-5 py-3 font-medium">À régler</th>
-              <th className="px-5 py-3 text-right font-medium">Action</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-[#F0F2F5]">
-            {list.map((p) => {
-              const cost = netCost(p.price, RESELLER.commissionRate);
-              return (
-                <tr key={p.id} className="hover:bg-[#FAFBFD]">
-                  <td className="px-5 py-3.5 font-medium text-[#1A1D26]">{p.name}</td>
-                  <td className="px-5 py-3.5 text-[#6B7280]">{p.validity}</td>
-                  <td className="px-5 py-3.5 font-semibold text-[#0B1E4D]">{formatCdf(p.price)}</td>
-                  <td className="px-5 py-3.5 text-[#6B7280]">{formatCdf(cost)}</td>
-                  <td className="px-5 py-3.5 text-right">
-                    <button
-                      onClick={() => handleSell(p)}
-                      disabled={available < cost}
-                      className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-emerald-500 px-4 text-sm font-medium text-white hover:bg-emerald-600 disabled:cursor-not-allowed disabled:bg-[#D1D5DB]"
-                    >
-                      <ShoppingCart className="h-4 w-4" /> Vendre
-                    </button>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-
-      {/* Mobile : cartes */}
-      <div className="space-y-3 md:hidden">
+      <div className="divide-y divide-[#E5E7EB] rounded-2xl bg-white px-4">
         {list.map((p) => {
           const cost = netCost(p.price, RESELLER.commissionRate);
           return (
-            <div key={p.id} className="rounded-[14px] border border-[#E5E7EB] bg-white p-4">
+            <div key={p.id} className="py-3.5">
               <div className="flex items-start justify-between gap-3">
-                <div>
-                  <p className="font-semibold text-[#1A1D26]">{p.name}</p>
-                  <p className="mt-0.5 text-xs text-[#6B7280]">{p.validity} · coût {formatCdf(cost)}</p>
+                <div className="min-w-0">
+                  <p className="font-bold">{p.name}</p>
+                  <p className="text-xs text-[#6B7280]">{p.validity} · à reverser {formatCdf(cost)}</p>
                 </div>
-                <p className="shrink-0 text-base font-bold text-[#0B1E4D]">{formatCdf(p.price)}</p>
+                <p className="shrink-0 text-base font-extrabold text-emerald-600">{formatCdf(p.price)}</p>
               </div>
-              <button
-                onClick={() => handleSell(p)}
-                disabled={available < cost}
-                className="mt-3 flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 text-sm font-medium text-white hover:bg-emerald-600 disabled:cursor-not-allowed disabled:bg-[#D1D5DB]"
-              >
-                <Printer className="h-4 w-4" /> Vendre et générer le ticket
-              </button>
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                <button type="button" onClick={() => handleSell(p)} disabled={available < cost} className="flex h-10 items-center justify-center gap-2 rounded-xl bg-emerald-600 text-sm font-bold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:bg-[#D1D5DB]">
+                  <ShoppingCart className="h-4 w-4" /> Vendre
+                </button>
+                <button type="button" onClick={() => { setCount(8); setPrinting(p); }} disabled={available < cost} className="flex h-10 items-center justify-center gap-2 rounded-xl bg-[#2563EB] text-sm font-bold text-white hover:bg-[#1D4ED8] disabled:cursor-not-allowed disabled:bg-[#D1D5DB]">
+                  <Printer className="h-4 w-4" /> Imprimer
+                </button>
+              </div>
             </div>
           );
         })}
       </div>
+      <p className="text-xs text-[#6B7280]">« Vendre » : un ticket dont le code s&apos;affiche. « Imprimer » : plusieurs tickets d&apos;un coup, 4 par ligne.</p>
+
+      {printing && (
+        <Popup title={`Imprimer : ${printing.name}`} onClose={() => setPrinting(null)}>
+          <form onSubmit={printMany} className="space-y-3">
+            <label className={popLabel}>Nombre de tickets
+              <input required type="number" min={1} max={40} value={count} onChange={(e) => setCount(Number(e.target.value))} className={`${popField} mt-1 font-normal`} />
+            </label>
+            <p className="text-xs text-slate-400">À reverser : {formatCdf(netCost(printing.price, RESELLER.commissionRate) * count)}</p>
+            <button type="submit" className={`${popPrimary} w-full`}>Vendre et imprimer</button>
+          </form>
+        </Popup>
+      )}
 
       {list.length === 0 && <p className="py-10 text-center text-sm text-[#6B7280]">Aucun forfait ne correspond.</p>}
 

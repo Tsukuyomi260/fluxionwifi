@@ -21,6 +21,7 @@ import {
   Network,
   Radio,
 } from "lucide-react";
+import { CaptureMenu, CapturePreview, renderCapture, type Box, type CaptureKind } from "@/components/vpn/topology-capture";
 
 export interface TopoRouter {
   id: string;
@@ -51,6 +52,7 @@ const CY = H / 2;
 const MAX = 24;
 const PLAN_KEY = "fluxion-topology-plan";
 const THEME_KEY = "fluxion-topology-theme";
+const HISTORY_KEY = "fluxion-topology-history"; // routeurs présents chaque mois, pour le comparatif
 
 function ring(n: number, r: number, offset = 0): Pos[] {
   return Array.from({ length: n }, (_, i) => {
@@ -132,6 +134,14 @@ function antennaPos(p: Pos, i: number, count: number): Pos {
   return { x: p.x + Math.cos(a) * 44, y: p.y + Math.sin(a) * 44 };
 }
 
+function bounds(points: Pos[], pad: number): Box {
+  const xs = points.map((p) => p.x);
+  const ys = points.map((p) => p.y);
+  const x = Math.min(...xs) - pad;
+  const y = Math.min(...ys) - pad;
+  return { x, y, w: Math.max(...xs) + pad - x, h: Math.max(...ys) + pad - y };
+}
+
 export function TopologyPanel({
   routers,
   workstations,
@@ -147,7 +157,12 @@ export function TopologyPanel({
   const [zoom, setZoom] = useState(1);
   const [full, setFull] = useState(false);
   const [legend, setLegend] = useState(false);
-  const [list, setList] = useState(false);
+  const [list, setList] = useState(true);
+  const [search, setSearch] = useState("");
+  const [captureMenu, setCaptureMenu] = useState(false);
+  const [branchPick, setBranchPick] = useState(false);
+  const [capture, setCapture] = useState<{ url: string; blob: Blob } | null>(null);
+  const [captureNote, setCaptureNote] = useState("");
   const [wall, setWall] = useState(false);
   const [ago, setAgo] = useState(0);
   const [plan, setPlan] = useState<Record<string, Pos>>({});
@@ -217,27 +232,6 @@ export function TopologyPanel({
     }
   }
 
-  function exportPng() {
-    const el = svg.current;
-    if (!el) return;
-    const img = new Image();
-    img.onload = () => {
-      const cv = document.createElement("canvas");
-      cv.width = W * 2;
-      cv.height = H * 2;
-      const ctx = cv.getContext("2d");
-      if (!ctx) return;
-      ctx.fillStyle = c.bg;
-      ctx.fillRect(0, 0, cv.width, cv.height);
-      ctx.drawImage(img, 0, 0, cv.width, cv.height);
-      const a = document.createElement("a");
-      a.href = cv.toDataURL("image/png");
-      a.download = "topologie-vpn.png";
-      a.click();
-    };
-    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(el));
-  }
-
   function pointer(e: React.PointerEvent<SVGElement>): Pos {
     const el = svg.current!;
     const pt = el.createSVGPoint();
@@ -267,6 +261,58 @@ export function TopologyPanel({
   const health = scored.length ? Math.round(scored.reduce((s, r) => s + r.score, 0) / scored.length) : 0;
   const antennas = nodes.reduce((n, r) => n + r.antennas.length, 0);
   const vb = { w: W / zoom, h: H / zoom };
+
+  // Relevé mensuel des routeurs présents (sert au comparatif d'expansion).
+  const ids = nodes.map((r) => r.id).join(",");
+  useEffect(() => {
+    if (!ids) return;
+    try {
+      const history: Record<string, string> = JSON.parse(localStorage.getItem(HISTORY_KEY) ?? "{}");
+      history[new Date().toISOString().slice(0, 7)] = ids;
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
+    } catch {
+      /* stockage indisponible */
+    }
+  }, [ids]);
+
+  const points = (list_: number[]) => list_.flatMap((i) => [at(i), ...nodes[i].antennas.map((_, k) => antennaPos(at(i), k, nodes[i].antennas.length))]);
+  const fullBox = () => bounds([hub, ...points(nodes.map((_, i) => i))], 40);
+
+  async function shoot(kind: CaptureKind, branch?: number) {
+    const el = svg.current;
+    if (!el) return;
+    const footer = `${total} routeur(s) · ${antennas} antenne(s) · ${online} en ligne`;
+    try {
+      let blob: Blob;
+      if (kind === "compare") {
+        const history: Record<string, string> = JSON.parse(localStorage.getItem(HISTORY_KEY) ?? "{}");
+        const month = new Date().toISOString().slice(0, 7);
+        const previous = Object.keys(history).filter((m) => m < month).sort().pop();
+        if (!previous) return setCaptureNote("Comparatif disponible le mois prochain : le premier relevé vient d'être enregistré.");
+        const kept = history[previous].split(",");
+        const before = el.cloneNode(true) as SVGSVGElement;
+        before.querySelectorAll("[data-router]").forEach((n) => { if (!kept.includes(n.getAttribute("data-router")!)) n.remove(); });
+        const box = fullBox();
+        blob = await renderCapture([{ svg: before, box, caption: `Avant · ${kept.length} routeur(s)` }, { svg: el, box, caption: `Aujourd'hui · ${total} routeur(s)` }], 1600, 900, footer, dark);
+      } else {
+        const box = kind === "current" ? { x: CX - vb.w / 2, y: CY - vb.h / 2, w: vb.w, h: vb.h } : kind === "branch" && branch !== undefined ? bounds(points([branch]), 50) : fullBox();
+        const [w, h] = kind === "square" ? [1080, 1080] : kind === "vertical" ? [1080, 1920] : [1600, Math.round((1600 * box.h) / box.w) + 216];
+        blob = await renderCapture([{ svg: el, box, caption: branch !== undefined ? nodes[branch].name : "" }], w, h, footer, dark);
+      }
+      setCaptureNote("");
+      setCapture({ url: URL.createObjectURL(blob), blob });
+    } catch {
+      setCaptureNote("Capture impossible sur ce navigateur.");
+    }
+  }
+
+  function pick(kind: CaptureKind) {
+    setCaptureMenu(false);
+    if (kind === "branch") {
+      setBranchPick(true);
+      setCaptureNote("Cliquez maintenant le routeur du site à photographier.");
+    } else shoot(kind);
+  }
   const ibtn = "flex h-8 w-9 items-center justify-center rounded-[3px] border border-slate-300 bg-white text-slate-500 hover:bg-slate-50";
   const agoText = ago < 60 ? `il y a ${ago} s` : `il y a ${Math.floor(ago / 60)} min`;
 
@@ -312,7 +358,7 @@ export function TopologyPanel({
               const p = at(i);
               const on = r.state === "online";
               return (
-                <g key={`l-${r.id}`}>
+                <g key={`l-${r.id}`} data-router={r.id}>
                   <line x1={hub.x} y1={hub.y} x2={p.x} y2={p.y} stroke={on ? c.line : c.off} strokeWidth="1.6" strokeDasharray="5 4" opacity={on ? 0.9 : 0.6} />
                   {r.antennas.map((a, k) => {
                     const ap = antennaPos(p, k, r.antennas.length);
@@ -338,7 +384,13 @@ export function TopologyPanel({
               return (
                 <g
                   key={r.id}
-                  style={{ cursor: view === "free" ? "grab" : "default" }}
+                  data-router={r.id}
+                  style={{ cursor: branchPick ? "crosshair" : view === "free" ? "grab" : "default" }}
+                  onClick={() => {
+                    if (!branchPick) return;
+                    setBranchPick(false);
+                    shoot("branch", i);
+                  }}
                   onPointerDown={(e) => {
                     if (view !== "free") return;
                     svg.current?.setPointerCapture?.(e.pointerId);
@@ -346,7 +398,7 @@ export function TopologyPanel({
                     dragging.current = { id: r.id, dx: pt.x - p.x, dy: pt.y - p.y };
                   }}
                 >
-                  <circle cx={p.x} cy={p.y} r="13" fill={on ? c.on : c.offFill} stroke="white" strokeWidth="2" />
+                  <circle cx={p.x} cy={p.y} r="13" fill={r.state === "suspended" ? "#EF4444" : on ? c.on : c.offFill} stroke="white" strokeWidth="2" />
                   <circle cx={p.x} cy={p.y} r="4.5" fill="white" opacity="0.9" />
                   {r.score > 0 && (
                     <g>
@@ -386,6 +438,36 @@ export function TopologyPanel({
             </div>
           ))}
         </div>
+
+        {list && (
+          <div className="border-t border-slate-200 p-3">
+            <div className="mb-2 flex flex-wrap items-center gap-2">
+              <p className="mr-auto flex items-center gap-2 text-[14px] font-bold text-slate-800"><List className="h-4 w-4" /> Toutes les antennes</p>
+              <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Filtrer par nom / IP…" aria-label="Filtrer les antennes" className="h-8 w-full rounded-md border border-slate-300 px-2.5 text-[13px] text-slate-700 sm:w-56" />
+            </div>
+            <div className="grid max-h-64 gap-x-6 overflow-y-auto sm:grid-cols-2">
+              {nodes.map((r) => {
+                const found = r.antennas.filter((a) => `${a} ${r.name}`.toLowerCase().includes(search.toLowerCase()));
+                if (found.length === 0) return null;
+                return (
+                  <div key={r.id} className="mb-2">
+                    <p className="flex items-center gap-1.5 text-[12px] font-bold uppercase text-slate-600"><Network className="h-3.5 w-3.5" /> {r.name} <span className="font-normal text-slate-400">({found.length})</span></p>
+                    <ul>
+                      {found.map((a) => (
+                        <li key={a} className="flex items-center gap-2 border-b border-slate-100 py-1 pl-2 text-[12px] text-slate-700">
+                          <span className={`h-2 w-2 shrink-0 rounded-full ${r.state === "online" ? "bg-emerald-500" : r.state === "suspended" ? "bg-red-500" : "bg-slate-400"}`} />
+                          <span className="min-w-0 flex-1 truncate">{a}</span>
+                          <span className="shrink-0 text-slate-400">{r.state === "online" ? "en ligne" : r.state === "suspended" ? "suspendu" : "indéterminée"}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                );
+              })}
+              {antennas === 0 && <p className="text-[12px] text-slate-500">Aucune antenne.</p>}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Panneau de droite */}
@@ -413,6 +495,7 @@ export function TopologyPanel({
             <div className="absolute left-0 right-0 top-10 z-20 space-y-1.5 rounded-lg border border-slate-200 bg-white p-3 text-[12px] text-slate-600 shadow-lg">
               <p className="flex items-center gap-2"><span className="h-3 w-3 rounded-full bg-green-500" /> Routeur en ligne</p>
               <p className="flex items-center gap-2"><span className="h-3 w-3 rounded-full bg-slate-400" /> Configuré / indéterminé</p>
+              <p className="flex items-center gap-2"><span className="h-3 w-3 rounded-full bg-red-500" /> Suspendu</p>
               <p className="flex items-center gap-2"><span className="h-3 w-3 rounded-sm border border-slate-400 bg-slate-200" /> Antenne</p>
               <p className="flex items-center gap-2"><span className="flex h-3.5 w-3.5 items-center justify-center rounded-full bg-sky-500 text-[7px] font-bold text-white">80</span> Score de santé (0-100)</p>
             </div>
@@ -437,18 +520,16 @@ export function TopologyPanel({
           <button className={ibtn} onClick={() => setList((l) => !l)} aria-pressed={list} aria-label="Liste des antennes" title="Afficher/masquer la liste de toutes les antennes"><List className="h-4 w-4" /></button>
           <button className={ibtn} onClick={toggleFull} aria-label="Plein écran" title="Plein écran">{full ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}</button>
           <button className={ibtn} onClick={() => { setView("tree"); setPlan({}); }} aria-label="Ranger en branches" title="Ranger le plan en branches (un arbre par site)"><Wand2 className="h-4 w-4" /></button>
-          <button className={ibtn} onClick={exportPng} aria-label="Capturer l'instant" title="Capturer l'instant"><Camera className="h-4 w-4" /></button>
+          <span className="relative">
+            <button type="button" className={ibtn} onClick={() => { setCaptureMenu((m) => !m); setBranchPick(false); }} aria-haspopup="menu" aria-expanded={captureMenu} aria-label="Capturer l'instant" title="Capturer l'instant"><Camera className="h-4 w-4" /></button>
+            {captureMenu && <CaptureMenu onPick={pick} />}
+          </span>
           <button className={ibtn} onClick={toggleTheme} aria-label={dark ? "Revenir en mode clair" : "Basculer en ambiance salle de contrôle"} title={dark ? "Revenir en mode clair" : "Basculer en ambiance salle de contrôle"}>{dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}</button>
           <button className={ibtn} onClick={() => { setWall(true); box.current?.requestFullscreen().catch(() => setWall(false)); }} aria-label="Mode mur d'écran" title="Mode mur d'écran — plein écran, rotation automatique des schémas"><Monitor className="h-4 w-4" /></button>
           <button className={ibtn} onClick={refresh} aria-label="Forcer un relevé immédiat" title="Forcer un relevé immédiat"><RefreshCw className="h-4 w-4" /></button>
         </div>
         <p className="text-right text-[11px] text-slate-400">{agoText}</p>
-        {list && (
-          <ul className="max-h-48 overflow-y-auto rounded-lg border border-slate-200 text-[12px]">
-            {nodes.flatMap((r) => r.antennas.map((a) => <li key={`${r.id}-${a}`} className="flex justify-between gap-2 border-b border-slate-100 px-2 py-1"><span>{a}</span><span className="text-slate-400">{r.name}</span></li>))}
-          </ul>
-        )}
-
+        {captureNote && <p role="status" className="rounded-lg bg-sky-50 px-3 py-2 text-[13px] text-sky-800">{captureNote}</p>}
         <div className="grid grid-cols-2 gap-2 text-[13px] font-semibold">
           <span className="flex items-center gap-2 rounded-lg bg-emerald-50 px-3 py-2 text-slate-700"><span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />{online} en ligne</span>
           <span className="flex items-center gap-2 rounded-lg bg-slate-100 px-3 py-2 text-slate-700"><span className="h-2.5 w-2.5 rounded-full bg-slate-400" />{configured} indéterminées</span>
@@ -473,6 +554,7 @@ export function TopologyPanel({
         </div>
         {routers.length > MAX && <p className="text-xs text-slate-500">{MAX} routeurs affichés sur {routers.length}.</p>}
       </aside>
+      {capture && <CapturePreview url={capture.url} blob={capture.blob} onClose={() => { URL.revokeObjectURL(capture.url); setCapture(null); }} />}
     </div>
   );
 }

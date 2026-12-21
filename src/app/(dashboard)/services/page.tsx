@@ -1,5 +1,6 @@
 "use client";
 
+import { getDialCodes } from "@/lib/dial-codes";
 import { Play as PlayMark, Wrench as WrenchMark } from "lucide-react";
 import { useState } from "react";
 import Link from "next/link";
@@ -664,12 +665,9 @@ export default function ServicesPage() {
                   Votre téléphone
                 </label>
                 <div className="flex gap-2">
-                  <div className="relative w-24 shrink-0">
-                    <select className="w-full appearance-none rounded-xl border border-[#334155] bg-[#0F172A] px-3 pr-7 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500">
-                      <option>+229</option>
-                      <option>+243</option>
-                      <option>+225</option>
-                      <option>+221</option>
+                  <div className="relative w-28 shrink-0">
+                    <select aria-label="Indicatif du pays" defaultValue="+243" className="w-full appearance-none rounded-xl border border-[#334155] bg-[#0F172A] px-3 pr-7 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500">
+                      {getDialCodes().map((d) => <option key={d.name} value={d.prefix}>{d.prefix} · {d.name}</option>)}
                     </select>
                     <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-500 pointer-events-none" />
                   </div>

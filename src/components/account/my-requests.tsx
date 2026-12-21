@@ -1,5 +1,6 @@
 "use client";
 
+import { AGGREGATORS, DEFAULT_AGGREGATOR } from "@/lib/payments";
 import { useState } from "react";
 import { Search, Ticket, X } from "lucide-react";
 import { SUPPORT_WHATSAPP } from "@/lib/support";
@@ -40,7 +41,7 @@ export function MyRequestsButton({ label = "Mes tickets" }: { label?: string } =
   const [mail, setMail] = useState("");
   const [found, setFound] = useState<string | null>(null);
   const [paid, setPaid] = useState(false);
-  const [provider, setProvider] = useState("FlexPay");
+  const [provider, setProvider] = useState(DEFAULT_AGGREGATOR);
   const [reference, setReference] = useState("");
 
   function search(e: React.FormEvent) {
@@ -84,8 +85,7 @@ export function MyRequestsButton({ label = "Mes tickets" }: { label?: string } =
             {paid && (
               <div className="mt-2 space-y-2">
                 <select aria-label="Agrégateur utilisé" value={provider} onChange={(e) => setProvider(e.target.value)} className={field}>
-                  <option>FlexPay</option>
-                  <option>Moneroo</option>
+                  {AGGREGATORS.map((a) => <option key={a.name}>{a.name}</option>)}
                 </select>
                 <input value={reference} onChange={(e) => setReference(e.target.value)} placeholder="Référence du paiement" className={field} />
                 <a

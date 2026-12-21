@@ -33,7 +33,14 @@ import {
   Shield,
   Share2,
   User,
+  Users,
+  Wallet,
+  Package,
+  Wifi,
+  Smartphone,
+  Settings,
 } from "lucide-react";
+import { ClientsTab, PaymentsTab, PhonePreviewTab, PlansTab, PortalSettingsTab, PortalsTab } from "@/components/vpn/captive-tabs";
 
 type Tab =
   | "overview"
@@ -41,6 +48,12 @@ type Tab =
   | "add-router"
   | "routers-vpn"
   | "workstations"
+  | "clients"
+  | "payments"
+  | "plans"
+  | "portals"
+  | "phone"
+  | "portal-settings"
   | "subscription"
   | "affiliation"
   | "help";
@@ -98,6 +111,12 @@ export default function VpnPage() {
     { key: "add-router", label: "Ajouter un routeur", icon: Plus },
     { key: "routers-vpn", label: "Routeurs VPN", icon: Network, section: "PARC" },
     { key: "workstations", label: "Postes de travail", icon: Monitor, badge: { text: workstations.length, cls: "bg-[#17A2B8]" } },
+    { key: "clients", label: "Clients Wi-Fi", icon: Users, section: "PORTAIL CAPTIF" },
+    { key: "payments", label: "Paiements", icon: Wallet },
+    { key: "plans", label: "Forfaits", icon: Package },
+    { key: "portals", label: "Portail sur les routeurs", icon: Wifi },
+    { key: "phone", label: "Aperçu téléphone", icon: Smartphone },
+    { key: "portal-settings", label: "Réglages du portail", icon: Settings },
     {
       key: "subscription",
       label: "Abonnement",
@@ -183,6 +202,13 @@ export default function VpnPage() {
           )}
 
           {tab === "server" && <ServerTab />}
+
+          {tab === "clients" && <ClientsTab />}
+          {tab === "payments" && <PaymentsTab />}
+          {tab === "plans" && <PlansTab />}
+          {tab === "portals" && <PortalsTab routers={rows} />}
+          {tab === "phone" && <PhonePreviewTab routers={rows} />}
+          {tab === "portal-settings" && <PortalSettingsTab />}
 
           {tab === "add-router" && (
             <div>
