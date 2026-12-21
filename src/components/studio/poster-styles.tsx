@@ -5,6 +5,10 @@ import {
   BLACK, Badge, Brand, Brief, COND, Cards, type Ctx, Extras, Footer, Glow, H, HAND, Head, Icon, Others, Price, SANS, SERIF, Std, Txt, W, WifiMark, fit, ink, lum, wrap,
 } from "./poster-kit";
 
+// Valeurs arrondies : le serveur et le navigateur ne calculent pas cos/sin au même dernier chiffre (écart d'hydratation).
+const cos = (a: number) => +Math.cos(a).toFixed(4);
+const sin = (a: number) => +Math.sin(a).toFixed(4);
+
 export interface PosterStyle { base?: (c: Ctx) => string; draw: (c: Ctx) => ReactNode }
 
 const DARK = "#070A18";
@@ -388,7 +392,7 @@ const chrono: PosterStyle = {
       <circle cx={135} cy={170} r={86} fill="none" stroke={c.acc} strokeWidth={4} filter={`url(#${c.uid}-g)`} />
       {Array.from({ length: 12 }, (_, i) => {
         const a = (i * Math.PI) / 6;
-        return <line key={i} x1={135 + Math.sin(a) * 74} y1={170 - Math.cos(a) * 74} x2={135 + Math.sin(a) * 82} y2={170 - Math.cos(a) * 82} stroke={c.acc} strokeWidth={i % 3 ? 1.5 : 3} />;
+        return <line key={i} x1={135 + sin(a) * 74} y1={170 - cos(a) * 74} x2={135 + sin(a) * 82} y2={170 - cos(a) * 82} stroke={c.acc} strokeWidth={i % 3 ? 1.5 : 3} />;
       })}
       <Txt x={135} y={140} s={8} c="#CBD5E1" f={SANS}>{(c.tariffs[0]?.label ?? "").toUpperCase().slice(0, 24)}</Txt>
       <Price c={c} x={135} y={196} s={priceSize(c, 130, 50)} col="#fff" cur={c.acc} filter={`url(#${c.uid}-g)`} />
@@ -669,7 +673,7 @@ const luxe: PosterStyle = {
   draw: (c) => (
     <g>
       <defs><linearGradient id={`${c.uid}-au`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#F6E27A" /><stop offset="0.5" stopColor="#C9972F" /><stop offset="1" stopColor="#FFF3B0" /></linearGradient></defs>
-      {Array.from({ length: 19 }, (_, i) => { const a = Math.PI * (i / 18); return <line key={i} x1={135} y1={H} x2={135 - Math.cos(a) * 520} y2={H - Math.sin(a) * 520} stroke="#C9972F" strokeWidth={1} opacity={0.35} />; })}
+      {Array.from({ length: 19 }, (_, i) => { const a = Math.PI * (i / 18); return <line key={i} x1={135} y1={H} x2={135 - cos(a) * 520} y2={H - sin(a) * 520} stroke="#C9972F" strokeWidth={1} opacity={0.35} />; })}
       <rect x={12} y={12} width={246} height={456} fill="none" stroke="#C9972F" strokeWidth={1.5} />
       <rect x={18} y={18} width={234} height={444} fill="none" stroke="#C9972F" strokeWidth={0.6} />
       <Std c={c} col="#F5E9C8" acc="#E2C26A" f={SERIF} up={false} headCol={`url(#${c.uid}-au)`} cards={["#0A0A0A", "#0A0A0A"]} cardInks={["#E2C26A", "#F5E9C8"]} cardSt="#C9972F" iconFill="none" iconCol="#E2C26A" />
@@ -696,8 +700,8 @@ const topo: PosterStyle = {
         const r = 14 + i * 16;
         const pts = Array.from({ length: 24 }, (_, k) => {
           const a = (k / 24) * Math.PI * 2;
-          const w = r * (1 + 0.12 * Math.sin(a * 3 + i * 0.6));
-          return `${135 + Math.cos(a) * w},${210 + Math.sin(a) * w * 1.2}`;
+          const w = r * (1 + 0.12 * sin(a * 3 + i * 0.6));
+          return `${135 + cos(a) * w},${210 + sin(a) * w * 1.2}`;
         });
         return <polygon key={i} points={pts.join(" ")} fill="none" stroke={c.c2} strokeWidth={i % 4 ? 0.8 : 1.6} opacity={0.6} />;
       })}
@@ -738,7 +742,7 @@ const pop: PosterStyle = {
     <g>
       <defs><pattern id={`${c.uid}-bd`} width={9} height={9} patternUnits="userSpaceOnUse"><circle cx={4.5} cy={4.5} r={2} fill="#fff" opacity={0.45} /></pattern></defs>
       <rect width={W} height={H} fill={`url(#${c.uid}-bd)`} />
-      <polygon points={Array.from({ length: 24 }, (_, i) => { const r = i % 2 ? 70 : 118; const a = (i / 24) * Math.PI * 2; return `${135 + Math.cos(a) * r},${110 + Math.sin(a) * r * 0.7}`; }).join(" ")} fill="#FDE047" stroke="#111" strokeWidth={3} />
+      <polygon points={Array.from({ length: 24 }, (_, i) => { const r = i % 2 ? 70 : 118; const a = (i / 24) * Math.PI * 2; return `${135 + cos(a) * r},${110 + sin(a) * r * 0.7}`; }).join(" ")} fill="#FDE047" stroke="#111" strokeWidth={3} />
       <Std c={c} col="#111" acc="#DC2626" headCol="#fff" headSt="#111" headSw={5} cards={["#fff", "#DC2626"]} cardSt="#111" panel="#fff" />
     </g>
   ),

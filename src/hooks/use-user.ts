@@ -43,8 +43,9 @@ function initAuth() {
 }
 
 export function useUser() {
-  const [user, setUser] = useState<User | null>(cachedUser);
-  const [loading, setLoading] = useState(!isInitialFetched);
+  // Départ identique côté serveur et client (pas de cache) : le cache est appliqué après l'hydratation.
+  const [user, setUser] = useState<User | null>(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     initAuth();
