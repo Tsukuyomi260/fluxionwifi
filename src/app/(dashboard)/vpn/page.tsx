@@ -39,7 +39,10 @@ import {
   Wifi,
   Smartphone,
   Settings,
+  Palette,
+  Check,
 } from "lucide-react";
+import { VPN_COLORS, useVpnAccent } from "@/lib/vpn-theme";
 import { ClientsTab, PaymentsTab, PhonePreviewTab, PlansTab, PortalSettingsTab, PortalsTab } from "@/components/vpn/captive-tabs";
 
 type Tab =
@@ -58,7 +61,7 @@ type Tab =
   | "affiliation"
   | "help";
 
-const TEAL = "#17A2B8";
+const TEAL = "var(--vpn-accent)";
 const ACTIVE_SPACES = 10; // espaces débloqués (démo, remplacé par l'abonnement au backend)
 
 function pad(n: number) {
@@ -100,6 +103,13 @@ export default function VpnPage() {
   }, []);
   const [nav, setNav] = useState(false);
   const [folded, setFolded] = useState(false);
+  const [accent, setAccent] = useVpnAccent();
+  const [palette, setPalette] = useState(false);
+  // Les fenêtres s'ouvrent hors de la page : la couleur est aussi posée sur la racine.
+  useEffect(() => {
+    document.documentElement.style.setProperty("--vpn-accent", accent);
+    return () => { document.documentElement.style.removeProperty("--vpn-accent"); };
+  }, [accent]);
 
   const demo = tunnels.length === 0;
   const rows = useMemo<VpnRouterRow[]>(() => (demo ? DEMO_ROUTERS : tunnels.map(fromTunnel)), [demo, tunnels]);
@@ -142,7 +152,7 @@ export default function VpnPage() {
   }
 
   return (
-    <div className="-m-4 flex min-h-[calc(100vh-4rem)] bg-[#F4F6F9] text-slate-800 lg:-m-6">
+    <div className="-m-4 flex min-h-[calc(100vh-4rem)] bg-[#F4F6F9] text-slate-800 lg:-m-6" style={{ "--vpn-accent": accent } as React.CSSProperties}>
       {nav && <div className="fixed inset-0 z-40 bg-black/50 lg:hidden" onClick={() => setNav(false)} />}
 
       {/* Menu latéral */}
@@ -186,7 +196,19 @@ export default function VpnPage() {
           </div>
           <div className="flex items-center gap-4">
             {demo && <span className="hidden rounded bg-white/20 px-2 py-0.5 text-[11px] font-semibold sm:inline">Données de démonstration</span>}
-            <span className="flex items-center gap-2 text-[16px]"><User className="h-4 w-4" /> FLUXIONWIFI</span>
+            <div className="relative">
+              <button type="button" onClick={() => setPalette(!palette)} aria-label="Couleur de l'interface" aria-expanded={palette} title="Couleur de l'interface" className="flex h-8 w-8 items-center justify-center rounded-full bg-white/20 hover:bg-white/30"><Palette className="h-4 w-4" /></button>
+              {palette && (
+                <div role="group" aria-label="Couleur de l'interface" className="absolute right-0 top-10 z-50 grid grid-cols-3 gap-2 rounded-xl bg-white p-3 shadow-xl">
+                  {VPN_COLORS.map((c) => (
+                    <button key={c.hex} type="button" onClick={() => { setAccent(c.hex); setPalette(false); }} aria-label={c.name} aria-pressed={accent === c.hex} title={c.name} className="flex h-9 w-9 items-center justify-center rounded-full text-white ring-2 ring-offset-2 ring-transparent aria-pressed:ring-slate-400" style={{ background: c.hex }}>
+                      {accent === c.hex && <Check className="h-4 w-4" />}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+            <span className="hidden items-center gap-2 text-[16px] sm:flex"><User className="h-4 w-4" /> FLUXIONWIFI</span>
             <button onClick={refetch} aria-label="Actualiser"><RefreshCw className="h-4 w-4" /></button>
             <Link href="/dashboard" aria-label="Quitter le VPN"><LogOut className="h-4 w-4" /></Link>
           </div>

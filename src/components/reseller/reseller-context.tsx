@@ -24,6 +24,8 @@ interface ResellerState {
   sell: (profile: ResellerProfileItem) => { ok: true; sale: Sale } | { ok: false; error: string };
   sellMany: (profile: ResellerProfileItem, count: number) => { ok: true; sales: Sale[] } | { ok: false; error: string };
   sendMessage: (body: string) => void;
+  /** Rend à la dette le coût d'une recharge retirée. */
+  refund: (amount: number, note: string) => void;
 }
 
 const Ctx = createContext<ResellerState | null>(null);
@@ -94,9 +96,15 @@ export function ResellerProvider({ children }: { children: ReactNode }) {
     ]);
   }, []);
 
+  const refund = useCallback((amount: number, note: string) => {
+    const after = Math.max(0, creditUsed - amount);
+    setCreditUsed(after);
+    setLedger((l) => [{ id: nextId("l"), type: "adjustment", amount: after - creditUsed, debtAfter: after, note, at: new Date().toISOString() }, ...l]);
+  }, [creditUsed]);
+
   const value = useMemo(
-    () => ({ creditUsed, creditLimit, available: creditLimit - creditUsed, sales, ledger, messages, sell, sellMany, sendMessage }),
-    [creditUsed, creditLimit, sales, ledger, messages, sell, sendMessage, sellMany]
+    () => ({ creditUsed, creditLimit, available: creditLimit - creditUsed, sales, ledger, messages, sell, sellMany, sendMessage, refund }),
+    [creditUsed, creditLimit, sales, ledger, messages, sell, sendMessage, sellMany, refund]
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

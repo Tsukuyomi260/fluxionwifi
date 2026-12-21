@@ -5,15 +5,17 @@
 import { useState } from "react";
 import { BatteryCharging } from "lucide-react";
 import { useStored } from "@/components/console/ui";
+import { RechargeList } from "@/components/captive/recharge-list";
+import { useCaptive } from "@/hooks/use-captive";
 import { useReseller } from "@/components/reseller/reseller-context";
-import { CLIENTS_KEY, DEMO_CLIENTS, DEMO_PLANS, PLANS_KEY, addPlan, balanceText, gbText, planDetail, type CaptiveClient, type Plan } from "@/lib/captive-data";
+import { DEMO_PLANS, PLANS_KEY, balanceText, gbText, planDetail, type Plan } from "@/lib/captive-data";
 import { RESELLER, formatCdf, netCost } from "@/lib/reseller-data";
 
 export default function RechargerPage() {
-  const { sell, available } = useReseller();
-  const [clients, setClients] = useStored<CaptiveClient[]>(CLIENTS_KEY, DEMO_CLIENTS);
+  const { sell, available, refund } = useReseller();
+  const { clients, recharges, now, recharge: addRecharge, withdraw } = useCaptive();
   const [plans] = useStored<Plan[]>(PLANS_KEY, DEMO_PLANS);
-  const [recent, setRecent] = useStored<string[]>("fluxion-reseller-recent", [DEMO_CLIENTS[0].phone]);
+  const [recent, setRecent] = useStored<string[]>("fluxion-reseller-recent", ["0990000001"]);
   const [phone, setPhone] = useState("");
   const [planId, setPlanId] = useState("");
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
@@ -28,13 +30,21 @@ export default function RechargerPage() {
     if (!plan) return setNote({ ok: false, text: "Choisissez un forfait." });
     const res = sell({ id: plan.id, name: plan.name, price: plan.price, validity: planDetail(plan), quota: plan.gb ? gbText(plan.gb) : "Illimité" });
     if (!res.ok) return setNote({ ok: false, text: res.error });
-    setClients(clients.map((c) => (c.id === client.id ? addPlan(c, plan) : c)));
+    addRecharge(client, plan, "reseller", netCost(plan.price, RESELLER.commissionRate));
     setRecent([client.phone, ...recent.filter((p) => p !== client.phone)].slice(0, 4));
     setNote({ ok: true, text: `${client.name} rechargé : ${plan.name}. Il peut se connecter aussitôt.` });
     setPlanId("");
   }
 
+  function takeBack(id: string) {
+    const res = withdraw(id);
+    if (!res.ok) return setNote({ ok: false, text: res.error });
+    refund(res.recharge.cost, `Recharge retirée : ${res.recharge.clientName}`);
+    setNote({ ok: true, text: `Recharge retirée : ${res.recharge.planName} de ${res.recharge.clientName}. ${formatCdf(res.recharge.cost)} sont déduits de votre dette.` });
+  }
+
   return (
+    <div className="space-y-6">
     <form onSubmit={recharge} className="space-y-4">
       <div>
         <h2 className="flex items-center gap-2 text-xl font-bold text-[#0B1E4D]"><BatteryCharging className="h-5 w-5 text-emerald-600" /> Recharger le compte d&apos;un client</h2>
@@ -67,5 +77,11 @@ export default function RechargerPage() {
       </button>
       {note && <p role="status" className={`rounded-xl px-4 py-3 text-sm ${note.ok ? "bg-emerald-50 text-emerald-800" : "bg-red-50 text-red-700"}`}>{note.text}</p>}
     </form>
+
+    <section className="space-y-2 rounded-2xl border border-[#E5E7EB] bg-white p-4">
+      <h3 className="text-base font-bold text-[#0B1E4D]">Recharges des dernières 24 h</h3>
+      <RechargeList recharges={recharges.filter((r) => r.by === "reseller")} now={now} onWithdraw={takeBack} accent="bg-[#23408E]" />
+    </section>
+    </div>
   );
 }

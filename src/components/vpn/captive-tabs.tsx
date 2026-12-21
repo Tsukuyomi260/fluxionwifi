@@ -3,8 +3,10 @@
 // Portail captif du VPN : clients Wi-Fi, paiements, forfaits, modèles, aperçu et réglages.
 
 import { useState } from "react";
-import { Ban, Check, KeyRound, Pencil, Plus, Save, Store, UserPlus, Users, X } from "lucide-react";
+import { Ban, Check, Undo2, KeyRound, Pencil, Plus, Save, Store, UserPlus, Users, X } from "lucide-react";
 import { useStored } from "@/components/console/ui";
+import { RechargeList } from "@/components/captive/recharge-list";
+import { useCaptive } from "@/hooks/use-captive";
 import { Popup, popField, popGhost, popLabel, popPrimary } from "@/components/ui/popup";
 import {
   CLIENTS_KEY, DEMO_CLIENTS, DEMO_PAYMENTS, DEMO_PLANS, DURATIONS, PLANS_KEY, addPlan, balanceText, gbText, planDetail, remaining,
@@ -14,8 +16,8 @@ import { PORTAL_MODELS, modelByName, portalHtml } from "@/lib/portal-models";
 import type { VpnRouterRow } from "@/lib/vpn-data";
 
 const card = "overflow-hidden rounded-xl bg-white p-4 shadow-[0_1px_3px_rgba(0,0,0,0.15)]";
-const field = "h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-800 focus:border-[#17A2B8] focus:outline-none";
-const primary = "inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#17A2B8] px-4 py-2 text-sm font-bold text-white hover:bg-[#138496] disabled:opacity-50";
+const field = "h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-800 focus:border-[color:var(--vpn-accent)] focus:outline-none";
+const primary = "inline-flex items-center justify-center gap-1.5 rounded-lg bg-[color:var(--vpn-accent)] px-4 py-2 text-sm font-bold text-white hover:brightness-90 disabled:opacity-50";
 const icon = "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 hover:bg-slate-100";
 const chip = "rounded-full px-3 py-1 text-xs font-bold";
 
@@ -27,7 +29,7 @@ type Edit = { kind: "rename" | "password" | "create" | "reseller"; client?: Capt
 const EDIT_TITLES = { rename: "Renommer le client", password: "Changer le mot de passe", create: "Créer un compte pour un client", reseller: "Créer un compte revendeur" };
 
 export function ClientsTab() {
-  const [clients, setClients] = useStored<CaptiveClient[]>(CLIENTS_KEY, DEMO_CLIENTS);
+  const { clients, setClients, recharges, now, recharge: addRecharge, withdraw } = useCaptive();
   const [plans] = useStored<Plan[]>(PLANS_KEY, DEMO_PLANS);
   const [choice, setChoice] = useState<Record<string, string>>({});
   const [query, setQuery] = useState("");
@@ -41,8 +43,13 @@ export function ClientsTab() {
   function recharge(c: CaptiveClient) {
     const plan = plans.find((p) => p.id === choice[c.id]);
     if (!plan) return setNote("Choisissez d'abord un forfait.");
-    setClients(clients.map((x) => (x.id === c.id ? addPlan(x, plan) : x)));
-    setNote(`${c.name} rechargé : ${plan.name}.`);
+    addRecharge(c, plan, "owner", plan.price);
+    setNote(`${c.name} rechargé : ${plan.name}. Retrait possible pendant 24 h.`);
+  }
+
+  function takeBack(id: string) {
+    const res = withdraw(id);
+    setNote(res.ok ? `Recharge retirée : ${res.recharge.planName} de ${res.recharge.clientName}.` : res.error);
   }
 
   function submit(e: React.FormEvent) {
@@ -59,7 +66,7 @@ export function ClientsTab() {
     <div className="space-y-4">
       <div className={card}>
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="mr-auto flex items-center gap-2 text-lg font-bold"><Users className="h-5 w-5 text-[#17A2B8]" /> Clients du portail</h2>
+          <h2 className="mr-auto flex items-center gap-2 text-lg font-bold"><Users className="h-5 w-5 text-[color:var(--vpn-accent)]" /> Clients du portail</h2>
           <span className={`${chip} bg-slate-100 text-slate-700`}>{clients.length} comptes</span>
           <span className={`${chip} bg-emerald-100 text-emerald-700`}>{clients.filter((c) => c.unlimited || remaining(c) > 0).length} avec du crédit</span>
           <span className={`${chip} bg-sky-100 text-sky-700`}>{gbText(clients.reduce((s, c) => s + remaining(c), 0))} restants au total</span>
@@ -73,6 +80,11 @@ export function ClientsTab() {
       </div>
 
       <Note text={note} />
+
+      <div className={card}>
+        <h3 className="mb-2 flex items-center gap-2 text-base font-bold"><Undo2 className="h-4 w-4 text-[color:var(--vpn-accent)]" /> Recharges des dernières 24 h</h3>
+        <RechargeList recharges={recharges} now={now} onWithdraw={takeBack} accent="bg-[color:var(--vpn-accent)]" />
+      </div>
 
       <div className="grid gap-3 xl:grid-cols-2">
         {list.map((c) => {
@@ -186,7 +198,7 @@ export function PlansTab() {
               <label className={label}>Durée<select value={p.hours} onChange={(e) => update(p.id, { hours: Number(e.target.value) })} className={`${field} mt-1 font-normal`}>{DURATIONS.map(([h, t]) => <option key={h} value={h}>{t}</option>)}</select></label>
               <label className={label}>Volume (Go)<input type="number" min={0} step="0.1" value={p.gb || ""} placeholder="Illimité" onChange={(e) => update(p.id, { gb: Number(e.target.value) })} className={`${field} mt-1 font-normal`} /></label>
               <label className={label}>Prix (FC)<input required type="number" min={0} value={p.price} onChange={(e) => update(p.id, { price: Number(e.target.value) })} className={`${field} mt-1 font-normal`} /></label>
-              <label className="flex items-end gap-2 pb-2.5 text-sm text-slate-700"><input type="checkbox" checked={p.shown} onChange={(e) => update(p.id, { shown: e.target.checked })} className="h-4 w-4 accent-[#17A2B8]" /> Affiché</label>
+              <label className="flex items-end gap-2 pb-2.5 text-sm text-slate-700"><input type="checkbox" checked={p.shown} onChange={(e) => update(p.id, { shown: e.target.checked })} className="h-4 w-4 accent-[color:var(--vpn-accent)]" /> Affiché</label>
             </div>
             <div className="flex justify-between">
               <button type="button" onClick={() => { if (confirm(`Supprimer le forfait « ${p.name} » ?`)) setPlans(plans.filter((x) => x.id !== p.id)); }} className="text-sm text-red-600">Supprimer</button>

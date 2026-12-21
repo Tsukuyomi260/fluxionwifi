@@ -43,7 +43,7 @@ const PROTOCOLS: ProtocolOption[] = [
 const STEPS = ["Protocole", "Identité", "Connexion", "Validation"];
 
 const input =
-  "h-11 w-full rounded-[3px] border border-slate-300 bg-white px-3.5 text-sm text-slate-800 placeholder:text-slate-500 focus:border-[#17A2B8] focus:outline-none focus:ring-2 focus:ring-[#17A2B8]/30";
+  "h-11 w-full rounded-[3px] border border-slate-300 bg-white px-3.5 text-sm text-slate-800 placeholder:text-slate-500 focus:border-[color:var(--vpn-accent)] focus:outline-none focus:ring-2 focus:ring-[color:var(--vpn-accent)]/30";
 const label = "mb-1.5 block text-sm font-semibold text-slate-700";
 const hint = "mt-1 text-xs text-slate-500";
 
@@ -164,9 +164,9 @@ export function AddRouterWizard({
     <div className="space-y-5">
       
 
-      <div className="mx-auto max-w-2xl overflow-hidden rounded-[3px] border-t-[3px] border-t-[#17A2B8] bg-white shadow-[0_1px_3px_rgba(0,0,0,0.15)]">
+      <div className="mx-auto max-w-2xl overflow-hidden rounded-[3px] border-t-[3px] border-t-[color:var(--vpn-accent)] bg-white shadow-[0_1px_3px_rgba(0,0,0,0.15)]">
         <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3 text-sm font-semibold text-slate-800">
-          <span className="flex items-center gap-2"><Router className="h-4 w-4 text-[#17A2B8]" /> Nouveau routeur</span>
+          <span className="flex items-center gap-2"><Router className="h-4 w-4 text-[color:var(--vpn-accent)]" /> Nouveau routeur</span>
           <span className="flex items-center gap-2 text-xs font-normal text-slate-500">
             <button type="button" title="Recommencer avec un formulaire vierge" aria-label="Recommencer avec un formulaire vierge" onClick={() => { setStep(0); setSaved(false); setError(null); setName(""); setNote(""); setUser(""); setPass(""); }}><RotateCcw className="h-3.5 w-3.5" /></button>
             4 étapes rapides
@@ -178,10 +178,10 @@ export function AddRouterWizard({
           <div className="flex items-center gap-3">
             <div className="flex flex-col items-center gap-1 text-[11px] text-slate-500"><Router className="h-6 w-6 text-slate-600" /> Routeur</div>
             <div className="relative h-px flex-1 border-t border-dashed border-slate-400">
-              <span className="absolute left-1/2 top-1/2 flex h-7 w-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-[#17A2B8] bg-slate-50">
-                <ProtoIcon className="h-3.5 w-3.5 text-[#17A2B8]" />
+              <span className="absolute left-1/2 top-1/2 flex h-7 w-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-[color:var(--vpn-accent)] bg-slate-50">
+                <ProtoIcon className="h-3.5 w-3.5 text-[color:var(--vpn-accent)]" />
               </span>
-              <span className="absolute left-1/2 top-4 -translate-x-1/2 text-[10px] font-semibold text-[#17A2B8]">{protocol}</span>
+              <span className="absolute left-1/2 top-4 -translate-x-1/2 text-[10px] font-semibold text-[color:var(--vpn-accent)]">{protocol}</span>
             </div>
             <div className="flex flex-col items-center gap-1 text-[11px] text-slate-500"><Server className="h-6 w-6 text-slate-600" /> Serveur VPN</div>
           </div>
@@ -195,7 +195,7 @@ export function AddRouterWizard({
                 <li key={s} className="relative flex flex-1 flex-col items-center">
                   {i > 0 && <span className={`absolute right-1/2 top-4 h-0.5 w-full ${i <= step || saved ? "bg-emerald-500" : "bg-slate-200"}`} />}
                   <span className={`relative z-10 flex h-8 w-8 items-center justify-center rounded-full border-2 text-xs font-bold ${
-                    done ? "border-emerald-500 bg-emerald-500 text-white" : current ? "border-[#17A2B8] bg-[#17A2B8] text-white" : "border-slate-300 bg-slate-50 text-slate-500"
+                    done ? "border-emerald-500 bg-emerald-500 text-white" : current ? "border-[color:var(--vpn-accent)] bg-[color:var(--vpn-accent)] text-white" : "border-slate-300 bg-slate-50 text-slate-500"
                   }`}>
                     {done ? <Check className="h-4 w-4" /> : i + 1}
                   </span>
@@ -210,7 +210,7 @@ export function AddRouterWizard({
           {/* ÉTAPE 1 */}
           {step === 0 && (
             <div className="space-y-3">
-              <p className="text-[11px] font-bold uppercase tracking-wide text-[#17A2B8]">Étape 1 : choisissez le protocole</p>
+              <p className="text-[11px] font-bold uppercase tracking-wide text-[color:var(--vpn-accent)]">Étape 1 : choisissez le protocole</p>
               <p className="text-xs text-slate-500">Choisissez selon la version de votre routeur et la compatibilité réseau.</p>
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {PROTOCOLS.map((p) => {
@@ -222,11 +222,11 @@ export function AddRouterWizard({
                       disabled={!p.supported}
                       onClick={() => setProtocol(p.key as VpnProtocol)}
                       className={`relative rounded-xl border-2 p-3.5 text-left transition-colors ${
-                        selected ? "border-[#17A2B8] bg-[#17A2B8]/15" : p.supported ? "border-slate-200 hover:border-slate-400" : "cursor-not-allowed border-slate-200 opacity-50"
+                        selected ? "border-[color:var(--vpn-accent)] bg-[color:var(--vpn-accent)]/15" : p.supported ? "border-slate-200 hover:border-slate-400" : "cursor-not-allowed border-slate-200 opacity-50"
                       }`}
                     >
                       <div className="flex items-center gap-2">
-                        <p.icon className={`h-4 w-4 ${selected ? "text-[#17A2B8]" : "text-slate-500"}`} />
+                        <p.icon className={`h-4 w-4 ${selected ? "text-[color:var(--vpn-accent)]" : "text-slate-500"}`} />
                         <span className="text-sm font-semibold text-slate-800">{p.label}</span>
                         {p.badge && p.supported && <span className={`ml-auto rounded px-1.5 py-0.5 text-[9px] font-bold uppercase ${p.badge.cls}`}>{p.badge.text}</span>}
                         {!p.supported && <span className="ml-auto rounded bg-slate-200 px-1.5 py-0.5 text-[9px] font-bold uppercase text-slate-600">Bientôt</span>}
@@ -243,7 +243,7 @@ export function AddRouterWizard({
           {/* ÉTAPE 2 */}
           {step === 1 && (
             <div className="space-y-4">
-              <p className="text-[11px] font-bold uppercase tracking-wide text-[#17A2B8]">Étape 2 : identifiez le routeur</p>
+              <p className="text-[11px] font-bold uppercase tracking-wide text-[color:var(--vpn-accent)]">Étape 2 : identifiez le routeur</p>
               <div>
                 <label className={label} htmlFor="w-name">Nom du routeur <span className="text-red-400">*</span></label>
                 <input id="w-name" className={input} placeholder="ex. Boutique-Centre" value={name} onChange={(e) => setName(e.target.value)} autoFocus />
@@ -269,7 +269,7 @@ export function AddRouterWizard({
           {/* ÉTAPE 3 */}
           {step === 2 && (
             <div className="space-y-4">
-              <p className="text-[11px] font-bold uppercase tracking-wide text-[#17A2B8]">Étape 3 : paramètres de connexion</p>
+              <p className="text-[11px] font-bold uppercase tracking-wide text-[color:var(--vpn-accent)]">Étape 3 : paramètres de connexion</p>
               {protocol !== "WireGuard" ? (
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div>
@@ -285,7 +285,7 @@ export function AddRouterWizard({
                   </div>
                 </div>
               ) : (
-                <p className="rounded-lg bg-slate-50 px-3 py-2.5 text-xs text-slate-600"><KeyRound className="mr-1.5 inline h-3.5 w-3.5 text-[#17A2B8]" /> WireGuard : le routeur crée sa propre paire de clés. La clé publique du serveur sera fournie par la plateforme.</p>
+                <p className="rounded-lg bg-slate-50 px-3 py-2.5 text-xs text-slate-600"><KeyRound className="mr-1.5 inline h-3.5 w-3.5 text-[color:var(--vpn-accent)]" /> WireGuard : le routeur crée sa propre paire de clés. La clé publique du serveur sera fournie par la plateforme.</p>
               )}
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
@@ -297,7 +297,7 @@ export function AddRouterWizard({
                   <input className={`${input} text-slate-500`} value={String(port)} readOnly />
                 </div>
               </div>
-              <p className="flex items-start gap-2 rounded-lg bg-[#17A2B8]/10 px-3 py-2 text-xs text-[#0B6070]"><Info className="mt-0.5 h-3.5 w-3.5 shrink-0" /> Le serveur attribue l&apos;IP de tunnel à ce compte (champ « IP de tunnel attribuée »).</p>
+              <p className="flex items-start gap-2 rounded-lg bg-[color:var(--vpn-accent)]/10 px-3 py-2 text-xs text-[#0B6070]"><Info className="mt-0.5 h-3.5 w-3.5 shrink-0" /> Le serveur attribue l&apos;IP de tunnel à ce compte (champ « IP de tunnel attribuée »).</p>
               <div>
                 <label className={label}>IP de tunnel attribuée</label>
                 <input className={`${input} font-mono text-slate-500`} value={tunnelIp} readOnly />
@@ -309,7 +309,7 @@ export function AddRouterWizard({
           {/* ÉTAPE 4 */}
           {step === 3 && (
             <div className="space-y-4">
-              <p className="text-[11px] font-bold uppercase tracking-wide text-[#17A2B8]">Étape 4 : validation et script</p>
+              <p className="text-[11px] font-bold uppercase tracking-wide text-[color:var(--vpn-accent)]">Étape 4 : validation et script</p>
               {!saved ? (
                 <>
                   <dl className="grid gap-x-6 gap-y-2 rounded-lg bg-slate-50 p-4 text-sm sm:grid-cols-2">
@@ -328,7 +328,7 @@ export function AddRouterWizard({
                   <div>
                     <div className="mb-1.5 flex items-center justify-between">
                       <p className="text-xs font-semibold text-slate-200">Script à coller dans New Terminal :</p>
-                      <button onClick={copy} className="inline-flex items-center gap-1.5 rounded-lg bg-[#17A2B8] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#138496]">
+                      <button onClick={copy} className="inline-flex items-center gap-1.5 rounded-lg bg-[color:var(--vpn-accent)] px-3 py-1.5 text-xs font-medium text-white hover:brightness-90">
                         {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />} {copied ? "Copié" : "Copier"}
                       </button>
                     </div>
@@ -349,13 +349,13 @@ export function AddRouterWizard({
             ) : <span />}
 
             {step === 0 && (
-              <button onClick={() => setStep(1)} className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#17A2B8] px-5 text-sm font-medium text-white hover:bg-[#138496]">Continuer <ArrowRight className="h-4 w-4" /></button>
+              <button onClick={() => setStep(1)} className="inline-flex h-10 items-center gap-2 rounded-lg bg-[color:var(--vpn-accent)] px-5 text-sm font-medium text-white hover:brightness-90">Continuer <ArrowRight className="h-4 w-4" /></button>
             )}
             {step === 1 && (
-              <button onClick={goConnexion} disabled={!name.trim() || wgBlocked} className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#17A2B8] px-5 text-sm font-medium text-white hover:bg-[#138496] disabled:cursor-not-allowed disabled:opacity-50">Continuer <ArrowRight className="h-4 w-4" /></button>
+              <button onClick={goConnexion} disabled={!name.trim() || wgBlocked} className="inline-flex h-10 items-center gap-2 rounded-lg bg-[color:var(--vpn-accent)] px-5 text-sm font-medium text-white hover:brightness-90 disabled:cursor-not-allowed disabled:opacity-50">Continuer <ArrowRight className="h-4 w-4" /></button>
             )}
             {step === 2 && (
-              <button onClick={() => setStep(3)} disabled={protocol !== "WireGuard" && (!user.trim() || !pass.trim())} className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#17A2B8] px-5 text-sm font-medium text-white hover:bg-[#138496] disabled:cursor-not-allowed disabled:opacity-50">Continuer <ArrowRight className="h-4 w-4" /></button>
+              <button onClick={() => setStep(3)} disabled={protocol !== "WireGuard" && (!user.trim() || !pass.trim())} className="inline-flex h-10 items-center gap-2 rounded-lg bg-[color:var(--vpn-accent)] px-5 text-sm font-medium text-white hover:brightness-90 disabled:cursor-not-allowed disabled:opacity-50">Continuer <ArrowRight className="h-4 w-4" /></button>
             )}
             {step === 3 && !saved && (
               <button onClick={finish} disabled={saving} className="inline-flex h-10 items-center gap-2 rounded-lg bg-emerald-500 px-5 text-sm font-medium text-white hover:bg-emerald-600 disabled:opacity-60">
@@ -363,7 +363,7 @@ export function AddRouterWizard({
               </button>
             )}
             {step === 3 && saved && (
-              <button onClick={onDone} className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#17A2B8] px-5 text-sm font-medium text-white hover:bg-[#138496]">Voir mes routeurs <ArrowRight className="h-4 w-4" /></button>
+              <button onClick={onDone} className="inline-flex h-10 items-center gap-2 rounded-lg bg-[color:var(--vpn-accent)] px-5 text-sm font-medium text-white hover:brightness-90">Voir mes routeurs <ArrowRight className="h-4 w-4" /></button>
             )}
           </div>
         </div>

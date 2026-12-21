@@ -21,6 +21,7 @@ import {
   Network,
   Radio,
 } from "lucide-react";
+import { useVpnAccent } from "@/lib/vpn-theme";
 import { CaptureMenu, CapturePreview, renderCapture, type Box, type CaptureKind } from "@/components/vpn/topology-capture";
 
 export interface TopoRouter {
@@ -44,7 +45,6 @@ const VIEWS: { key: View; label: string; group: string }[] = [
   { key: "free", label: "Vue libre — mon plan", group: "Plan personnalisé" },
 ];
 
-const TEAL = "#17A2B8";
 const W = 700;
 const H = 460;
 const CX = W / 2;
@@ -151,6 +151,7 @@ export function TopologyPanel({
   workstations: number;
   onRefresh?: () => void;
 }) {
+  const [TEAL] = useVpnAccent();
   const nodes = useMemo(() => routers.slice(0, MAX), [routers]);
   const [view, setView] = useState<View>("radial");
   const [theme, setTheme] = useState<Theme>("light");
@@ -293,11 +294,11 @@ export function TopologyPanel({
         const before = el.cloneNode(true) as SVGSVGElement;
         before.querySelectorAll("[data-router]").forEach((n) => { if (!kept.includes(n.getAttribute("data-router")!)) n.remove(); });
         const box = fullBox();
-        blob = await renderCapture([{ svg: before, box, caption: `Avant · ${kept.length} routeur(s)` }, { svg: el, box, caption: `Aujourd'hui · ${total} routeur(s)` }], 1600, 900, footer, dark);
+        blob = await renderCapture([{ svg: before, box, caption: `Avant · ${kept.length} routeur(s)` }, { svg: el, box, caption: `Aujourd'hui · ${total} routeur(s)` }], 1600, 900, footer, dark, TEAL);
       } else {
         const box = kind === "current" ? { x: CX - vb.w / 2, y: CY - vb.h / 2, w: vb.w, h: vb.h } : kind === "branch" && branch !== undefined ? bounds(points([branch]), 50) : fullBox();
         const [w, h] = kind === "square" ? [1080, 1080] : kind === "vertical" ? [1080, 1920] : [1600, Math.round((1600 * box.h) / box.w) + 216];
-        blob = await renderCapture([{ svg: el, box, caption: branch !== undefined ? nodes[branch].name : "" }], w, h, footer, dark);
+        blob = await renderCapture([{ svg: el, box, caption: branch !== undefined ? nodes[branch].name : "" }], w, h, footer, dark, TEAL);
       }
       setCaptureNote("");
       setCapture({ url: URL.createObjectURL(blob), blob });

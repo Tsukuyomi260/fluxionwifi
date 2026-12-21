@@ -44,7 +44,7 @@ import {
   type Workstation,
 } from "@/lib/vpn-data";
 
-const TEAL = "#17A2B8";
+const TEAL = "var(--vpn-accent)";
 
 export function PageTitle({ children }: { children: React.ReactNode }) {
   return <h2 className="mb-4 text-[28px] font-medium leading-tight text-slate-800">{children}</h2>;

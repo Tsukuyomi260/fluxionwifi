@@ -34,3 +34,23 @@ export const addPlan = (c: CaptiveClient, p: Plan): CaptiveClient => (p.gb ? { .
 export const balanceText = (c: CaptiveClient) => (c.unlimited ? `Illimité (${c.unlimited})` : gbText(remaining(c)));
 export const gbText = (n: number) => `${n.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} Go`;
 export const planDetail = (p: Plan) => `${p.gb ? gbText(p.gb) : "Illimité"} · ${DURATIONS.find(([h]) => h === p.hours)?.[1] ?? `${p.hours} h`}`;
+
+// Recharges : un client peut être débité d'une recharge dans les 24 h qui suivent.
+export interface Recharge { id: string; clientId: string; clientName: string; planName: string; gb: number; price: number; cost: number; by: "owner" | "reseller"; at: string; withdrawn?: boolean }
+export const RECHARGES_KEY = "fluxion-captive-recharges";
+export const WITHDRAW_MS = 24 * 3_600_000;
+export const withdrawable = (r: Recharge, now: number) => !r.withdrawn && now - Date.parse(r.at) <= WITHDRAW_MS;
+export const withdrawLeft = (r: Recharge, now: number) => {
+  const m = Math.max(0, Math.floor((WITHDRAW_MS - (now - Date.parse(r.at))) / 60000));
+  return m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")}` : `${m} min`;
+};
+/** Raison pour laquelle le retrait est impossible, ou null s'il est permis. */
+export function withdrawBlock(c: CaptiveClient | undefined, r: Recharge, now: number): string | null {
+  if (r.withdrawn) return "Cette recharge est déjà retirée.";
+  if (now - Date.parse(r.at) > WITHDRAW_MS) return "Le délai de 24 h est dépassé.";
+  if (!c) return "Le compte du client n'existe plus.";
+  if (r.gb && remaining(c) < r.gb) return `Le client a déjà consommé une partie de ces ${gbText(r.gb)}.`;
+  return null;
+}
+export const withdrawPlan = (c: CaptiveClient, r: Recharge): CaptiveClient =>
+  r.gb ? { ...c, total: +Math.max(c.used, c.total - r.gb).toFixed(2) } : c.unlimited === r.planName ? { ...c, unlimited: undefined } : c;

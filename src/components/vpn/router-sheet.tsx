@@ -14,7 +14,7 @@ import { SERVER, type VpnRouterRow } from "@/lib/vpn-data";
 
 type Tone = "teal" | "green" | "cyan" | "amber" | "navy" | "red";
 const TONES: Record<Tone, { icon: string; card: string; title: string }> = {
-  teal: { icon: "bg-[#17A2B8]", card: "border-[#17A2B8]/25 bg-white", title: "text-[#0E7C8E]" },
+  teal: { icon: "bg-[color:var(--vpn-accent)]", card: "border-[color:var(--vpn-accent)]/25 bg-white", title: "text-[#0E7C8E]" },
   green: { icon: "bg-emerald-600", card: "border-emerald-200 bg-emerald-50", title: "text-emerald-700" },
   cyan: { icon: "bg-cyan-600", card: "border-cyan-200 bg-cyan-50", title: "text-cyan-700" },
   amber: { icon: "bg-amber-600", card: "border-amber-200 bg-amber-50", title: "text-amber-700" },
@@ -43,7 +43,7 @@ function Shell({ title, sub, onClose, onBack, children }: { title: string; sub: 
   return (
     <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/50 sm:items-center sm:p-4" onClick={onClose}>
       <div className="flex max-h-[88vh] w-full max-w-md flex-col overflow-hidden rounded-t-2xl bg-[#EAF7F9] text-slate-800 sm:rounded-2xl" onClick={(e) => e.stopPropagation()}>
-        <div className="flex shrink-0 items-center justify-between gap-3 bg-[#17A2B8] px-4 py-3 text-white">
+        <div className="flex shrink-0 items-center justify-between gap-3 bg-[color:var(--vpn-accent)] px-4 py-3 text-white">
           <div className="min-w-0">
             {onBack && <button type="button" onClick={onBack} className="mb-1 inline-flex items-center gap-1 rounded-full bg-white/20 px-2.5 py-0.5 text-xs font-bold"><ArrowLeft className="h-3 w-3" /> Retour</button>}
             <p className="truncate font-bold">{title}</p>
@@ -103,7 +103,7 @@ export function RouterSheet({ router, onClose, onShowAll }: { router: VpnRouterR
     }));
     return (
       <Shell title="Maintenance" sub={`${router.name} · ${router.tunnelIp}`} onClose={onClose} onBack={() => { setView("menu"); setConfirmation(null); setNote(null); }}>
-        <p className="mb-3 rounded-lg border-l-4 border-[#17A2B8] bg-white px-3 py-2 text-sm text-slate-600">Opérations guidées, avec garde-fous. Chacune demande une confirmation avant d&apos;agir.</p>
+        <p className="mb-3 rounded-lg border-l-4 border-[color:var(--vpn-accent)] bg-white px-3 py-2 text-sm text-slate-600">Opérations guidées, avec garde-fous. Chacune demande une confirmation avant d&apos;agir.</p>
         {status}
         <Groups groups={groups} />
         {confirmation && (
@@ -112,7 +112,7 @@ export function RouterSheet({ router, onClose, onShowAll }: { router: VpnRouterR
             <p className="mb-2 text-xs text-slate-500">{confirmation[1]} · {router.name}</p>
             <div className="flex justify-end gap-2">
               <button type="button" onClick={() => setConfirmation(null)} className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm">Annuler</button>
-              <button type="button" onClick={() => { later(confirmation[0])(); setConfirmation(null); }} className="rounded-lg bg-[#17A2B8] px-3 py-1.5 text-sm font-bold text-white">Confirmer</button>
+              <button type="button" onClick={() => { later(confirmation[0])(); setConfirmation(null); }} className="rounded-lg bg-[color:var(--vpn-accent)] px-3 py-1.5 text-sm font-bold text-white">Confirmer</button>
             </div>
           </div>
         )}
@@ -185,7 +185,7 @@ export function AntennasModal({ routers, onClose }: { routers: VpnRouterRow[]; o
           <div key={`${r.id}-${a}`} className="rounded-xl bg-white p-3">
             <p className="text-sm font-bold">{a}</p>
             <p className="text-xs text-slate-500">{r.name} · en attente de mesure</p>
-            <button type="button" onClick={() => setNote("L'ouverture à distance sera active avec le serveur VPN.")} className="mt-2 w-full rounded-lg bg-[#17A2B8] py-2 text-sm font-bold text-white">Ouvrir l&apos;antenne</button>
+            <button type="button" onClick={() => setNote("L'ouverture à distance sera active avec le serveur VPN.")} className="mt-2 w-full rounded-lg bg-[color:var(--vpn-accent)] py-2 text-sm font-bold text-white">Ouvrir l&apos;antenne</button>
           </div>
         ))}
         {list.length === 0 && <p className="py-6 text-center text-sm text-slate-500">Aucune antenne.</p>}

@@ -25,7 +25,7 @@ export function CaptureMenu({ onPick }: { onPick: (kind: CaptureKind) => void })
           <p className="px-2 py-1 text-[11px] font-bold uppercase tracking-wide text-slate-400">{group}</p>
           {CHOICES.filter((c) => c.group === group).map((c) => (
             <button key={c.kind} type="button" role="menuitem" onClick={() => onPick(c.kind)} className="flex w-full items-start gap-2.5 rounded-lg px-2 py-2 hover:bg-slate-100">
-              <c.icon className="mt-0.5 h-4 w-4 shrink-0 text-[#17A2B8]" />
+              <c.icon className="mt-0.5 h-4 w-4 shrink-0 text-[color:var(--vpn-accent)]" />
               <span className="min-w-0 text-left">
                 <span className="block text-[13px] font-bold text-slate-800">{c.label}</span>
                 <span className="block text-[11px] leading-snug text-slate-500">{c.help}</span>
@@ -55,7 +55,7 @@ async function toImage(svg: SVGSVGElement, box: Box, w: number, h: number): Prom
 }
 
 /** Image finale : bandeau, une ou deux cartes, pied avec les chiffres. */
-export async function renderCapture(panels: Panel[], width: number, height: number, footer: string, dark: boolean): Promise<Blob> {
+export async function renderCapture(panels: Panel[], width: number, height: number, footer: string, dark: boolean, accent = "#17A2B8"): Promise<Blob> {
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
@@ -68,7 +68,7 @@ export async function renderCapture(panels: Panel[], width: number, height: numb
   ctx.font = `900 ${Math.round(width * 0.033)}px Arial`;
   ctx.textBaseline = "middle";
   ctx.fillText("FLUXIONWIFI", Math.round(width * 0.03), head / 2);
-  ctx.fillStyle = "#17A2B8";
+  ctx.fillStyle = accent;
   ctx.textAlign = "right";
   ctx.font = `700 ${Math.round(width * 0.022)}px Arial`;
   ctx.fillText(new Date().toLocaleDateString("fr-FR"), width - Math.round(width * 0.03), head / 2);
