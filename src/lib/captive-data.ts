@@ -29,8 +29,6 @@ export const DEMO_PAYMENTS: Payment[] = [
 
 export const DURATIONS: [number, string][] = [[1, "1 heure"], [3, "3 heures"], [24, "1 jour"], [48, "2 jours"], [96, "4 jours"], [168, "7 jours"], [720, "30 jours"], [0, "Sans limite de durée"]];
 
-export const PORTAL_MODELS = ["Classique FLUXIONWIFI", "Modèle 19 (sombre)", "Modèle 22 (clair)"];
-
 export const remaining = (c: CaptiveClient) => Math.max(0, +(c.total - c.used).toFixed(2));
 export const addPlan = (c: CaptiveClient, p: Plan): CaptiveClient => (p.gb ? { ...c, total: +(c.total + p.gb).toFixed(2) } : { ...c, unlimited: p.name });
 export const balanceText = (c: CaptiveClient) => (c.unlimited ? `Illimité (${c.unlimited})` : gbText(remaining(c)));

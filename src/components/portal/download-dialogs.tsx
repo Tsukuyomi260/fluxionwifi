@@ -6,11 +6,13 @@ import { AGGREGATORS, DEFAULT_AGGREGATOR } from "@/lib/payments";
 import { useState } from "react";
 import { Check, Copy, Download, Eye, X } from "lucide-react";
 import { Btn, input, labelClass } from "@/components/console/lte";
+import { useStored } from "@/components/console/ui";
+import { DEMO_PLANS, PLANS_KEY, type Plan } from "@/lib/captive-data";
+import { ALOGIN_HTML, PORTAL_CATALOG, SITE_URL, portalHtml } from "@/lib/portal-models";
 
 export type DownloadDialog = "portal" | "widget" | "payment" | "tariffs";
 
-const SITE = "https://www.fluxionwifi.com";
-const DESIGNS: [string, string][] = [["Classique", "#f59e0b"], ["Fluxion Blue", "#2b7fff"], ["Lagune", "#0ea5e9"], ["Sunset", "#f43f5e"]];
+const SITE = SITE_URL;
 
 function save(name: string, content: string) {
   const a = document.createElement("a");
@@ -38,10 +40,13 @@ function Snippet({ label, copyLabel, code }: { label: string; copyLabel: string;
 
 export function DownloadDialogs({ dialog, onClose }: { dialog: DownloadDialog; onClose: () => void }) {
   const [aggregator, setAggregator] = useState(DEFAULT_AGGREGATOR);
-  const [design, setDesign] = useState(DESIGNS[0]);
+  const [modelId, setModelId] = useState(PORTAL_CATALOG[0].name);
+  const [plans] = useStored<Plan[]>(PLANS_KEY, DEMO_PLANS);
+  const [settings] = useStored("fluxion-captive-settings", { phone: "", message: "" });
   const [preview, setPreview] = useState(false);
   const titles: Record<DownloadDialog, string> = { portal: "Choisir un Portail", widget: "Intégrer le Widget de Paiement", payment: "Page de Paiement Autonome", tariffs: "Intégrer le Tableau des Tarifs" };
-  const login = page("Portail WiFi", `<h1>Portail WiFi</h1>\n<form action="$(link-login-only)" method="post"><input name="username" placeholder="Code ticket"><input type="hidden" name="password" value=""><button>Se connecter</button></form>\n<div data-fluxion="paiement" data-agregateur="${aggregator.toLowerCase()}"></div>\n<script src="${SITE}/widget.js" defer></script>`, design[1]);
+  const login = page("Portail WiFi", `<h1>Portail WiFi</h1>\n<form action="$(link-login-only)" method="post"><input name="username" placeholder="Code ticket"><input type="hidden" name="password" value=""><button>Se connecter</button></form>\n<div data-fluxion="paiement" data-agregateur="${aggregator.toLowerCase()}"></div>\n<script src="${SITE}/widget.js" defer></script>`);
+  const portal = (preview: boolean) => portalHtml(modelId, { site: "FLUXIONWIFI", plans, phone: settings.phone, message: settings.message, preview });
   const button = `<a href="${SITE}/pay/VOTRE-IDENTIFIANT">Acheter un ticket par Mobile Money</a>`;
 
   return (
@@ -58,16 +63,18 @@ export function DownloadDialogs({ dialog, onClose }: { dialog: DownloadDialog; o
               <select value={aggregator} onChange={(e) => setAggregator(e.target.value)} className={`${input} mt-1 font-normal`}>{AGGREGATORS.map((a) => <option key={a.name}>{a.name}</option>)}</select>
             </label>
             <div className="grid grid-cols-2 gap-2">
-              {DESIGNS.map((d) => (
-                <button key={d[0]} type="button" onClick={() => setDesign(d)} aria-pressed={design[0] === d[0]} className={`rounded border-2 p-2 text-sm font-bold ${design[0] === d[0] ? "border-[#007bff]" : "border-[#dee2e6]"}`}>
-                  <span className="mb-1 block h-12 rounded" style={{ background: d[1] }} /> {d[0]}
+              {PORTAL_CATALOG.map((m) => (
+                <button key={m.id} type="button" onClick={() => setModelId(m.name)} aria-pressed={modelId === m.name} className={`rounded border-2 p-2 text-left text-xs font-bold ${modelId === m.name ? "border-[#007bff]" : "border-[#dee2e6]"}`}>
+                  <span className="mb-1 block h-12 rounded" style={{ background: m.swatch }} /> {m.name}
                 </button>
               ))}
             </div>
-            {preview && <iframe title="Aperçu du portail" sandbox="" srcDoc={login} className="h-56 w-full rounded border border-[#dee2e6]" />}
+            <p className="text-xs text-[#6c757d]">{PORTAL_CATALOG.find((m) => m.name === modelId)?.desc} Le fichier téléchargé est le login.html du hotspot : copiez-le avec alogin.html dans le dossier du portail du routeur (voir la documentation).</p>
+            {preview && <iframe title="Aperçu du portail" sandbox="allow-scripts" srcDoc={portal(true)} className="h-96 w-full rounded border border-[#dee2e6]" />}
             <div className="flex justify-end gap-2">
               <Btn onClick={() => setPreview(!preview)}><Eye className="h-3.5 w-3.5" /> Prévisualiser</Btn>
-              <Btn variant="primary" onClick={() => save("login.html", login)}><Download className="h-3.5 w-3.5" /> Télécharger</Btn>
+              <Btn onClick={() => save("alogin.html", ALOGIN_HTML)}><Download className="h-3.5 w-3.5" /> alogin.html</Btn>
+              <Btn variant="primary" onClick={() => save("login.html", portal(false))}><Download className="h-3.5 w-3.5" /> login.html</Btn>
             </div>
           </>
         )}

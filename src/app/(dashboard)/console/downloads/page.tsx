@@ -66,8 +66,8 @@ export default function ConsoleDownloadsPage() {
             <div className={card}>
               <span className="flex h-11 w-11 items-center justify-center rounded-lg bg-teal-500 text-white"><BookOpen className="h-5 w-5" /></span>
               <h3 className="mt-3 text-lg font-bold text-[#1A1D26]">Documentation</h3>
-              <p className="mt-1 flex-1 text-sm text-[#4B5563]">Guide d&apos;utilisation, installation, dépannage et FAQ, en PDF.</p>
-              <div className="mt-4"><button onClick={() => say("La documentation PDF sera disponible avec le serveur.")} className={btnBlue}><Download className="h-4 w-4" /> Télécharger la documentation</button></div>
+              <p className="mt-1 flex-1 text-sm text-[#4B5563]">Guide d&apos;installation du portail, zone libre, paiements, tickets, revendeurs et FAQ. Enregistrable en PDF.</p>
+              <div className="mt-4"><Link href="/console/documentation" className={btnBlue}><BookOpen className="h-4 w-4" /> Ouvrir la documentation</Link></div>
             </div>
 
             <div className={card}>

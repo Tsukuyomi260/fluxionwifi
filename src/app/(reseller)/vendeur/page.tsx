@@ -5,7 +5,7 @@ import { Search, ShoppingCart, Printer } from "lucide-react";
 import { useReseller } from "@/components/reseller/reseller-context";
 import { TicketModal } from "@/components/reseller/ticket-modal";
 import { Popup, popField, popLabel, popPrimary } from "@/components/ui/popup";
-import { printTickets } from "@/lib/print-tickets";
+import { TICKET_STYLES, printTickets, type TicketStyle } from "@/lib/print-tickets";
 import { RESELLER, RESELLER_PROFILES, formatCdf, netCost, type ResellerProfileItem, type Sale } from "@/lib/reseller-data";
 
 export default function VendrePage() {
@@ -21,6 +21,7 @@ export default function VendrePage() {
 
   const [printing, setPrinting] = useState<ResellerProfileItem | null>(null);
   const [count, setCount] = useState(8);
+  const [style, setStyle] = useState<TicketStyle>("classique");
 
   function printMany(e: React.FormEvent) {
     e.preventDefault();
@@ -28,7 +29,7 @@ export default function VendrePage() {
     const res = sellMany(printing, count);
     if (!res.ok) return setError(res.error);
     setError(null);
-    printTickets(printing.name, printing.price, res.sales.map((s) => s.code));
+    printTickets(printing.name, printing.price, res.sales.map((s) => s.code), style);
     setPrinting(null);
   }
 
@@ -97,6 +98,15 @@ export default function VendrePage() {
             <label className={popLabel}>Nombre de tickets
               <input required type="number" min={1} max={40} value={count} onChange={(e) => setCount(Number(e.target.value))} className={`${popField} mt-1 font-normal`} />
             </label>
+            <fieldset>
+              <legend className={popLabel}>Style des tickets</legend>
+              <div className="mt-1 grid grid-cols-3 gap-2">
+                {TICKET_STYLES.map((t) => (
+                  <button key={t.id} type="button" onClick={() => setStyle(t.id)} aria-pressed={style === t.id} title={t.desc} className={`rounded-lg border-2 px-2 py-2 text-xs font-bold ${style === t.id ? "border-[#2B7FFF] text-white" : "border-white/10 text-slate-300"}`}>{t.name}</button>
+                ))}
+              </div>
+              <p className="mt-1 text-xs text-slate-400">{TICKET_STYLES.find((t) => t.id === style)?.desc}</p>
+            </fieldset>
             <p className="text-xs text-slate-400">À reverser : {formatCdf(netCost(printing.price, RESELLER.commissionRate) * count)}</p>
             <button type="submit" className={`${popPrimary} w-full`}>Vendre et imprimer</button>
           </form>

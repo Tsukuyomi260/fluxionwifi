@@ -7,9 +7,10 @@ import { Ban, Check, KeyRound, Pencil, Plus, Save, Store, UserPlus, Users, X } f
 import { useStored } from "@/components/console/ui";
 import { Popup, popField, popGhost, popLabel, popPrimary } from "@/components/ui/popup";
 import {
-  CLIENTS_KEY, DEMO_CLIENTS, DEMO_PAYMENTS, DEMO_PLANS, DURATIONS, PLANS_KEY, PORTAL_MODELS, addPlan, balanceText, gbText, planDetail, remaining,
+  CLIENTS_KEY, DEMO_CLIENTS, DEMO_PAYMENTS, DEMO_PLANS, DURATIONS, PLANS_KEY, addPlan, balanceText, gbText, planDetail, remaining,
   type CaptiveClient, type Plan,
 } from "@/lib/captive-data";
+import { PORTAL_MODELS, modelByName, portalHtml } from "@/lib/portal-models";
 import type { VpnRouterRow } from "@/lib/vpn-data";
 
 const card = "overflow-hidden rounded-xl bg-white p-4 shadow-[0_1px_3px_rgba(0,0,0,0.15)]";
@@ -214,6 +215,7 @@ export function PortalsTab({ routers }: { routers: VpnRouterRow[] }) {
               <p className="truncate font-bold">{r.name}</p>
               <p className="flex items-center gap-1.5 text-xs text-slate-500"><span className={`h-2 w-2 rounded-full ${r.state === "online" ? "bg-emerald-500" : "bg-slate-400"}`} /> {r.state === "online" ? "en ligne" : "hors ligne"}</p>
             </div>
+            <span aria-hidden className="h-8 w-8 shrink-0 rounded-lg ring-1 ring-black/10" style={{ background: modelByName(models[r.id] ?? PORTAL_MODELS[0]).swatch }} />
             <select aria-label={`Modèle de portail de ${r.name}`} value={models[r.id] ?? PORTAL_MODELS[0]} onChange={(e) => { setModels({ ...models, [r.id]: e.target.value }); setNote(`Modèle choisi pour ${r.name} : il sera installé avec le serveur.`); }} className={`${field} sm:w-64`}>
               {PORTAL_MODELS.map((m) => <option key={m}>{m}</option>)}
             </select>
@@ -224,11 +226,7 @@ export function PortalsTab({ routers }: { routers: VpnRouterRow[] }) {
   );
 }
 
-const SKINS: Record<string, { screen: string; panel: string; input: string; button: string; text: string }> = {
-  "Classique FLUXIONWIFI": { screen: "bg-gradient-to-b from-orange-500 to-orange-700", panel: "bg-white text-slate-800", input: "border-slate-300 bg-white", button: "bg-orange-500 text-white", text: "text-white" },
-  "Modèle 19 (sombre)": { screen: "bg-gradient-to-b from-[#1257D6] to-[#0A2E7A]", panel: "bg-[#14224A] text-white", input: "border-white/20 bg-white/10", button: "bg-[#1D6BF3] text-white", text: "text-white" },
-  "Modèle 22 (clair)": { screen: "bg-slate-100", panel: "bg-white text-slate-800 shadow", input: "border-slate-300 bg-slate-50", button: "bg-emerald-600 text-white", text: "text-slate-800" },
-};
+const SKIN = { screen: "bg-gradient-to-b from-orange-500 to-orange-700", panel: "bg-white text-slate-800", input: "border-slate-300 bg-white", button: "bg-orange-500 text-white", text: "text-white" };
 const PHONE_TABS = ["J'ai un compte", "Créer un compte", "Ticket"] as const;
 
 export function PhonePreviewTab({ routers }: { routers: VpnRouterRow[] }) {
@@ -236,9 +234,11 @@ export function PhonePreviewTab({ routers }: { routers: VpnRouterRow[] }) {
   const [settings] = useStored("fluxion-captive-settings", { phone: "", message: "" });
   const [site, setSite] = useState("");
   const [model, setModel] = useState(PORTAL_MODELS[1]);
+  const classic = model === PORTAL_MODELS[0];
   const [tab, setTab] = useState<(typeof PHONE_TABS)[number]>("Ticket");
   const [note, setNote] = useState("");
-  const skin = SKINS[model];
+  const skin = SKIN;
+  const html = portalHtml(model, { site: site || "FLUXIONWIFI", plans, phone: settings.phone, message: settings.message, preview: true });
   const input = `h-10 w-full rounded-lg border px-3 text-sm ${skin.input}`;
   const button = `w-full rounded-lg py-2.5 text-sm font-bold ${skin.button}`;
 
@@ -249,9 +249,13 @@ export function PhonePreviewTab({ routers }: { routers: VpnRouterRow[] }) {
         <p className="text-sm text-slate-500">La page que voit le client en se connectant au Wi-Fi. Seul « Se connecter » n&apos;agit pas dans l&apos;aperçu.</p>
         <select aria-label="Site" value={site} onChange={(e) => setSite(e.target.value)} className={field}><option value="">Tous les sites</option>{routers.map((r) => <option key={r.id}>{r.name}</option>)}</select>
         <select aria-label="Modèle" value={model} onChange={(e) => setModel(e.target.value)} className={field}>{PORTAL_MODELS.map((m) => <option key={m}>{m}</option>)}</select>
+        <p className="text-xs text-slate-500">{modelByName(model).desc}</p>
       </div>
 
       <div className="mx-auto w-full max-w-[320px] rounded-[36px] border-[10px] border-slate-900 bg-slate-900 shadow-2xl">
+        {!classic ? (
+          <iframe key={model} title={`Aperçu du modèle ${model}`} sandbox="allow-scripts" srcDoc={html} className="h-[600px] w-full rounded-[26px] border-0 bg-white" />
+        ) : (
         <div className={`h-[600px] overflow-y-auto rounded-[26px] p-3 ${skin.screen}`}>
           <p className={`mb-3 text-center text-sm font-extrabold tracking-wide ${skin.text}`}>{site || "FLUXIONWIFI"}</p>
           <div className={`rounded-2xl p-3 ${skin.panel}`}>
@@ -291,6 +295,7 @@ export function PhonePreviewTab({ routers }: { routers: VpnRouterRow[] }) {
           </div>
           {settings.message && <p className={`mt-3 text-center text-[11px] ${skin.text}`}>{settings.message}</p>}
         </div>
+        )}
       </div>
     </div>
   );
