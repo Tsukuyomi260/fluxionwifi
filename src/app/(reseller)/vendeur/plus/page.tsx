@@ -38,9 +38,9 @@ export default function PlusPage() {
             }}
             placeholder="Ex. 48201937"
             inputMode="numeric"
-            className="h-11 flex-1 rounded-xl border border-[#D1D5DB] px-4 font-mono text-sm focus:border-[#2B7FFF] focus:outline-none focus:ring-2 focus:ring-[#2B7FFF]/20"
+            className="h-11 min-w-0 flex-1 rounded-xl border border-[#D1D5DB] px-4 font-mono text-sm focus:border-[#2B7FFF] focus:outline-none focus:ring-2 focus:ring-[#2B7FFF]/20"
           />
-          <button className="h-11 rounded-xl bg-[#2B7FFF] px-5 text-sm font-medium text-white hover:bg-[#1A6BE6]">Vérifier</button>
+          <button className="h-11 shrink-0 rounded-xl bg-[#2B7FFF] px-5 text-sm font-medium text-white hover:bg-[#1A6BE6]">Vérifier</button>
         </form>
         {result && (
           <div

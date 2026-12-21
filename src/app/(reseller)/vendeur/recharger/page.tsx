@@ -47,7 +47,7 @@ export default function RechargerPage() {
     <div className="space-y-6">
     <form onSubmit={recharge} className="space-y-4">
       <div>
-        <h2 className="flex items-center gap-2 text-xl font-bold text-[#0B1E4D]"><BatteryCharging className="h-5 w-5 text-emerald-600" /> Recharger le compte d&apos;un client</h2>
+        <h2 className="flex items-start gap-2 text-xl font-bold leading-tight text-[#0B1E4D]"><BatteryCharging className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" /> Recharger le compte d&apos;un client</h2>
         <label className="mt-3 block text-sm font-semibold">
           Numéro de téléphone du client (celui de son compte Wi-Fi)
           <input type="tel" inputMode="numeric" value={phone} onChange={(e) => { setPhone(e.target.value); setNote(null); }} placeholder="0990000001" className="mt-1 h-12 w-full rounded-xl border border-[#D1D5DB] bg-white px-4 text-base font-bold focus:border-[#2B7FFF] focus:outline-none" />

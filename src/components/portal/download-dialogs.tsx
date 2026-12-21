@@ -46,7 +46,7 @@ export function DownloadDialogs({ dialog, onClose }: { dialog: DownloadDialog; o
   const [preview, setPreview] = useState(false);
   const titles: Record<DownloadDialog, string> = { portal: "Choisir un Portail", widget: "Intégrer le Widget de Paiement", payment: "Page de Paiement Autonome", tariffs: "Intégrer le Tableau des Tarifs" };
   const login = page("Portail WiFi", `<h1>Portail WiFi</h1>\n<form action="$(link-login-only)" method="post"><input name="username" placeholder="Code ticket"><input type="hidden" name="password" value=""><button>Se connecter</button></form>\n<div data-fluxion="paiement" data-agregateur="${aggregator.toLowerCase()}"></div>\n<script src="${SITE}/widget.js" defer></script>`);
-  const portal = (preview: boolean) => portalHtml(modelId, { site: "FLUXIONWIFI", plans, phone: settings.phone, message: settings.message, preview });
+  const portal = (preview: boolean) => portalHtml(modelId, { site: "FLUXIONWIFI", plans, phone: settings.phone, message: settings.message, aggregator, preview });
   const button = `<a href="${SITE}/pay/VOTRE-IDENTIFIANT">Acheter un ticket par Mobile Money</a>`;
 
   return (

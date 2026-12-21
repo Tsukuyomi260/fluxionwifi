@@ -356,7 +356,7 @@ export function RoutersVpnTab({
                   <td className="px-3 py-4"><StateCell r={r} /></td>
                   <td className="px-3 py-4">
                     <p className="text-[15px] font-semibold text-slate-800">
-                      <button onClick={() => setSheet(r)} className="font-semibold hover:underline" title="Ouvrir la fiche du routeur">{r.name}</button>{" "}
+                      <button onClick={() => setSheet(r)} className="text-left font-semibold hover:underline" title="Ouvrir la fiche du routeur">{r.name}</button>{" "}
                       <span className="rounded px-1.5 py-0.5 text-[11px] font-bold text-white" style={{ background: TEAL }}>{r.protocol}</span>
                     </p>
                     <div className="mt-1 flex flex-wrap gap-1">

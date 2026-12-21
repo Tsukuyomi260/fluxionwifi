@@ -30,9 +30,9 @@ function Shell({ children }: { children: React.ReactNode }) {
   }, []);
   const daySales = sales.filter((s) => today && new Date(s.at).toDateString() === today);
   const stats = [
-    { label: "Ventes du jour", value: formatCdf(daySales.reduce((n, s) => n + s.price, 0)), sub: `${daySales.length} vente(s)` },
-    { label: "Dû au fournisseur", value: formatCdf(creditUsed), sub: "à reverser" },
-    { label: "Crédit disponible", value: formatCdf(available), sub: "pour vendre" },
+    { label: "Ventes du jour", short: "Ventes", value: formatCdf(daySales.reduce((n, s) => n + s.price, 0)), sub: `${daySales.length} vente(s)` },
+    { label: "Dû au fournisseur", short: "Dette", value: formatCdf(creditUsed), sub: "à reverser" },
+    { label: "Crédit disponible", short: "Disponible", value: formatCdf(available), sub: "pour vendre" },
   ];
 
   return (
@@ -66,11 +66,11 @@ function Shell({ children }: { children: React.ReactNode }) {
               <LogOut className="h-4 w-4" /> Sortir
             </Link>
           </div>
-          <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
-            {stats.map((s, i) => (
-              <div key={s.label} className={`rounded-2xl border border-white/10 bg-white/10 px-4 py-3 ${i === 2 ? "col-span-2 sm:col-span-1" : ""}`}>
-                <p className="text-xs text-blue-200">{s.label}</p>
-                <p className="text-lg font-extrabold text-[#F4C430]">{s.value}</p>
+          <div className="mt-4 grid grid-cols-3 gap-2">
+            {stats.map((s) => (
+              <div key={s.label} className="min-w-0 rounded-2xl border border-white/10 bg-white/10 px-2.5 py-2 sm:px-4 sm:py-3">
+                <p className="truncate text-[11px] text-blue-200 sm:text-xs"><span className="sm:hidden">{s.short}</span><span className="hidden sm:inline">{s.label}</span></p>
+                <p className="whitespace-nowrap text-[13px] font-extrabold text-[#F4C430] min-[400px]:text-base sm:text-lg">{s.value}</p>
                 <p className="text-[11px] text-blue-200">{s.sub}</p>
               </div>
             ))}

@@ -91,7 +91,8 @@ export function netCost(price: number, commissionRate: number): number {
 }
 
 export function formatCdf(amount: number): string {
-  return `${amount.toLocaleString("fr-FR")} ${RESELLER_CURRENCY}`;
+  // Espace insécable classique : l'espace fine du format français manque dans certaines polices.
+  return `${amount.toLocaleString("fr-FR").replace(/\u202f/g, "\u00a0")} ${RESELLER_CURRENCY}`;
 }
 
 // Format de date fixe (fuseau explicite) pour éviter tout écart serveur/navigateur.

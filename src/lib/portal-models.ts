@@ -21,7 +21,7 @@ export const PORTAL_CATALOG: PortalModel[] = [
 export const PORTAL_MODELS = PORTAL_CATALOG.map((m) => m.name);
 export const modelByName = (name: string) => PORTAL_CATALOG.find((m) => m.name === name) ?? PORTAL_CATALOG[0];
 
-export interface PortalOptions { site: string; plans: Plan[]; phone?: string; message?: string; preview?: boolean }
+export interface PortalOptions { site: string; plans: Plan[]; phone?: string; message?: string; aggregator?: string; preview?: boolean }
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 const fc = (n: number) => `${n.toLocaleString("fr-FR")} FC`;
@@ -106,7 +106,7 @@ export function portalHtml(modelName: string, o: PortalOptions): string {
   return `<!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(o.site)} - Connexion</title>
 <style>${BASE_CSS}${css}</style></head>
-<body>
+<body${o.aggregator ? ` data-agregateur="${esc(o.aggregator.toLowerCase())}"` : ""}>
 ${chap(!!o.preview)}
 ${body}
 <script>${JS}</script>
